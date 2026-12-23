@@ -244,7 +244,7 @@ final class DiscountMapper implements Mapper
                 throw new Unsupported("\"{$name}\" picks which items it discounts or adds items ({$extra[array_key_first($extra)]}); discount rules can't.");
             }
             [$adjustment, $value] = self::adjustment($name, $items->requiredChild('discount'));
-            $effect = $adjustment === DiscountRuleContract::AMOUNT_OFF && $items->bool('as_total') ? DiscountRuleContract::ORDER : DiscountRuleContract::PRODUCT;
+            $effect = $adjustment === DiscountRuleContract::AMOUNT_OFF && ($items->raw()['as_total'] ?? false) === true ? DiscountRuleContract::ORDER : DiscountRuleContract::PRODUCT;
             [$products, $variants, $categories] = self::items($name, $items->child('items'));
 
             return DiscountRuleContract::rule(
@@ -260,7 +260,7 @@ final class DiscountMapper implements Mapper
             );
         }
         $shipping = $action->child('shipping');
-        if ($shipping !== null && $shipping->bool('free_shipping') && in_array($shipping->raw()['zone_ids'] ?? '*', ['*', []], true)) {
+        if ($shipping !== null && ($shipping->raw()['free_shipping'] ?? false) === true && in_array($shipping->raw()['zone_ids'] ?? '*', ['*', []], true)) {
             return DiscountRuleContract::rule($name, DiscountRuleContract::SHIPPING, DiscountRuleContract::PERCENT, 100.0, ...$common);
         }
         throw new Unsupported("\"{$name}\" gives gifts, sets prices or discounts shipping in some zones only; discount rules can't express it.");
