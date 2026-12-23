@@ -20,27 +20,26 @@ final class SpecCache
 
     private const BIGCOMMERCE_BASE = 'https://docs.bigcommerce.com/openapi/';
     /**
-     * The BigCommerce documents the adapter reads, by name → SHA-256. BigCommerce publishes one OpenAPI 3.1
-     * document per API area (indexed at https://docs.bigcommerce.com/openapi.json; every one has info.version
-     * 1.0.0) at an unversioned URL, so each is pinned to the bytes fetched on 2026-10-16. Their paths carry
-     * the whole `/stores/{store_hash}/v2|v3` prefix and their server is the bare API host, so no prefix is
-     * stripped.
+     * The BigCommerce documents the adapter reads: name → [path under BIGCOMMERCE_BASE, SHA-256]. BigCommerce
+     * publishes one OpenAPI 3 YAML document per API area and version at an unversioned URL, so each is pinned to
+     * the bytes fetched on 2026-12-22. (Their earlier JSON documents, at `<name>.json`, were withdrawn; every
+     * operation they held is in these, checked path by path.) Their paths are relative to a server of
+     * `…/stores/{store_hash}/v2|v3`, so that prefix is stripped from request paths.
      */
     private const BIGCOMMERCE_DOCUMENTS = [
-        'admin-management-store-information-v2' => '840c3c9d072a27c5f7e228641fefdb4c4378833856b9a1de36b0490b961e7990',
-        'admin-catalog-category-trees' => '243c23b1150565f600f319e97c548a262f4cc10cfd24dc8f9f5f485ad36d6ca4',
-        'admin-catalog-products' => 'ba4baf2999f51fe30119af42729a36ca425b417be76e1eb4fc503fbb109096a5',
-        'admin-catalog-product-variants' => '8597a077b2fd0aac9b98dfa121c8af3f00d77a86fa8460fdef9fdee3d0b9fb8a',
-        'admin-catalog-brands' => '66d4560b56f7ad6f09b58a159af44d708715014c15bcd658c072602f8a6b067c',
-        'admin-management-customers-v3' => '5576697361ae159a2e6e18c10feca7ec8420912652c97456414cdbf40da1518f',
-        'admin-content-marketing' => 'c2469589c1752db9ca39e7eab7191312fa9c36889b1447f6b33cb4c5a49ddf34',
-        'admin-management-promotions' => '8c4c0e7e2ca7f4bb226a21563c77ac71e8313d6f6a57c422b804d76ce0999d1b',
-        // Re-pinned 2026-10-21: only two descriptions of write operations changed.
-        'admin-management-orders' => 'd0506f86d6414d9a08691ff313e9a6f8c9747af67e9ea9748b5096df6bf9c9ba',
-        'admin-management-order-operations' => '85058cb818f3da2d56022ded545b6c8ea7730747bf62bfeeabce602164c4bb34',
-        'admin-content-pages' => '97008b6fc2af709f8b49477e6a49eb6e33f6e1d0108b22ffcaf229cc1d57ddfd',
-        'admin-content-store-content' => '29859d12a29def2e2881faee7dd5d312af3dd9936d8842da40453dc68e756dbc',
-        'admin-management-redirects' => 'c06587f9727a44d2a8e4192fc304f90dfd8f42abf8a71d27eaaad08c9f6e5df0',
+        'admin-management-store-information-v2' => ['management/store-information.v2.yaml', 'f53eaa6107288f25b109ae308640de3d32e9cc7b4ac674ca6b11269e3b22e411'],
+        'admin-catalog-category-trees' => ['catalog-category-trees/category-trees.v3.yaml', '0aa993e504dd90ab871d2b307e427e7f61c461654964ea52fac8899fc1759538'],
+        'admin-catalog-products' => ['catalog-products/products.v3.yaml', 'b5471243e5050ae71b8d41944d6f49734f2e39db4bbaa12c0a2c9f9029290086'],
+        'admin-catalog-product-variants' => ['catalog-product-variants/product-variants.v3.yaml', '3a806f4fb390dccd74ce02f4db1adfd0eeafbf1fd50137bb5c54190a201d4d7a'],
+        'admin-catalog-brands' => ['catalog-brands/brands.v3.yaml', '55336d2313b2ac1b863b853ef2e2e2b0f449acb17edabcb285d2b64ff89de1f4'],
+        'admin-management-customers-v3' => ['management/customers.v3.yaml', 'a4a3e79b3b94ab08e5803c27dd8252b8f04d2cb52e90618dac8b94ab37a90ce7'],
+        'admin-content-marketing' => ['content/marketing.v2.yaml', '6065eecf69c4ccb77b2f318b5ddf05d1eaf05bc856045375032914b02a934a02'],
+        'admin-management-promotions' => ['management/promotions.v3.yaml', 'da17aae6ba0c092d38513840ffb64acabca2c97d54cdd0e487e1e3228f56143c'],
+        'admin-management-orders' => ['management/orders.v2.yaml', '331eae341a18c0bbe175b4dc305e30162d8ba11b14ae3f00491967a42a02d58d'],
+        'admin-management-order-operations' => ['management/orders.v3.yaml', '087f813dcb0b431f6996f37a0922121a983944937d37e3d64d59e1a933271aab'],
+        'admin-content-pages' => ['content/pages.v3.yaml', '08cc6d5dd01a915ce91c96dc7d2ccdaed73570aee99b5d8844e22c1aa9aff5d9'],
+        'admin-content-store-content' => ['content/store-content.v2.yaml', 'bdeff30aa6c28f256a23d5fe9bc3a9203fd76dc6c5df5532f153943423cede3a'],
+        'admin-management-redirects' => ['content/redirects.v3.yaml', '23663c28c50ccb3ea0f63b2444e3560104c3ce44350ab55c4365277f438b02f8'],
     ];
 
     /**
@@ -207,8 +206,9 @@ final class SpecCache
     private static function bigCommerce(): array
     {
         $documents = [];
-        foreach (self::BIGCOMMERCE_DOCUMENTS as $name => $sha256) {
-            $documents[] = new SpecDocument('bigcommerce', $name, self::BIGCOMMERCE_BASE . "{$name}.json", '', false, SpecDocument::FORMAT_JSON, $sha256);
+        foreach (self::BIGCOMMERCE_DOCUMENTS as $name => [$path, $sha256]) {
+            $version = preg_match('/\.(v[23])\.yaml$/', $path, $match) === 1 ? $match[1] : 'v3';
+            $documents[] = new SpecDocument('bigcommerce', $name, self::BIGCOMMERCE_BASE . $path, "/stores/[^/]+/{$version}", false, SpecDocument::FORMAT_YAML, $sha256);
         }
 
         return $documents;
