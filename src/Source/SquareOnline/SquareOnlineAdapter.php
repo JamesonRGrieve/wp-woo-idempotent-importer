@@ -51,7 +51,7 @@ final class SquareOnlineAdapter implements Adapter
 
     public function kinds(): array
     {
-        return [Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Order, Kind::Return, Kind::Discount];
+        return [Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order, Kind::Return];
     }
 
     public function mappers(Settings $settings): array
