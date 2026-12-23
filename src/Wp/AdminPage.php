@@ -173,7 +173,9 @@ final class AdminPage
         foreach ($this->services->runLog()->recent() as $run) {
             echo '<tr><td>' . esc_html($run->startedAt) . '</td><td>' . esc_html($run->label())
                 . '</td><td>' . esc_html($run->status) . '</td><td>' . esc_html((string) $run->counts->writes())
-                . '</td><td><pre>' . esc_html($run->message) . '</pre></td></tr>';
+                // A summary wraps inside its cell, or the page scrolls sideways on a phone.
+                . '</td><td><pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0">'
+                . esc_html($run->message) . '</pre></td></tr>';
         }
         echo '</tbody></table>';
     }
