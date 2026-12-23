@@ -13,13 +13,13 @@ use RuntimeException;
 /**
  * Wave's public GraphQL schema (https://gql.waveapps.com/graphql/public answers introspection without a token),
  * cached as SDL by tools/fetch-wave-schema.php. Wave publishes no schema versions, so the SDL is pinned by its
- * SHA-256, as introspected on 2026-10-21: a changed schema fails the fetch until it is reviewed and re-pinned.
- * Not committed: it is Wave's.
+ * SHA-256, as introspected on 2026-12-23: a changed schema fails the fetch until it is reviewed and re-pinned.
+ * Not committed: it is Wave's. The 2026-12-23 re-pin only added Customer.isActive and an isArchived filter.
  */
 final class WaveSchema
 {
     public const ENDPOINT = 'https://gql.waveapps.com/graphql/public';
-    public const PINNED_SHA256 = 'fe236bbf075e04fe2dcfbd37ae317d91f4a18b11b0f2dcdc17d2302e238d8fe9';
+    public const PINNED_SHA256 = '880bcb26889b7c3f2fa951722e37046baa46792a7213a5942c0375ce21cb0612';
     public const FETCH_TIMEOUT_SECONDS = 120;
 
     public static function path(): string
