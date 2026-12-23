@@ -75,6 +75,12 @@ return [
         $ingrid = user('gid://bigcommerce/Customer/41');
         expect($ingrid->user_login === 'bigcommerce-41' && $ingrid->user_email === 'ingrid@example.com', 'customer and email');
         expect(get_user_meta($ingrid->ID, 'billing_postcode', true) === 'T1W 2B2', 'first saved address → billing');
+        $tomas = user('gid://bigcommerce/Customer/42');
+        $trade = class_exists(WooB2bCompanies\Wp\Store::class) ? WooB2bCompanies\Wp\Store::find(WooB2bCompanies\Wp\Store::GROUP, 'gid://bigcommerce/CustomerGroup/3') : null;
+        expect(
+            $trade !== null ? (int) get_user_meta($tomas->ID, 'wcb2b_group', true) === $trade : get_user_meta($tomas->ID, '_mirror_b2b_group', true) !== '',
+            'a customer group (in wp-woo-b2b-companies when active, else as meta)',
+        );
 
         $welcome = new WC_Coupon('BC-WELCOME');
         expect($welcome->get_discount_type() === 'fixed_cart' && money($welcome->get_amount()) === '4.50' && money($welcome->get_minimum_amount()) === '50.00', 'legacy coupon: amount off the order, minimum spend');

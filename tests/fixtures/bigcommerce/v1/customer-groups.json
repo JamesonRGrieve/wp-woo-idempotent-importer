@@ -1,0 +1,40 @@
+{
+  "request": {
+    "path": "/stores/bcfix123/v2/customer_groups",
+    "query": {
+      "page": 1
+    }
+  },
+  "response": [
+    {
+      "id": 3,
+      "name": "Trade",
+      "is_default": false,
+      "category_access": {
+        "type": "specific",
+        "categories": [
+          21
+        ]
+      },
+      "discount_rules": [
+        {
+          "type": "all",
+          "method": "percent",
+          "amount": "10.0000"
+        },
+        {
+          "type": "product",
+          "method": "price",
+          "amount": "18.5000",
+          "product_id": 111
+        },
+        {
+          "type": "category",
+          "method": "fixed",
+          "amount": "2.0000",
+          "category_id": 21
+        }
+      ]
+    }
+  ]
+}

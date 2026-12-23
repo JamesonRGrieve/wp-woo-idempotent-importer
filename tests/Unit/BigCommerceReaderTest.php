@@ -77,6 +77,9 @@ final class BigCommerceReaderTest extends TestCase
         $customers = $this->all($this->reader($transport), Kind::Customer);
 
         self::assertSame(['gid://bigcommerce/Customer/41', 'gid://bigcommerce/Customer/42', 'gid://bigcommerce/Customer/43'], self::gids($customers));
+        self::assertNull($customers[0]->child('customer_group'), 'no group, no group read');
+        self::assertSame('Trade', $customers[1]->child('customer_group')?->optionalString('name'), 'a customer in a group carries it');
+        self::assertCount(1, array_filter(array_column($transport->requests, 'url'), static fn(string $url): bool => str_contains($url, '/v2/customer_groups')), 'the groups are read once');
         self::assertStringContainsString('/v3/customers?include=addresses%2Cstorecredit%2Cattributes%2Cformfields&sort=date_created%3Aasc&page=1&limit=250', $transport->requests[0]['url']);
         self::assertStringContainsString('page=2', $transport->requests[1]['url']);
         self::assertCount(2, $transport->requests, 'meta.pagination says there are two pages');

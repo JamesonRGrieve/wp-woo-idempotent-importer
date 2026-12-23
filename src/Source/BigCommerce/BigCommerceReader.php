@@ -62,6 +62,8 @@ final class BigCommerceReader implements SourceReader
     private const SINGLY_READABLE = [Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order, Kind::Page, Kind::Article, Kind::UrlRedirect, Kind::GiftCard];
 
     private ?Node $store = null;
+    /** @var array<int, array<array-key, mixed>>|null the store's customer groups by id, read once when a customer is in one */
+    private ?array $customerGroups = null;
 
     public function __construct(private readonly RestClient $client, private readonly string $storeHash) {}
 
@@ -117,7 +119,7 @@ final class BigCommerceReader implements SourceReader
         return match ($kind) {
             Kind::Collection => $this->first('/v3/catalog/trees/categories', ['category_id:in' => $id], 'Category', 'category_id'),
             Kind::Product => $this->product($id),
-            Kind::Customer => $this->first('/v3/customers', ['id:in' => $id, 'include' => self::CUSTOMER_INCLUDES], 'Customer', 'id'),
+            Kind::Customer => $this->groupOf($this->first('/v3/customers', ['id:in' => $id, 'include' => self::CUSTOMER_INCLUDES], 'Customer', 'id')),
             Kind::Discount => $type === 'Promotion' ? $this->promotion($id) : $this->coupon($id),
             Kind::Order => $this->order($id),
             Kind::Page => $this->contentPage($id),
@@ -206,7 +208,25 @@ final class BigCommerceReader implements SourceReader
         }
         [$customers, $next] = $this->v3Page('/v3/customers', $query, $cursor, self::PAGE_SIZE);
 
-        return self::paged(array_map(static fn(Node $customer): Node => self::identified('Customer', $customer->int('id'), $customer->raw()), $customers), $next);
+        return self::paged(array_map(fn(Node $customer): Node => $this->customer($customer), $customers), $next);
+    }
+
+    /** A customer, with their customer group (v2, read once for the store) injected as `customer_group` when they are in one. */
+    private function customer(Node $customer): Node
+    {
+        $raw = $customer->raw();
+        $groupId = $customer->optionalInt('customer_group_id') ?? 0;
+        if ($groupId > 0) {
+            $this->customerGroups ??= array_column(array_map(static fn(Node $group): array => $group->raw(), $this->allV2('/v2/customer_groups', [])), null, 'id');
+            $raw['customer_group'] = $this->customerGroups[$groupId] ?? null;
+        }
+
+        return self::identified('Customer', $customer->int('id'), $raw);
+    }
+
+    private function groupOf(?Node $customer): ?Node
+    {
+        return $customer === null ? null : $this->customer(new Node([...$customer->raw(), 'id' => (int) self::numericId($customer->id())]));
     }
 
     /** Legacy coupons, then promotions; the cursor is "<phase>:<page>". */

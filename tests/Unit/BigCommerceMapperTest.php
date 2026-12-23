@@ -226,6 +226,23 @@ final class BigCommerceMapperTest extends TestCase
         self::assertSame($ingrid->raw('billing'), $ingrid->raw('shipping'));
         self::assertNull($tomas->record('billing'), 'no saved address');
         self::assertSame(1, $ingrid->record('customer')?->int('origin_channel_id'));
+        self::assertNull($ingrid->record('b2b_group'), 'in no customer group');
+        self::assertSame([
+            'gid' => 'gid://bigcommerce/CustomerGroup/3',
+            'name' => 'Trade',
+            'discount' => 10.0,
+            'prices' => [['product_gid' => 'gid://bigcommerce/Product/111', 'price' => 18.5]],
+            'catalog' => ['collection_gids' => ['gid://bigcommerce/Category/21']],
+            'tax_exempt' => false,
+        ], $tomas->record('b2b_group')?->all(), 'the group: its store-wide discount, product price and category access');
+    }
+
+    public function testCustomerGroupRulesWithNoB2bEquivalentAreWarnedOf(): void
+    {
+        $tomas = (new CustomerMapper())->map($this->nodes('v1', Kind::Customer)[1]);
+
+        self::assertCount(1, $tomas->warnings);
+        self::assertStringContainsString('category rule (fixed)', $tomas->warnings[0]);
     }
 
     public function testCoupons(): void

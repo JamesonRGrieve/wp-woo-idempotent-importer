@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Wp\Writer;
 
+use IdempotentImporter\Wp\Companion\B2bCompanies;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
@@ -29,7 +30,9 @@ final class CustomerWriter implements Writer
     private const ROLE = 'customer';
     private const PASSWORD_LENGTH = 32;
     private const ADDRESS_FIELDS = ['first_name', 'last_name', 'company', 'address_1', 'address_2', 'city', 'state', 'postcode', 'country', 'phone'];
-    private const CONSUMED = ['email', 'username', 'first_name', 'last_name', 'phone', 'locale', 'note', 'created_at', 'billing', 'shipping'];
+    private const CONSUMED = ['email', 'username', 'first_name', 'last_name', 'phone', 'locale', 'note', 'created_at', 'billing', 'shipping', 'b2b_group'];
+
+    public function __construct(private readonly B2bCompanies $b2b) {}
 
     public function kind(): Kind
     {
@@ -64,6 +67,7 @@ final class CustomerWriter implements Writer
         MetaSync::mirror(new WcDataMeta($customer), $desired->gid, $f, self::CONSUMED);
         $id = $customer->save();
         $this->userFields($id, $f->nullableString('locale'), $f->nullableString('note'));
+        $this->b2b->apply($id, $desired->gid, $f->record('b2b_group'));
 
         return $id;
     }
