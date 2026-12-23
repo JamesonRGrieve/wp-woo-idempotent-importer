@@ -24,6 +24,12 @@ return [
         expect($celadon->get_regular_price() === '32.5' && $celadon->get_sku() === 'CEL-1' && $celadon->get_stock_quantity() === 20, 'an inventory item with its price, SKU and quantity on hand');
         expect(wp_get_post_terms($celadon->get_id(), 'product_cat', ['fields' => 'names']) === ['Glazes'], 'in its category');
         expect(product('gid://quickbooks_online/Item/3')->is_virtual() && product('gid://quickbooks_online/Item/4')->get_status() === 'private', 'a service is virtual; an inactive item private');
+        $set = product('gid://quickbooks_online/Item/5');
+        $bundle = class_exists(WooBundles\Wp\Bundles::class) ? WooBundles\Wp\Bundles::get($set) : null;
+        expect(
+            $bundle !== null ? array_map(static fn(WooBundles\Item $item): int => $item->productId, $bundle->items) === [$celadon->get_id(), product('gid://quickbooks_online/Item/3')->get_id()] : $set->get_meta('_mirror_bundle') !== '',
+            'a group item is a bundle of its lines (in wp-woo-bundles when active, else as meta)',
+        );
         $maya = fluentContact('gid://quickbooks_online/Contact/10');
         expect(FluentCrm::string($maya, 'email') === 'maya@qbo.example' && FluentCrm::string($maya, 'company_id') === (string) FluentCrm::id(fluentCompany('gid://quickbooks_online/Company/10')), 'a customer is a contact in its company');
         $invoice = order(Kind::Order, 'gid://quickbooks_online/Invoice/130');

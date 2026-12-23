@@ -24,6 +24,7 @@ parameters:
     scanFiles:
         - stubs/wp-woo-catalog-mode.php
         - stubs/wp-woo-pre-orders.php
+        - stubs/wp-woo-bundles.php
     bootstrapFiles:
         - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
         - vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php

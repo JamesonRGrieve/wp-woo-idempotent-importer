@@ -36,7 +36,12 @@ return [
         expect(get_post_status(target(Kind::Product, 'gid://magento/Product/13')) === 'private', 'a disabled product is kept, private');
         $print = product('gid://magento/Product/14');
         expect($print->is_virtual() && $print->get_regular_price() === '15' && !$print->get_manage_stock(), 'a downloadable product is virtual, stock unmanaged');
-        expect(services()->links()->targetId(Kind::Product, 'gid://magento/Product/15') === null, 'a bundle is not mirrored');
+        $set = product('gid://magento/Product/15');
+        $bundle = class_exists(WooBundles\Wp\Bundles::class) ? WooBundles\Wp\Bundles::get($set) : null;
+        expect(
+            $bundle !== null ? count($bundle->items) === 2 && $bundle->items[1]->optional : $set->get_meta('_mirror_bundle') !== '',
+            'a bundle is mirrored with its items (in wp-woo-bundles when active, else as meta)',
+        );
 
         $order = order(Kind::Order, 'gid://magento/Order/501');
         expect($order->get_status() === 'completed' && $order->get_order_number() === '#000000501', 'complete → completed, Magento increment id kept');

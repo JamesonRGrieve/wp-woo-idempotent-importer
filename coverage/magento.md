@@ -51,6 +51,7 @@ arithmetic. Order amounts are the order currency's; the base-currency twins are 
 | Configurable products and their child products | Variable products with global attributes and one variation per enabled child product on the store's website | A variation is identified by its child product's id, the id an order's child line names. The configurable attributes' labels (e.g. Colour) and the option labels of each child's values are the attribute values. Each child's SKU, price, special price, cost, weight, stock and first image. |
 | Price, special price, cost | Regular price, sale price (when below the price), cost of goods | The store's base prices. |
 | Stock items | Stock quantity, managed, backorders | A stock item that uses the configuration is taken as Magento's defaults (stock managed, no backorders). |
+| Bundle products whose options each offer one product | Simple products sold as wp-woo-bundles bundles | Each option is an item by SKU, with its quantity, optional unless the option is required. Dynamic price → the sum of the chosen items; fixed price (`price_type` 1) → the product's price. The bundle manages no stock of its own. An item not mirrored yet defers the bundle to the next run. Without the companion active the contents are `_mirror_bundle` meta and the run warns. |
 | Gallery images | Media library, featured image (the base image) + gallery (by position) | Enabled images only, as `<media URL>catalog/product<file>`; label as alt text. |
 | Category assignments | Product categories | The store root categories are left out. |
 | Country of manufacture | The variation's origin country | |
@@ -73,7 +74,7 @@ arithmetic. Order amounts are the order currency's; the base-currency twins are 
 
 | Magento | Why not mirrored | What it would need |
 |---|---|---|
-| Bundle, grouped and gift card products | No exact WooCommerce equivalent (reported as unsupported); bundle and gift card order lines carry no product link | Product-bundles / grouped-product support in the product writer |
+| Bundles offering a choice of products in an option; grouped and gift card products | No exact WooCommerce equivalent (reported as unsupported); their order lines carry no product link | wp-woo-composite-products for choices; grouped-product support in the product writer |
 | Simple products "not visible individually" that belong to no configurable product (e.g. a grouped product's members) | Read only as configurable children; an order line for one waits for a product that is never mirrored | — |
 | Custom options, tier and customer-group prices, special price dates, MSRP | One WooCommerce price per product; kept as meta (warned) | Product add-ons and tiered-pricing plugins |
 | Downloadable files and samples | WooCommerce downloads are file uploads the REST API doesn't hand out; the product is virtual and its links are meta (warned) | Reading the files from the store's media |

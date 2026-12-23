@@ -6,7 +6,6 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Tests\Unit;
 
-use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
@@ -40,10 +39,19 @@ final class QuickBooksOnlineMapperTest extends TestCase
         self::assertSame('private', $wrap->string('status'), 'inactive');
     }
 
-    public function testABundleIsNotMirroredWithoutABundlesPlugin(): void
+    public function testAGroupItemIsABundleOfItsLines(): void
     {
-        $this->expectException(Unsupported::class);
-        (new ProductMapper(false))->map($this->reader('v1')->page(Kind::Product, null, null, '')->nodes[3]);
+        $set = Values::of((new ProductMapper(false))->map($this->reader('v1')->page(Kind::Product, null, null, '')->nodes[3]));
+
+        self::assertSame([
+            'items' => [
+                ['variant_gid' => 'gid://quickbooks_online/Variant/2', 'sku' => null, 'quantity' => 1, 'optional' => false],
+                ['variant_gid' => 'gid://quickbooks_online/Variant/3', 'sku' => null, 'quantity' => 1, 'optional' => false],
+            ],
+            'pricing' => 'sum',
+            'discount' => 0.0,
+        ], $set->raw('bundle'));
+        self::assertFalse($set->records('variants')[0]->bool('manage_stock'), 'a group keeps no stock of its own');
     }
 
     public function testCustomersContactsAndCompanies(): void

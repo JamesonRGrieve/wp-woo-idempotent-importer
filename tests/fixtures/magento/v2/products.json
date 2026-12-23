@@ -377,7 +377,41 @@
               "required": true,
               "type": "select",
               "position": 1,
-              "sku": "MAG-PICNIC-SET"
+              "sku": "MAG-PICNIC-SET",
+              "product_links": [
+                {
+                  "id": "1",
+                  "sku": "MAG-KETTLE-1",
+                  "option_id": 1,
+                  "qty": 2,
+                  "position": 1,
+                  "is_default": true,
+                  "price": 0,
+                  "price_type": 0,
+                  "can_change_quantity": 0
+                }
+              ]
+            },
+            {
+              "option_id": 2,
+              "title": "Apron",
+              "required": false,
+              "type": "checkbox",
+              "position": 2,
+              "sku": "MAG-PICNIC-SET",
+              "product_links": [
+                {
+                  "id": "2",
+                  "sku": "MAG-APRON-1",
+                  "option_id": 2,
+                  "qty": 1,
+                  "position": 1,
+                  "is_default": false,
+                  "price": 0,
+                  "price_type": 0,
+                  "can_change_quantity": 0
+                }
+              ]
             }
           ]
         },

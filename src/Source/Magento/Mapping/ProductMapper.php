@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Source\Magento\Mapping;
 
+use IdempotentImporter\Mapping\BundleContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Slugs;
@@ -26,8 +27,9 @@ use IdempotentImporter\Support\Decimal;
  * price below the price is the sale price. Stock follows each product's stock item (Magento's defaults, stock
  * managed and no backorders, where it uses the configuration). A disabled product is kept private; Magento's
  * visibility (catalog, search, both) is WooCommerce's catalog visibility. Images are the enabled gallery images,
- * the base image first. Its url key is the slug and its old URL (url key + .html) redirects to it. Bundle,
- * grouped and gift card products have no exact WooCommerce equivalent (Unsupported); a product not on the
+ * the base image first. Its url key is the slug and its old URL (url key + .html) redirects to it. A bundle
+ * is a simple product with its items as `bundle` (BundleContract), sold by wp-woo-bundles; a bundle offering a
+ * choice of products, and grouped and gift card products, have no exact equivalent (Unsupported); a product not on the
  * store's website maps to nothing. Custom options, tier prices, downloadable links, videos, the other
  * attributes and stock settings are mirrored as meta.
  */
@@ -35,7 +37,10 @@ final class ProductMapper implements Mapper
 {
     public const GENERATED_SKU_PREFIX = 'magento-';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
+    private const BUNDLE = 'bundle';
+    /** A bundle's price_type attribute for a fixed price (otherwise its price is its items'). */
+    private const FIXED_PRICE = '1';
     private const SIMPLE_TYPES = ['simple', 'virtual', 'downloadable'];
     private const VIRTUAL_TYPES = ['virtual', 'downloadable'];
     private const DISABLED = 2;
@@ -71,7 +76,8 @@ final class ProductMapper implements Mapper
         if (!self::onWebsite($node, $store)) {
             return null;
         }
-        $simple = in_array($type, self::SIMPLE_TYPES, true);
+        $bundle = $type === self::BUNDLE ? self::bundle($node, $title) : null;
+        $simple = in_array($type, self::SIMPLE_TYPES, true) || $bundle !== null;
         if (!$simple && $type !== MagentoReader::CONFIGURABLE) {
             throw new Unsupported("\"{$title}\" is a Magento {$type} product, which has no exact WooCommerce equivalent.");
         }
@@ -79,6 +85,10 @@ final class ProductMapper implements Mapper
         $variants = $simple
             ? [$this->variant($node, $node, (int) Fields::sourceId($node), $title, 1, $weightUnit, [])]
             : $this->children($node, $title, $weightUnit);
+        if ($bundle !== null) {
+            // A bundle's stock is its items'; Magento keeps none of its own.
+            $variants[0] = [...$variants[0], 'manage_stock' => false, 'stock_quantity' => null, 'backorders' => false];
+        }
         if ($variants === []) {
             throw new Unsupported("\"{$title}\" is a configurable product with no enabled child products, so nothing of it can be sold.");
         }
@@ -107,6 +117,7 @@ final class ProductMapper implements Mapper
             'custom_attributes' => array_diff_key($attributes, array_flip(self::MAPPED_ATTRIBUTES)),
             'product' => [...Fields::details($node, self::DETAILS), ...($extension === null ? [] : Fields::details($extension, self::EXTENSION_DETAILS))],
             'variant_details' => $simple ? [] : self::childDetails($node),
+            'bundle' => $bundle,
         ], Fields::legacyPaths($urlKey), self::warnings($node, $title, $variants, $weightUnit));
     }
 
@@ -184,6 +195,35 @@ final class ProductMapper implements Mapper
             'hs_code' => null,
             'meta' => [],
         ];
+    }
+
+    /**
+     * A bundle product's contents: each option offering one product is an item (optional unless the option is
+     * required), by SKU, priced by its items unless the bundle has a fixed price. An option offering a choice of
+     * products is a composite product, which a bundle can't hold (Unsupported).
+     *
+     * @return array<string, mixed>
+     */
+    private static function bundle(Node $product, string $title): array
+    {
+        $items = [];
+        foreach ($product->child('extension_attributes')?->list('bundle_product_options') ?? [] as $option) {
+            $links = $option->list('product_links');
+            if (count($links) !== 1) {
+                throw new Unsupported("\"{$title}\" is a Magento bundle whose option \"{$option->optionalString('title')}\" offers a choice of products; that is a composite product, not a bundle.");
+            }
+            $qty = $links[0]->optionalDecimal('qty');
+            $items[] = BundleContract::item(
+                null,
+                $links[0]->string('sku'),
+                $qty === null ? 1 : max(1, (int) round((float) $qty)),
+                ($option->raw()['required'] ?? false) !== true,
+            );
+        }
+        $fixed = Fields::attribute(Fields::customAttributes($product), 'price_type') === self::FIXED_PRICE;
+
+        return BundleContract::bundle($items, $fixed ? BundleContract::FIXED : BundleContract::SUM)
+            ?? throw new Unsupported("\"{$title}\" is a Magento bundle with no items.");
     }
 
     /** The label of the option a child product has for an attribute (the child stores the option's value id). */

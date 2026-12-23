@@ -11,6 +11,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Wp\Companion\Bundles;
 use IdempotentImporter\Wp\Companion\CatalogMode;
 use IdempotentImporter\Wp\Companion\PreOrders;
 use IdempotentImporter\Wp\GlobalAttributes;
@@ -43,13 +44,14 @@ final class ProductWriter implements Writer
     /** Mapped fields stored in native WooCommerce fields; the rest are mirrored as meta. */
     private const CONSUMED = [
         'title', 'slug', 'description_html', 'status', 'catalog_visibility', 'published_at', 'created_at',
-        'tags', 'collections', 'images', 'attributes', 'variants', 'simple', 'seo', 'catalog', 'preorder',
+        'tags', 'collections', 'images', 'attributes', 'variants', 'simple', 'seo', 'catalog', 'preorder', 'bundle',
     ];
 
     public function __construct(
         private readonly Targets $targets,
         private readonly CatalogMode $catalogMode,
         private readonly PreOrders $preOrders,
+        private readonly Bundles $bundles,
     ) {}
 
     public function kind(): Kind
@@ -86,6 +88,7 @@ final class ProductWriter implements Writer
         }
         $this->catalogMode->apply($product, $desired->gid, self::catalog($f->record('catalog'), $simple ? ($variants[0] ?? null) : null));
         $this->preOrders->apply($product, $desired->gid, $f->record('preorder') ?? ($simple ? ($variants[0] ?? null)?->record('preorder') : null));
+        $this->bundles->apply($product, $desired->gid, $f->record('bundle'));
         $meta = new WcDataMeta($product);
         MetaSync::mirror($meta, $desired->gid, $f, self::CONSUMED);
         Seo::write($meta, $f->seo());

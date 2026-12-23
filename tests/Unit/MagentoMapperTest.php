@@ -136,12 +136,35 @@ final class MagentoMapperTest extends TestCase
         self::assertNull($print->record('weight'));
         self::assertSame(['"Tide chart print" is downloadable; its files aren\'t mirrored (its links are meta).'], $printDesired->warnings);
 
-        try {
-            $mapper->map($nodes[4]);
-            self::fail('a bundle has no exact WooCommerce equivalent');
-        } catch (Unsupported $e) {
-            self::assertStringContainsString('bundle', $e->getMessage());
-        }
+        $set = Values::of($mapper->map($nodes[4]) ?? self::fail('the bundle is mapped'));
+        self::assertTrue($set->bool('simple'), 'a bundle is a simple product');
+        self::assertFalse($set->records('variants')[0]->bool('manage_stock'), "a bundle's stock is its items'");
+        self::assertSame([
+            'items' => [
+                ['variant_gid' => null, 'sku' => 'MAG-KETTLE-1', 'quantity' => 2, 'optional' => false],
+                ['variant_gid' => null, 'sku' => 'MAG-APRON-1', 'quantity' => 1, 'optional' => true],
+            ],
+            'pricing' => 'sum',
+            'discount' => 0.0,
+        ], $set->raw('bundle'), 'a dynamic-price bundle: its items by SKU, the optional option optional');
+        self::assertNull(Values::of($mapper->map($nodes[0]) ?? self::fail('mapped'))->raw('bundle'));
+    }
+
+    public function testBundlesWithAChoiceOfProductsAreComposites(): void
+    {
+        $raw = $this->nodes('v1', Kind::Product)[4]->raw();
+        $extension = $raw['extension_attributes'];
+        self::assertIsArray($extension);
+        $options = $extension['bundle_product_options'];
+        self::assertIsArray($options);
+        self::assertIsArray($options[0]);
+        $links = $options[0]['product_links'];
+        self::assertIsArray($links);
+        $options[0]['product_links'] = [...$links, ['sku' => 'MAG-PRINT-1', 'qty' => 1]];
+
+        $this->expectException(Unsupported::class);
+        $this->expectExceptionMessage('composite product');
+        (new ProductMapper(false))->map(new Node([...$raw, 'extension_attributes' => [...$extension, 'bundle_product_options' => $options]]));
     }
 
     public function testProductsElsewhereAndChangedProducts(): void

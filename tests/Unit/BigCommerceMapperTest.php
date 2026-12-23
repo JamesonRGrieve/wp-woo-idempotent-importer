@@ -202,7 +202,7 @@ final class BigCommerceMapperTest extends TestCase
             'preorder_release_date' => '2027-03-01T00:00:00+00:00',
             'preorder_message' => 'Ships %%DATE%%',
             'is_preorder_only' => true,
-        ], $mug->id())))->record('preorder');
+        ])))->record('preorder');
 
         self::assertNotNull($preorder);
         self::assertSame('2027-03-01T00:00:00Z', $preorder->nullableString('release_date'));

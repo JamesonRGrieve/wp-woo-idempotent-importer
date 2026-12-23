@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Source\QuickBooksOnline\Mapping;
 
+use IdempotentImporter\Mapping\BundleContract;
 use IdempotentImporter\Mapping\CrmContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
@@ -20,7 +21,8 @@ use IdempotentImporter\Support\Decimal;
  * (optional generated `qbo-<id>`), purchase cost as the cost, taxable, quantity on hand as managed stock for an
  * inventory item that tracks it, its category (its parent, when that is a category), created time; a service is
  * virtual, an inactive item private. Its purchase description, accounts, tax codes, reorder point and preferred
- * vendor are meta. A bundle (`Group`) has no WooCommerce home without a bundles plugin: not mirrored.
+ * vendor are meta. A bundle (`Group`) is a simple product whose `bundle` (BundleContract) is its items with their
+ * quantities, priced as their sum and sold by wp-woo-bundles; it has no stock of its own.
  */
 final class ProductMapper implements Mapper
 {
@@ -29,7 +31,7 @@ final class ProductMapper implements Mapper
     public const INVENTORY = 'Inventory';
     public const BUNDLE = 'Group';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const DETAILS = [
         'Type', 'FullyQualifiedName', 'PurchaseDesc', 'IncomeAccountRef', 'ExpenseAccountRef', 'AssetAccountRef', 'SalesTaxCodeRef',
         'PurchaseTaxCodeRef', 'ReorderPoint', 'PrefVendorRef', 'InvStartDate', 'SalesTaxIncluded', 'Active',
@@ -50,9 +52,7 @@ final class ProductMapper implements Mapper
     public function map(Node $node): Desired
     {
         $type = Fields::text($node, 'Type');
-        if ($type === self::BUNDLE) {
-            throw new Unsupported('a bundle (QuickBooks group item) needs a WooCommerce bundles plugin; planned.');
-        }
+        $bundle = $type === self::BUNDLE ? self::bundle($node) : null;
         $id = Fields::sourceId($node);
         $title = Fields::text($node, 'Name') ?? "Item {$id}";
         $sku = Fields::text($node, 'Sku') ?? ($this->generateMissingSkus ? self::GENERATED_SKU_PREFIX . $id : null);
@@ -99,6 +99,28 @@ final class ProductMapper implements Mapper
             'seo' => ['title' => null, 'description' => null],
             'brand' => null,
             'product' => Fields::details($node, self::DETAILS),
+            'bundle' => $bundle,
         ]);
+    }
+
+    /**
+     * A group item's lines as bundle items (each item by its mirrored variant), priced as their sum.
+     *
+     * @return array<string, mixed>
+     */
+    private static function bundle(Node $node): array
+    {
+        $items = [];
+        foreach ($node->child('ItemGroupDetail')?->list('ItemGroupLine') ?? [] as $line) {
+            $quantity = Fields::amount($line, 'Qty');
+            $items[] = BundleContract::item(
+                Fields::id('Variant', $line->requiredChild('ItemRef')->string('value')),
+                null,
+                $quantity === null ? 1 : max(1, (int) Decimal::round($quantity, 0)),
+            );
+        }
+
+        return BundleContract::bundle($items, BundleContract::SUM)
+            ?? throw new Unsupported("QuickBooks group item {$node->id()} has no items.");
     }
 }

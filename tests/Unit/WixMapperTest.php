@@ -196,7 +196,7 @@ final class WixMapperTest extends TestCase
         self::assertIsArray($items[0]);
         $items[0]['preorderInfo'] = ['enabled' => true, 'message' => 'Back in March', 'limit' => 20, 'counter' => 3];
 
-        $variant = Values::of((new ProductMapper(false))->map(new Node([...$raw, 'inventory_items' => $items], $node->id())))->records('variants')[0];
+        $variant = Values::of((new ProductMapper(false))->map(new Node([...$raw, 'inventory_items' => $items])))->records('variants')[0];
 
         self::assertSame(
             ['release_date' => null, 'message' => 'Back in March', 'limit' => 20, 'payment' => 'upfront', 'ends_on_release' => true],
