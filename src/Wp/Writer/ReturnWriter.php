@@ -11,6 +11,7 @@ use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Wp\Companion\Returns;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
 use IdempotentImporter\Wp\OrdersByMeta;
 use WC_Order;
@@ -25,6 +26,9 @@ use WC_Order_Refund;
  * it, and is rebuilt here whenever the return changes. Money a refund on the sale order itself already
  * mirrors (the same Square refund) isn't counted again: the return then refunds its lines at no amount. The
  * sale order keeps the status its own source gives it. The link's target is the first sale order.
+ *
+ * A no-receipt return (`no_receipt`, goods sold on no order) has no sale to refund: it is written to wp-woo-returns
+ * as a return with no original order (Companion\Returns). When a return has nothing else, that is the link's target.
  */
 final class ReturnWriter implements Writer
 {
@@ -33,7 +37,7 @@ final class ReturnWriter implements Writer
     /** A credit's own lines (an accounting credit note's), which name no line of the order it is applied to. */
     private const CREDIT_LINES_META = '_mirror_credit_lines';
 
-    public function __construct(private readonly Targets $targets) {}
+    public function __construct(private readonly Targets $targets, private readonly Returns $returns) {}
 
     public function kind(): Kind
     {
@@ -44,7 +48,8 @@ final class ReturnWriter implements Writer
     {
         $f = Values::of($desired);
         $orderIds = $this->targets->requireAll(Kind::Order, $f->strings('order_gids'));
-        if ($orderIds === []) {
+        $noReceipt = $this->returns->noReceipt($desired->gid, $f->record('no_receipt'));
+        if ($orderIds === [] && $noReceipt === null) {
             throw new SourceError("{$desired->gid} returns from no order.");
         }
         $this->removeRefunds($desired->gid);
@@ -52,12 +57,13 @@ final class ReturnWriter implements Writer
             $this->refund($desired->gid, $f, $entry);
         }
 
-        return $orderIds[0];
+        return $orderIds[0] ?? $noReceipt ?? throw new SourceError("{$desired->gid} returns from no order.");
     }
 
+    /** The first sale order, or for a return with no sale at all, its return in wp-woo-returns. */
     public function exists(int $targetId): bool
     {
-        return wc_get_order($targetId) instanceof WC_Order;
+        return wc_get_order($targetId) instanceof WC_Order || Returns::exists($targetId);
     }
 
     /** The return is gone at the source: its refunds are kept, marked deleted (nothing mirrored is deleted). */

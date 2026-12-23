@@ -28,6 +28,7 @@ parameters:
         - stubs/wp-woo-stock-locations.php
         - stubs/wp-woo-b2b-companies.php
         - stubs/wp-woo-discount-rules.php
+        - stubs/wp-woo-returns.php
     bootstrapFiles:
         - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
         - vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php

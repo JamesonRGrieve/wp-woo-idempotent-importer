@@ -275,16 +275,41 @@ final class SquareOnlineMapperTest extends TestCase
         self::assertContains('_wc_square_credit_card_square_order_id', OrderMapper::WOOCOMMERCE_SQUARE_ORDER_META);
     }
 
-    public function testAFailedReturnReturnsNothingAndANoReceiptReturnHasNoHome(): void
+    public function testAFailedReturnReturnsNothing(): void
     {
         $return = $this->nodes('v2', Kind::Return)[0];
         $raw = $return->raw();
         $failed = Values::of((new ReturnMapper())->map(new Node([...$raw, 'refunds' => [['id' => 'REF_X', 'status' => 'REJECTED']]], $return->id())));
         self::assertSame([], $failed->records('refunds'));
         self::assertSame(['gid://square_online/Order/ORDER_1'], $failed->strings('order_gids'), 'still pointing at its sale, so earlier refunds are removed');
+        self::assertNull($failed->record('no_receipt'));
+    }
 
-        $this->expectException(Unsupported::class);
-        (new ReturnMapper())->map(new Node([...$raw, 'returns' => [['uid' => 'RET_X']]], $return->id()));
+    public function testANoReceiptReturnIsAReturnWithNoOriginalOrder(): void
+    {
+        $return = $this->nodes('v2', Kind::Return)[0];
+        $noReceipt = [
+            'uid' => 'RET_X',
+            'return_line_items' => [
+                ['uid' => 'RL_1', 'name' => 'Mug', 'quantity' => '2', 'catalog_object_id' => 'VAR_MUG', 'total_money' => ['amount' => 3600, 'currency' => 'CAD']],
+                ['uid' => 'RL_2', 'quantity' => '1', 'total_money' => ['amount' => 500, 'currency' => 'CAD']],
+            ],
+            'return_amounts' => ['total_money' => ['amount' => 4100, 'currency' => 'CAD']],
+        ];
+        $mapped = Values::of((new ReturnMapper())->map(new Node([...$return->raw(), 'customer_id' => 'CUST_9', 'returns' => [$noReceipt]], $return->id())));
+
+        self::assertSame([], $mapped->strings('order_gids'), 'it returns from no sale');
+        self::assertSame([], $mapped->records('refunds'), 'a WooCommerce refund needs a sale');
+        $record = $mapped->record('no_receipt');
+        self::assertNotNull($record);
+        self::assertSame(['41', 'CAD', 'completed', 'refund'], [$record->string('total'), $record->nullableString('currency'), $record->string('status'), $record->string('resolution')]);
+        self::assertSame('gid://square_online/Customer/CUST_9', $record->nullableString('customer_gid'));
+        [$mug, $custom] = $record->records('items');
+        self::assertSame(['gid://square_online/ItemVariation/VAR_MUG', 'Mug', 2, '36'], [$mug->nullableString('variant_gid'), $mug->string('name'), $mug->int('quantity'), $mug->string('amount')]);
+        self::assertSame([null, '', 1, '5'], [$custom->nullableString('variant_gid'), $custom->string('name'), $custom->int('quantity'), $custom->string('amount')], 'a custom amount has no product and no name');
+
+        $failed = Values::of((new ReturnMapper())->map(new Node([...$return->raw(), 'returns' => [$noReceipt], 'refunds' => [['id' => 'REF_X', 'status' => 'REJECTED']]], $return->id())));
+        self::assertSame('cancelled', $failed->record('no_receipt')?->string('status'), 'every refund failed: nothing came back');
     }
 
     public function testMixedInclusiveAndAdditiveTaxesAreUnsupported(): void

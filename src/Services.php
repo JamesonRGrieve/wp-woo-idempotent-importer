@@ -31,6 +31,7 @@ use IdempotentImporter\Wp\Companion\B2bCompanies;
 use IdempotentImporter\Wp\Companion\Bundles;
 use IdempotentImporter\Wp\Companion\CatalogMode;
 use IdempotentImporter\Wp\Companion\DiscountRules;
+use IdempotentImporter\Wp\Companion\Returns;
 use IdempotentImporter\Wp\Companion\PreOrders;
 use IdempotentImporter\Wp\Companion\StockLocations;
 use IdempotentImporter\Wp\ContentHtml;
@@ -244,7 +245,7 @@ final class Services
             new BoardTaskWriter(Kind::CrmTask, $targets, $owners),
             new DiscountWriter($targets, new DiscountRules($targets, $this->log())),
             new OrderWriter(Kind::Order, $targets),
-            new ReturnWriter($targets),
+            new ReturnWriter($targets, new Returns($targets, $this->log())),
             new GiftCardWriter($targets, $this->giftCards(), $this->transport, $this->giftCardNumberKey()),
             new LoyaltyWriter($targets, $this->giftCards(), $this->transport, self::storeCountry()),
             new OrderWriter(Kind::DraftOrder, $targets),
