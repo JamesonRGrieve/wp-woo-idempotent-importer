@@ -147,7 +147,7 @@ final class MagentoMapperTest extends TestCase
             'pricing' => 'sum',
             'discount' => 0.0,
         ], $set->raw('bundle'), 'a dynamic-price bundle: its items by SKU, the optional option optional');
-        self::assertNull(Values::of($mapper->map($nodes[0]) ?? self::fail('mapped'))->raw('bundle'));
+        self::assertNull(Values::of($kettleDesired)->raw('bundle'));
     }
 
     public function testBundlesWithAChoiceOfProductsAreComposites(): void
