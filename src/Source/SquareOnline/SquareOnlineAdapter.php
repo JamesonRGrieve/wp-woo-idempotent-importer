@@ -15,6 +15,7 @@ use IdempotentImporter\Source\Adapter;
 use IdempotentImporter\Source\SourceReader;
 use IdempotentImporter\Source\SquareOnline\Mapping\CategoryMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\CustomerMapper;
+use IdempotentImporter\Source\SquareOnline\Mapping\DiscountMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\ItemMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\OrderMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\ReturnMapper;
@@ -50,7 +51,7 @@ final class SquareOnlineAdapter implements Adapter
 
     public function kinds(): array
     {
-        return [Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Order, Kind::Return];
+        return [Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Order, Kind::Return, Kind::Discount];
     }
 
     public function mappers(Settings $settings): array
@@ -62,6 +63,7 @@ final class SquareOnlineAdapter implements Adapter
             new CustomerMapper(),
             new OrderMapper(),
             new ReturnMapper(),
+            new DiscountMapper(),
         ];
     }
 

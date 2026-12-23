@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Tests\Unit;
 
 use DateTimeImmutable;
+use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
@@ -14,6 +15,7 @@ use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\SquareOnline\Mapping\CategoryMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\CustomerMapper;
+use IdempotentImporter\Source\SquareOnline\Mapping\DiscountMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\Fields;
 use IdempotentImporter\Source\SquareOnline\Mapping\ItemMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\OrderMapper;
@@ -340,6 +342,54 @@ final class SquareOnlineMapperTest extends TestCase
         self::assertSame(3, Fields::wholeQuantity('3.000', 'stock'));
         $this->expectException(Unsupported::class);
         Fields::wholeQuantity('2.5', 'stock');
+    }
+
+    public function testAPricingRuleIsADiscountRule(): void
+    {
+        [$rule] = $this->nodes('v1', Kind::Discount);
+        $mapped = Values::of((new DiscountMapper())->map($rule) ?? self::fail('mapped'));
+
+        self::assertSame('gid://square_online/PricingRule/RULE_TWO_OFF', $rule->id());
+        self::assertSame([], $mapped->strings('codes'), 'Square discounts have no code');
+        self::assertSame([DiscountRuleContract::rule(
+            'Mugs and aprons, 10% off two',
+            DiscountRuleContract::PRODUCT,
+            DiscountRuleContract::PERCENT,
+            10.0,
+            startsAt: '2026-09-01T06:00:00Z',
+            endsAt: '2027-01-01T07:00:00Z',
+            variantGids: [Fields::variationId('VAR_APRON_NAT')],
+            collectionGids: [Fields::id('Category', 'CAT_MUGS')],
+            minQuantity: 2,
+            minSubtotal: 30.0,
+            cap: 5.0,
+        )], array_map(static fn(Values $r): array => $r->all(), $mapped->records('rules')), 'the dates are Edmonton days; the end is the end of its day');
+    }
+
+    public function testPricingRulesDiscountRulesCannotExpress(): void
+    {
+        [$rule] = $this->nodes('v1', Kind::Discount);
+        $raw = $rule->raw();
+        $data = $raw['pricing_rule_data'];
+        self::assertIsArray($data);
+        $discount = $raw['discount_object'];
+        self::assertIsArray($discount);
+        $cases = [
+            'some times of the week' => ['pricing_rule_data' => [...$data, 'time_period_ids' => ['TP_WEEKEND']]],
+            'some customer groups' => ['pricing_rule_data' => [...$data, 'customer_group_ids_any' => ['GRP_VIP']]],
+            'excludes some items' => ['pricing_rule_data' => [...$data, 'exclude_products_id' => 'SET_X']],
+            'buy X get Y' => ['pricing_rule_data' => [...$data, 'apply_products_id' => 'SET_Y']],
+            'only a fixed percentage' => ['discount_object' => [...$discount, 'discount_data' => ['name' => '$5 off', 'discount_type' => 'FIXED_AMOUNT', 'amount_money' => ['amount' => 500, 'currency' => 'CAD']]]],
+        ];
+        foreach ($cases as $why => $change) {
+            try {
+                (new DiscountMapper())->map(new Node([...$raw, ...$change], $rule->id()));
+                self::fail($why);
+            } catch (Unsupported $e) {
+                self::assertStringContainsString($why, $e->getMessage());
+            }
+        }
+        self::assertNull((new DiscountMapper())->map(new Node([...$raw, 'is_deleted' => true], $rule->id())), 'a deleted rule');
     }
 
     /** @return list<Values> */

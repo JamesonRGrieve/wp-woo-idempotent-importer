@@ -67,6 +67,17 @@ return [
         expect(get_option('timezone_string') === 'America/Edmonton', "the main location's timezone");
         $storefront = new Storefront(services()->settings(), services()->redirects(), services()->links());
         expect($storefront->target(LegacyPaths::normalise('/product/ocean-mug/ITEM_MUG/')) === get_permalink($mug->get_id()), 'old Square Online product URL → product');
+
+        // A pricing rule (an automatic discount): a wp-woo-discount-rules rule, else it waits in the pending option.
+        $pricingRule = 'gid://square_online/PricingRule/RULE_TWO_OFF';
+        if (class_exists(WooDiscountRules\Wp\Rules::class)) {
+            $ruleId = WooDiscountRules\Wp\Rules::find($pricingRule . '#rule-0');
+            $rule = $ruleId === null ? null : WooDiscountRules\Wp\Rules::get($ruleId);
+            expect($rule !== null && $rule->value === 10.0 && $rule->code === null && $rule->name === 'Mugs and aprons, 10% off two', 'a pricing rule is a discount rule with no code');
+        } else {
+            $pending = get_option(IdempotentImporter\Wp\Companion\DiscountRules::PENDING_OPTION, []);
+            expect(is_array($pending) && isset($pending[$pricingRule]), 'without wp-woo-discount-rules a pricing rule waits in the pending option');
+        }
     },
     'v2' => static function (): void {
         expect(product('gid://square_online/Item/ITEM_MUG')->get_regular_price() === '34', 'price updated');

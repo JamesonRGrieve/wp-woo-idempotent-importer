@@ -84,6 +84,7 @@ final class SquareOnlineReader implements SourceReader
             Kind::Customer => $this->customers($cursor, $since),
             Kind::Order => $this->orders($cursor, $since, false),
             Kind::Return => $this->orders($cursor, $since, true),
+            Kind::Discount => $this->pricingRules($cursor, $since),
             default => throw new SourceError("Square Online has no {$kind->value}."),
         };
     }
@@ -98,13 +99,14 @@ final class SquareOnlineReader implements SourceReader
             Kind::Customer => $this->one("/v2/customers/{$id}", 'customer', 'Customer'),
             Kind::Order => $this->orderById($id, false),
             Kind::Return => $this->orderById($id, true),
+            Kind::Discount => $this->pricingRule($id),
             default => throw new SourceError("Square Online can't read a single {$kind->value}."),
         };
     }
 
     public function isIncremental(Kind $kind): bool
     {
-        return in_array($kind, [Kind::Collection, Kind::Product, Kind::Customer, Kind::Order, Kind::Return], true);
+        return in_array($kind, [Kind::Collection, Kind::Product, Kind::Customer, Kind::Order, Kind::Return, Kind::Discount], true);
     }
 
     /** The location Square Online sells from: the seller's main location, else its first active one. */
@@ -397,6 +399,103 @@ final class SquareOnlineReader implements SourceReader
 
             return self::identified('Order', $order->string('id'), [...$order->raw(), 'variation_items' => $lines]);
         }, $orders);
+    }
+
+    /**
+     * Pricing rules (Square's automatic discounts), each with its discount, its product sets and the type of every
+     * catalog object those sets name (`products`: id → ITEM, ITEM_VARIATION or CATEGORY).
+     */
+    private function pricingRules(?string $cursor, ?DateTimeImmutable $since): Page
+    {
+        $search = $this->catalogSearch('PRICING_RULE', $cursor, $since);
+        $rules = $search->list('objects');
+        $nodes = $this->assembledRules($rules, self::byId($search->list('related_objects')));
+        $next = $search->optionalString('cursor');
+
+        return new Page($nodes, $next !== null, $next);
+    }
+
+    private function pricingRule(string $id): ?Node
+    {
+        $response = $this->client->get("/v2/catalog/object/{$id}", ['include_related_objects' => true]);
+        $object = $response?->child('object');
+        if ($response === null || $object === null || $object->string('type') !== 'PRICING_RULE' || self::isDeleted($object)) {
+            return null;
+        }
+
+        return $this->assembledRules([$object], self::byId($response->list('related_objects')))[0];
+    }
+
+    /**
+     * @param list<Node> $rules
+     * @param array<string, Node> $related
+     *
+     * @return list<Node>
+     */
+    private function assembledRules(array $rules, array $related): array
+    {
+        $references = [];
+        foreach ($rules as $rule) {
+            $data = $rule->child('pricing_rule_data');
+            $references = [...$references, ...array_filter([
+                $data?->optionalString('discount_id'), $data?->optionalString('match_products_id'),
+                $data?->optionalString('apply_products_id'), $data?->optionalString('exclude_products_id'),
+            ])];
+        }
+        $related = $this->withMissing($related, self::unique($references));
+        $products = [];
+        foreach ($references as $reference) {
+            $set = $related[$reference] ?? null;
+            if ($set !== null && $set->string('type') === 'PRODUCT_SET') {
+                $setData = $set->child('product_set_data');
+                $products = [...$products, ...($setData?->strings('product_ids_any') ?? []), ...($setData?->strings('product_ids_all') ?? [])];
+            }
+        }
+        $related = $this->withMissing($related, self::unique($products));
+
+        $timezone = $this->mainTimezone();
+
+        return array_map(static function (Node $rule) use ($related, $timezone): Node {
+            $id = $rule->string('id');
+            if (self::isDeleted($rule)) {
+                return self::identified('PricingRule', $id, $rule->raw());
+            }
+            $data = $rule->child('pricing_rule_data');
+            $object = static fn(?string $ref): ?array => $ref === null || !isset($related[$ref]) || self::isDeleted($related[$ref]) ? null : $related[$ref]->raw();
+            $sets = [];
+            foreach (['match_products_id' => 'match_set', 'apply_products_id' => 'apply_set', 'exclude_products_id' => 'exclude_set'] as $field => $key) {
+                $sets[$key] = $object($data?->optionalString($field));
+            }
+            $types = [];
+            foreach ($sets as $set) {
+                foreach ([...($set['product_set_data']['product_ids_any'] ?? []), ...($set['product_set_data']['product_ids_all'] ?? [])] as $product) {
+                    if (is_string($product) && isset($related[$product]) && !self::isDeleted($related[$product])) {
+                        $types[$product] = $related[$product]->string('type');
+                    }
+                }
+            }
+
+            return self::identified('PricingRule', $id, [
+                ...$rule->raw(),
+                'discount_object' => $object($data?->optionalString('discount_id')),
+                ...$sets,
+                'products' => $types,
+                'timezone' => $timezone,
+            ]);
+        }, $rules);
+    }
+
+    /** The main location's timezone: a pricing rule's dates and times are the seller's local ones. */
+    private function mainTimezone(): ?string
+    {
+        $main = $this->mainLocationId();
+        foreach ($this->locations() as $location) {
+            if ($location->string('id') === $main) {
+                return $location->optionalString('timezone');
+            }
+        }
+
+        return null;
     }
 
     private function catalogObject(string $id, string $type): ?Node

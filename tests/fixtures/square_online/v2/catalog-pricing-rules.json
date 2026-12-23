@@ -1,0 +1,92 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/v2/catalog/search",
+    "body": {
+      "object_types": [
+        "PRICING_RULE"
+      ]
+    }
+  },
+  "response": {
+    "objects": [
+      {
+        "type": "PRICING_RULE",
+        "id": "RULE_TWO_OFF",
+        "updated_at": "2026-09-01T10:00:00.000Z",
+        "version": 1,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "pricing_rule_data": {
+          "name": "Mugs and aprons, 10% off two",
+          "discount_id": "DISC_TEN",
+          "match_products_id": "SET_MUGS_APRON",
+          "valid_from_date": "2026-09-01",
+          "valid_until_date": "2026-12-31",
+          "minimum_order_subtotal_money": {
+            "amount": 3000,
+            "currency": "CAD"
+          }
+        }
+      }
+    ],
+    "related_objects": [
+      {
+        "type": "DISCOUNT",
+        "id": "DISC_TEN",
+        "updated_at": "2026-09-01T10:00:00.000Z",
+        "version": 1,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "discount_data": {
+          "name": "10% off",
+          "discount_type": "FIXED_PERCENTAGE",
+          "percentage": "10.0",
+          "maximum_amount_money": {
+            "amount": 500,
+            "currency": "CAD"
+          }
+        }
+      },
+      {
+        "type": "PRODUCT_SET",
+        "id": "SET_MUGS_APRON",
+        "updated_at": "2026-09-01T10:00:00.000Z",
+        "version": 1,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "product_set_data": {
+          "product_ids_any": [
+            "CAT_MUGS",
+            "VAR_APRON_NAT"
+          ],
+          "quantity_min": 2
+        }
+      },
+      {
+        "type": "CATEGORY",
+        "id": "CAT_MUGS",
+        "updated_at": "2026-09-01T10:00:00.000Z",
+        "version": 1,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "category_data": {
+          "name": "Mugs"
+        }
+      },
+      {
+        "type": "ITEM_VARIATION",
+        "id": "VAR_APRON_NAT",
+        "updated_at": "2026-09-01T10:00:00.000Z",
+        "version": 1,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "item_variation_data": {
+          "item_id": "ITEM_APRON",
+          "name": "Natural"
+        }
+      }
+    ],
+    "latest_time": "2026-09-01T10:00:00.000Z"
+  }
+}
