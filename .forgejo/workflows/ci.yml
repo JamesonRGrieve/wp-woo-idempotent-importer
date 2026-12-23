@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The gate on git.zephyrex.dev: composer check (lint, format, PHPStan max, unit tests, GraphQL and fixture
+# validation, audit, validate) in the pinned PHP 8.4 image, on the smallest runner tier. The runner is rootless
+# podman with no engine inside the job, so the end-to-end suite (tests/e2e/run.sh starts its own MariaDB and
+# WordPress containers) runs on GitHub's mirror and on the build runners, not here. The job installs its tools
+# itself, each pinned by version and hash. Forgejo reads this directory instead of .github/workflows.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: small
+    timeout-minutes: 60
+    container:
+      image: docker.io/library/php:8.4-cli@sha256:cc6198488c02913c0d13f530f3033180d5754c4da03f232d79432483f418add3
+    env:
+      COMPOSER_VERSION: 2.11.4
+      COMPOSER_SHA256: 564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de
+      COMPOSER_NO_INTERACTION: 1
+      COMPOSER_IPRESOLVE: 4
+    steps:
+      - name: tools
+        run: |
+          set -euo pipefail
+          echo 'Acquire::ForceIPv4 "true";' > /etc/apt/apt.conf.d/99force-ipv4
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git unzip libzip-dev
+          docker-php-ext-install zip
+          curl -4 -fsSL -o /usr/local/bin/composer "https://getcomposer.org/download/${COMPOSER_VERSION}/composer.phar"
+          echo "${COMPOSER_SHA256}  /usr/local/bin/composer" | sha256sum -c -
+          chmod 0755 /usr/local/bin/composer
+      - name: checkout
+        run: |
+          set -euo pipefail
+          git init -q .
+          git -c http.extraHeader="Authorization: token ${{ github.token }}" \
+            fetch -q --depth 1 "${{ github.server_url }}/${{ github.repository }}.git" "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - name: install
+        run: composer install --no-progress
+      - name: schemas and specs
+        run: |
+          composer schema
+          composer specs
+      - name: check
+        run: composer check
