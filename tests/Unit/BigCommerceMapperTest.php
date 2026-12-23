@@ -230,11 +230,11 @@ final class BigCommerceMapperTest extends TestCase
         self::assertSame([
             'gid' => 'gid://bigcommerce/CustomerGroup/3',
             'name' => 'Trade',
-            'discount' => 10.0,
+            'discount' => 0.0,
             'prices' => [['product_gid' => 'gid://bigcommerce/Product/111', 'price' => 18.5]],
             'catalog' => ['collection_gids' => ['gid://bigcommerce/Category/21']],
             'tax_exempt' => false,
-        ], $tomas->record('b2b_group')?->all(), 'the group: its store-wide discount, product price and category access');
+        ], $tomas->record('b2b_group')?->all(), 'the group: its product price and category access');
     }
 
     public function testCustomerGroupRulesWithNoB2bEquivalentAreWarnedOf(): void
@@ -242,7 +242,19 @@ final class BigCommerceMapperTest extends TestCase
         $tomas = (new CustomerMapper())->map($this->nodes('v1', Kind::Customer)[1]);
 
         self::assertCount(1, $tomas->warnings);
-        self::assertStringContainsString('category rule (fixed)', $tomas->warnings[0]);
+        self::assertStringContainsString('product rule (fixed)', $tomas->warnings[0]);
+    }
+
+    public function testACustomerGroupsStoreWideDiscountIsItsPriceListDiscount(): void
+    {
+        $raw = $this->nodes('v1', Kind::Customer)[1]->raw();
+        $raw['customer_group'] = ['id' => 4, 'name' => 'Wholesale', 'category_access' => ['type' => 'all'], 'discount_rules' => [['type' => 'all', 'method' => 'percent', 'amount' => '10.0000']]];
+        $group = Values::of((new CustomerMapper())->map(new Node($raw)))->record('b2b_group');
+
+        self::assertNotNull($group);
+        self::assertSame(10.0, $group->raw('discount'));
+        self::assertSame([], $group->records('prices'));
+        self::assertNull($group->record('catalog'), 'every category');
     }
 
     public function testCoupons(): void

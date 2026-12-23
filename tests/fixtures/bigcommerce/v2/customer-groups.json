@@ -18,21 +18,31 @@
       },
       "discount_rules": [
         {
-          "type": "all",
-          "method": "percent",
-          "amount": "10.0000"
-        },
-        {
           "type": "product",
           "method": "price",
           "amount": "18.5000",
           "product_id": 111
         },
         {
-          "type": "category",
+          "type": "product",
           "method": "fixed",
           "amount": "2.0000",
-          "category_id": 21
+          "product_id": 112
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Wholesale",
+      "is_default": false,
+      "category_access": {
+        "type": "all"
+      },
+      "discount_rules": [
+        {
+          "type": "all",
+          "method": "percent",
+          "amount": "10.0000"
         }
       ]
     }
