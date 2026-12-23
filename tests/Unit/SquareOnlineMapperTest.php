@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Tests\Unit;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Unsupported;
@@ -351,13 +352,16 @@ final class SquareOnlineMapperTest extends TestCase
 
         self::assertSame('gid://square_online/PricingRule/RULE_TWO_OFF', $rule->id());
         self::assertSame([], $mapped->strings('codes'), 'Square discounts have no code');
+        // Edmonton's offset comes from the zone database (Alberta's rules may change), so the test asks it too.
+        $utc = static fn(string $local): string => (new DateTimeImmutable($local, new DateTimeZone('America/Edmonton')))
+            ->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
         self::assertSame([DiscountRuleContract::rule(
             'Mugs and aprons, 10% off two',
             DiscountRuleContract::PRODUCT,
             DiscountRuleContract::PERCENT,
             10.0,
-            startsAt: '2026-09-01T06:00:00Z',
-            endsAt: '2027-01-01T07:00:00Z',
+            startsAt: $utc('2026-09-01 00:00:00'),
+            endsAt: $utc('2027-01-01 00:00:00'),
             variantGids: [Fields::variationId('VAR_APRON_NAT')],
             collectionGids: [Fields::id('Category', 'CAT_MUGS')],
             minQuantity: 2,
