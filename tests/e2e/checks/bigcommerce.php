@@ -88,6 +88,17 @@ return [
         $fall = new WC_Coupon('BC-FALL15');
         expect($fall->get_discount_type() === 'percent' && money($fall->get_amount()) === '15.00', 'coupon promotion: percentage off the order');
         expect(wc_get_coupon_id_by_code('BC-TOQUE20') === 0 && wc_get_coupon_id_by_code('BC-SHIPHALF') === 0, 'a disabled coupon and a shipping discount are not mirrored');
+        // An automatic promotion has no code: a wp-woo-discount-rules rule, else it waits in the pending option.
+        $automatic = 'gid://bigcommerce/Promotion/72';
+        if (class_exists(WooDiscountRules\Wp\Rules::class)) {
+            $ruleId = WooDiscountRules\Wp\Rules::find($automatic . '#rule-0');
+            $rule = $ruleId === null ? null : WooDiscountRules\Wp\Rules::get($ruleId);
+            expect($rule !== null && $rule->name === 'Five dollars off everything' && $rule->value === 5.0 && $rule->code === null, 'an automatic promotion is a discount rule with no code');
+            expect(WooDiscountRules\Wp\Rules::find($automatic . '#rule-1') === null, 'one rule for its one BigCommerce rule');
+        } else {
+            $pending = get_option(IdempotentImporter\Wp\Companion\DiscountRules::PENDING_OPTION, []);
+            expect(is_array($pending) && isset($pending[$automatic]), 'without wp-woo-discount-rules an automatic promotion waits in the pending option');
+        }
 
         expect(get_post_status(target(Kind::Page, 'gid://bigcommerce/Page/81')) === 'publish', 'content page');
         expect(get_post_status(target(Kind::Page, 'gid://bigcommerce/Page/82')) === 'draft', 'hidden page → draft');
@@ -115,6 +126,24 @@ return [
         $credit = services()->giftCards()->find('gid://bigcommerce/StoreCredit/41') ?? throw new RuntimeException('FAILED: the store credit has no card');
         expect($credit->kind === 'store_credit' && $credit->squareId === 'GC_SC41' && $credit->loadedBalance === '15' && $credit->gan === '9357516589041711', 'store credit given at BigCommerce becomes a Square gift card with a new number, linked to the customer');
         expect(product('gid://bigcommerce/Product/111')->get_regular_price() === '26', 'price updated');
+        // The mug became a pre-order and the toque hid its price: in wp-woo-pre-orders and wp-woo-catalog-mode, else as meta.
+        $mug = product('gid://bigcommerce/Product/111');
+        if (class_exists(WooPreOrders\Wp\PreOrders::class)) {
+            $preOrder = WooPreOrders\Wp\PreOrders::get($mug);
+            expect(
+                $preOrder !== null && $preOrder->releaseDate?->format('Y-m-d') === '2027-03-01' && $preOrder->message === 'Ships {date}' && !$preOrder->endsOnRelease,
+                'a BigCommerce pre-order is a pre-order with its release date and message',
+            );
+        } else {
+            expect($mug->get_meta('_mirror_preorder') !== '', 'without wp-woo-pre-orders a pre-order is kept as meta');
+        }
+        $toque = product('gid://bigcommerce/Product/112');
+        if (class_exists(WooCatalogMode\Wp\CatalogMode::class)) {
+            $flags = WooCatalogMode\Wp\CatalogMode::get($toque);
+            expect($flags->priceHidden && $flags->priceLabel === 'Call for price' && $flags->purchasable, 'a hidden price with its label (still buyable)');
+        } else {
+            expect($toque->get_meta('_mirror_catalog') !== '', 'without wp-woo-catalog-mode a hidden price is kept as meta');
+        }
         expect(services()->links()->targetId(Kind::Product, 'gid://bigcommerce/Product/113') === null, 'deleted product unlinked');
         expect(trashedProducts() === 4, 'deleted product trashed beside the earlier deletions');
         $refunded = order(Kind::Order, 'gid://bigcommerce/Order/501');
