@@ -85,6 +85,22 @@ return [
         expect($refunded->get_qty_refunded_for_item($mugLine->get_id()) === -1, 'the returned mug is a refunded line of the sale');
         expect(count($returns) === 2 && services()->links()->targetId(Kind::Order, 'gid://square_online/Order/ORDER_4') === null, 'the return-only order is no order of its own');
         expect(product('gid://square_online/Item/ITEM_MUG')->get_stock_quantity() === 4, 'returns restocked nothing (Square keeps stock)');
+        // ORDER_7, a no-receipt return: a return with no original order in wp-woo-returns, else kept until it's active.
+        $noReceiptGid = 'gid://square_online/Return/ORDER_7';
+        if (class_exists(WooReturns\Wp\Returns::class)) {
+            $id = WooReturns\Wp\Returns::find($noReceiptGid);
+            $noReceipt = $id === null ? null : WooReturns\Wp\Returns::get($id);
+            expect($noReceipt !== null && $noReceipt->orderId === null && $noReceipt->refundTotal === '37' && $noReceipt->currency === 'CAD', 'a no-receipt return is a return with no original order, with its refund total');
+            expect(
+                $noReceipt !== null && $noReceipt->items[0]->productId === product('gid://square_online/Item/ITEM_MUG')->get_id() && $noReceipt->items[1]->productId === null && $noReceipt->items[1]->name === 'Custom amount',
+                'its mug names the mirrored product; its custom amount only its name',
+            );
+            expect($noReceipt !== null && !$noReceipt->items[0]->restock && services()->links()->targetId(Kind::Return, $noReceiptGid) === $id, 'nothing restocked; the return links to it');
+            expect(WooReturns\Wp\Returns::forOrder(0) === [] && count(WooReturns\Wp\Returns::forOrder(order(Kind::Order, 'gid://square_online/Order/ORDER_1')->get_id())) === 0, 'it is counted against no order');
+        } else {
+            $pending = get_option(IdempotentImporter\Wp\Companion\Returns::PENDING_OPTION, []);
+            expect(is_array($pending) && isset($pending[$noReceiptGid]) && services()->links()->targetId(Kind::Return, $noReceiptGid) === null, 'without wp-woo-returns a no-receipt return waits in the pending option, unmirrored');
+        }
         $exchange = order(Kind::Order, 'gid://square_online/Order/ORDER_5');
         expect(money($exchange->get_total()) === '33.60' && $exchange->get_meta('_mirror_exchange_credit') === '45.36', "the exchange sells its new mug, the returned apron's credit kept as meta");
         expect(services()->links()->targetId(Kind::Order, 'gid://square_online/Order/ORDER_6') === null, 'the order WooCommerce Square pushed is not mirrored back');

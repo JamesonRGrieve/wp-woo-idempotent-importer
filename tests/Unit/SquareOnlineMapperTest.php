@@ -229,11 +229,13 @@ final class SquareOnlineMapperTest extends TestCase
     public function testReturnsAreRefundsOnTheSaleTheyReturnFrom(): void
     {
         self::assertSame(
-            ['gid://square_online/Return/ORDER_4', 'gid://square_online/Return/ORDER_5'],
+            ['gid://square_online/Return/ORDER_4', 'gid://square_online/Return/ORDER_5', 'gid://square_online/Return/ORDER_7'],
             array_map(static fn(Node $node): string => $node->id(), $this->nodes('v2', Kind::Return)),
-            'return orders and exchanges are returns; sales are not',
+            'return orders, exchanges and no-receipt returns are returns; sales are not',
         );
-        [$return, $exchange] = $this->mapAll('v2', Kind::Return, new ReturnMapper());
+        [$return, $exchange, $noReceipt] = $this->mapAll('v2', Kind::Return, new ReturnMapper());
+        self::assertSame([], $noReceipt->strings('order_gids'));
+        self::assertSame('37', $noReceipt->record('no_receipt')?->string('total'), 'the no-receipt return in the fixture');
 
         self::assertSame(['gid://square_online/Order/ORDER_1'], $return->strings('order_gids'));
         [$refund] = $return->records('refunds');

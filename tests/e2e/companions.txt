@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The companion plugins the importer writes into (src/Wp/Companion), each at the commit the e2e suite installs
+# when E2E_COMPANIONS=1: <repository on github.com/JamesonRGrieve> <full commit> <PSR-4 namespace of its src/>.
+# Bump a commit when the companion's PHP API changes, together with its stub in stubs/.
+wp-woo-catalog-mode 5c847404de179db9c51b57d74a742ce126a77a9b WooCatalogMode
+wp-woo-pre-orders a961f39ce9fc1a1d7b184bf1ee4031efad56149d WooPreOrders
+wp-woo-bundles 8af91e64330acd6f9b88eb3350edbbd42e8cb55b WooBundles
+wp-woo-stock-locations 8bcbab20dd9aa624dd5ed3c3627027a1cf598728 WooStockLocations
+wp-woo-b2b-companies b80111d5253289e7a40f372cebed8666968f3b69 WooB2bCompanies
+wp-woo-discount-rules 1c69eb69ddbb1fc5af97adef75057821c44da9b1 WooDiscountRules
+wp-woo-returns 1b4411bd1b816bccb05d6eb054ceabd1b47d854e WooReturns

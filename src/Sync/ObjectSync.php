@@ -72,6 +72,11 @@ final class ObjectSync
             $this->log->info("{$gid} not mirrored: {$e->getMessage()}");
 
             return Outcome::Skipped;
+        } catch (Unsupported $e) {
+            // Something only a store with more installed can hold (a companion plugin that isn't active).
+            $this->log->info("{$gid} not mirrored: {$e->getMessage()}");
+
+            return Outcome::Unsupported;
         } catch (Throwable $e) {
             // Deliberate catch-all: one object's failure is recorded and the run carries on.
             $this->log->error("{$gid} failed: {$e->getMessage()}", ['exception' => $e::class]);

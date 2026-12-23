@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Wp\Companion;
 
 use DateTimeImmutable;
+use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\SourceError;
@@ -26,8 +27,8 @@ use WooReturns\Wp\Returns as ReturnsApi;
  * called them; nothing is restocked (the source keeps stock, as for refunds). WooCommerce refunds need an order,
  * so the refunded money is kept on the return and is not in WooCommerce's refund reports.
  *
- * Without the companion the return is kept in an option and the item fails with a message to activate it, since
- * nothing else in WooCommerce can hold it.
+ * Without the companion the return is kept in an option and reported as not mirrored (unsupported), with a message
+ * to activate it, since nothing else in WooCommerce can hold it; it is written on the first run after activation.
  */
 final class Returns
 {
@@ -51,7 +52,8 @@ final class Returns
     /**
      * Writes the return with no original order; returns its wp-woo-returns id, or null when there is none.
      *
-     * @throws SourceError when there is one and the companion isn't active
+     * @throws Unsupported when there is one and the companion isn't active (WooCommerce alone can't hold it)
+     * @throws SourceError when wp-woo-returns refuses it
      */
     public function noReceipt(string $gid, ?Values $return): ?int
     {
@@ -60,7 +62,7 @@ final class Returns
             return null;
         }
         if (!self::active()) {
-            throw new SourceError("{$gid}: a return with no original order (no receipt); activate wp-woo-returns to keep it (kept in the " . self::PENDING_OPTION . ' option until then).');
+            throw new Unsupported('a return with no original order (no receipt); activate wp-woo-returns to keep it (kept in the ' . self::PENDING_OPTION . ' option until then).');
         }
         try {
             return ReturnsApi::upsert($gid, $this->request($gid, $return));

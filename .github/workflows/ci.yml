@@ -28,3 +28,18 @@ jobs:
           tools: composer:v2
       - run: composer install --no-interaction --no-progress
       - run: composer e2e
+  # The same suite with every companion plugin active (tests/e2e/companions.txt), so the importer's writes
+  # into them are proven on a real WordPress + WooCommerce too.
+  e2e-companions:
+    runs-on: ubuntu-24.04
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress
+      - run: composer e2e
+        env:
+          E2E_COMPANIONS: '1'

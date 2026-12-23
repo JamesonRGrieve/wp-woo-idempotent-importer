@@ -165,6 +165,27 @@ wp plugin list --fields=name,status,version
 wp eval 'if (!defined("FLUENTCRM") || !defined("FLUENT_BOARDS")) { fwrite(STDERR, "FluentCRM or FluentBoards is active but did not load\n"); exit(1); }'
 podman run --rm --user 33:33 -v "$WP_VOLUME:/var/www/html" -v "$ROOT:/src:ro" "$WP_IMAGE" \
     sh -c 'mkdir -p /var/www/html/wp-content/mu-plugins && cp /src/tests/e2e/mu-plugin.php /var/www/html/wp-content/mu-plugins/iim-e2e.php'
+
+# E2E_COMPANIONS=1: the companion plugins (companions.txt), each at its pinned commit and active before the
+# imports, so every source writes into them instead of keeping meta. Without it, the suite proves the importer
+# alone. They need no Composer packages at run time, so a PSR-4 autoloader for src/ stands in for vendor/.
+if [ "${E2E_COMPANIONS:-0}" = "1" ]; then
+    COMPANIONS_DIR="$STATE_DIR/companions"
+    mkdir -p "$COMPANIONS_DIR"
+    while read -r repo sha namespace; do
+        case "$repo" in ''|'#'*) continue ;; esac
+        echo "== companion $repo @ ${sha:0:7}"
+        git init -q "$COMPANIONS_DIR/$repo"
+        git -C "$COMPANIONS_DIR/$repo" fetch -q --depth 1 "https://github.com/JamesonRGrieve/$repo.git" "$sha"
+        git -C "$COMPANIONS_DIR/$repo" checkout -q FETCH_HEAD
+        mkdir -p "$COMPANIONS_DIR/$repo/vendor"
+        printf '<?php\nspl_autoload_register(static function (string $class): void {\n    $prefix = %s;\n    if (str_starts_with($class, $prefix)) {\n        $file = dirname(__DIR__) . "/src/" . str_replace("\\\\", "/", substr($class, strlen($prefix))) . ".php";\n        if (is_file($file)) {\n            require $file;\n        }\n    }\n});\n' "'${namespace}\\\\'" > "$COMPANIONS_DIR/$repo/vendor/autoload.php"
+        podman run --rm --user 33:33 -v "$WP_VOLUME:/var/www/html" -v "$COMPANIONS_DIR/$repo:/src:ro" "$WP_IMAGE" \
+            sh -c "mkdir /var/www/html/wp-content/plugins/$repo && tar -C /src --exclude=.git -cf - . | tar -C /var/www/html/wp-content/plugins/$repo -xf -"
+        wp plugin activate "$repo"
+    done < "$ROOT/tests/e2e/companions.txt"
+    wp plugin list --fields=name,status,version
+fi
 wp plugin activate "$PLUGIN_SLUG"
 
 for source in "${SOURCES[@]}"; do
