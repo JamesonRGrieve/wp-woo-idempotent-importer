@@ -7,8 +7,8 @@ declare(strict_types=1);
 namespace IdempotentImporter\Tests\Unit;
 
 use IdempotentImporter\Mapping\Desired;
-use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\DiscountRuleContract;
+use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
