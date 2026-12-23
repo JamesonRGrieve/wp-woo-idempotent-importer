@@ -156,8 +156,13 @@ wp config create --dbname=wp --dbuser=wp --dbpass=wp --dbhost=db --skip-check --
 wait_for_db
 wp core install --url=http://localhost --title=E2E --admin_user=e2e --admin_email=e2e@example.com --skip-email --quiet
 wp plugin install woocommerce --activate --quiet
-wp plugin install fluent-crm --version="$FLUENTCRM_VERSION" --activate --quiet
-wp plugin install fluent-boards --version="$FLUENTBOARDS_VERSION" --activate --quiet
+wp plugin install fluent-crm --version="$FLUENTCRM_VERSION" --activate
+wp plugin install fluent-boards --version="$FLUENTBOARDS_VERSION" --activate
+# A plugin can be "active" and still not load (a fatal on boot, a version it refuses): fail here, with what
+# WordPress says, rather than at the first CRM source.
+wp core version --extra
+wp plugin list --fields=name,status,version
+wp eval 'if (!defined("FLUENTCRM") || !defined("FLUENT_BOARDS")) { fwrite(STDERR, "FluentCRM or FluentBoards is active but did not load\n"); exit(1); }'
 podman run --rm --user 33:33 -v "$WP_VOLUME:/var/www/html" -v "$ROOT:/src:ro" "$WP_IMAGE" \
     sh -c 'mkdir -p /var/www/html/wp-content/mu-plugins && cp /src/tests/e2e/mu-plugin.php /var/www/html/wp-content/mu-plugins/iim-e2e.php'
 wp plugin activate "$PLUGIN_SLUG"
