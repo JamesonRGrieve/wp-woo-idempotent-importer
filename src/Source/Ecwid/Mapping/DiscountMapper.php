@@ -94,39 +94,20 @@ final class DiscountMapper implements Mapper
         if ([...$products, ...$variants, ...$categories] !== [] && ($minQuantity > 1 || $minSubtotal > 0)) {
             throw new Unsupported("\"{$name}\" discounts some items once the whole cart reaches a minimum; a discount rule counts only the items it discounts.");
         }
-        $startsAt = Fields::time($triggers, 'startDate');
-        $endsAt = Fields::time($triggers, 'endDate');
 
-        return new Desired(Kind::Discount, $node->id(), [
-            'title' => $name,
-            'codes' => [],
-            'starts_at' => $startsAt ?? '',
-            'expires_at' => $endsAt,
-            'usage_limit' => null,
-            'once_per_customer' => false,
-            'emails' => [],
-            'minimum_subtotal' => null,
-            'free_shipping' => false,
-            'discount_type' => self::FIXED_CART,
-            'amount' => '0',
-            'product_gids' => [],
-            'variant_gids' => [],
-            'collection_gids' => [],
-            'rules' => [DiscountRuleContract::rule(
-                $name,
-                $effect,
-                $adjustment,
-                (float) Fields::decimalOrZero($node, 'amount'),
-                startsAt: $startsAt,
-                endsAt: $endsAt,
-                productGids: $products,
-                variantGids: $variants,
-                collectionGids: $categories,
-                minQuantity: $minQuantity,
-                minSubtotal: $minSubtotal,
-            )],
-            'discount' => $node->only(self::PROMOTION_DETAILS),
-        ]);
+        return DiscountRuleContract::discount($node->id(), DiscountRuleContract::rule(
+            $name,
+            $effect,
+            $adjustment,
+            (float) Fields::decimalOrZero($node, 'amount'),
+            startsAt: Fields::time($triggers, 'startDate'),
+            endsAt: Fields::time($triggers, 'endDate'),
+            productGids: $products,
+            variantGids: $variants,
+            collectionGids: $categories,
+            minQuantity: $minQuantity,
+            minSubtotal: $minSubtotal,
+        ), $node->only(self::PROMOTION_DETAILS));
     }
 
     /**

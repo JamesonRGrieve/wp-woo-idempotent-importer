@@ -53,6 +53,7 @@ without tax: a retail shop shows prices with tax, a B2B shop (`isB2b`) without, 
 | Brand | WooCommerce brand | The brand's title (read once per brand). |
 | Customers | WooCommerce customers (`lightspeed-<customer id>`) | Name, email, phone (else mobile), memo as the note, language locale, creation time, billing and shipping address (street, house number and extension on one line). Type, confirmation, middle name, gender, birth date, company and its numbers, national id and notification choices are meta. Passwords are never available; customers reset theirs at cutover. |
 | Discount codes: a percentage off the order or off some products and categories, an amount off the order, optionally free shipping | One WooCommerce coupon each (`percent`, `fixed_cart`, free shipping) | Product and category limits, minimum order amount (checked before the discount), use limit (0 → unlimited), validity dates (whole days, the end date included, read as UTC). An inactive code is retired. Combination with discount rules, times used and tax/minimum settings are meta. |
+| Automatic discount rules: a percentage off some categories (`get_x_discount_in_y_categories`) | One wp-woo-discount-rules rule each; without that plugin they wait in the `idempotent_importer_pending_discount_rules` option | The amount or number of items those categories must reach, use limit (0 → unlimited), validity dates; "no further discounts" makes the rule exclusive. An inactive rule is retired. |
 | Orders | WooCommerce orders (HPOS-safe), Lightspeed's totals | Number as the order number, in the shop's currency (orders name none). Status: `processing_awaiting_payment` → pending; `on_hold` → on-hold; `processing_awaiting_shipment`, `processing_awaiting_pickup`, `processing_ready_for_pickup` → processing; `completed`, `completed_shipped`, `completed_picked_up` → completed; `cancelled` → cancelled. Paid date when paid or partially paid; completed date when a shipment shipped. |
 | Order products | Line items | Linked to the product and variant; subtotal (base price × quantity) before and total after the line's discount, without tax; the variant title (other than "Default") as item meta. |
 | Order taxes (per line, shipping and payment rates) | Line taxes and tax lines with their rate | An order whose tax comes only as a total gets one order-level tax line. |
@@ -73,7 +74,7 @@ without tax: a retail shop shows prices with tax, a B2B shop (`isB2b`) without, 
 
 | Lightspeed eCom | Why not mirrored | What it would need |
 |---|---|---|
-| Discount rules (automatic discounts with no code) | WooCommerce applies discounts only through coupons; not read | A dynamic-pricing plugin |
+| Automatic discount rules of every other type, and amounts off categories | Lightspeed's reference describes the fields of one type only, and doesn't say whether an amount is taken per item or in total (reported as unsupported) | An example of each from a live shop |
 | Discount codes taking an amount off some products, discounting shipping costs, checking the minimum after the discount, or taken after tax (B2B) | No WooCommerce coupon applies them exactly (reported as unsupported); Lightspeed doesn't say whether a product amount is per item or in total | A shipping-discount or advanced-coupon plugin |
 | Product tags, blog article tags | Kept in separate tag-link resources (two more requests per object); not read | Reading `tags/products` and `blogs/articles/tags` |
 | Product attributes, filters and filter values, relations, metafields, quantity discounts, suppliers and delivery dates as objects | No WooCommerce schema; supplier and delivery-date ids are meta | Product add-ons / tiered-pricing plugins |
@@ -97,4 +98,6 @@ categories at their URL path); that `page`/`limit` work on `blogs/articles`, `or
 `false`); the zone of `updated_at_min` (hence the one-day margin); whether `isB2b` is what decides prices
 with or without tax; that a credit note's item quantities are negative and its item type is `product`; that a
 review's `name` is the reviewer's name (the reference calls it the title); that `usageLimit` 0 means
-unlimited; and whether the API sends rate-limit headers (none are documented, so none are used).
+unlimited, and a discount rule's `maximumUses` too; that a percentage rule's `discountType` is `percentage` (the one
+example has `currency`), that the list of rules comes under `discount_rules` (its example is a copy of the single read)
+and that a rule's minimum counts the items of its categories; and whether the API sends rate-limit headers (none are documented, so none are used).

@@ -61,6 +61,16 @@ return [
         expect((new WC_Coupon('LS-TOWELS15'))->get_product_ids() === [$towel->get_id()], 'a percentage off one product');
         expect((new WC_Coupon('LS-SHIPFREE'))->get_free_shipping(), 'free-shipping code');
         expect(wc_get_coupon_id_by_code('LS-RETIRED') === 0 && wc_get_coupon_id_by_code('LS-SHIPHALF') === 0, 'an inactive code and a shipping discount are not mirrored');
+        // An automatic rule: a wp-woo-discount-rules rule, else it waits in the pending option.
+        $linens = 'gid://lightspeed/DiscountRule/1051';
+        if (class_exists(WooDiscountRules\Wp\Rules::class)) {
+            $ruleId = WooDiscountRules\Wp\Rules::find($linens . '#rule-0');
+            $rule = $ruleId === null ? null : WooDiscountRules\Wp\Rules::get($ruleId);
+            expect($rule !== null && $rule->name === 'Linens 10% off' && $rule->value === 10.0 && $rule->code === null, 'an automatic discount is a discount rule');
+        } else {
+            $pending = get_option(IdempotentImporter\Wp\Companion\DiscountRules::PENDING_OPTION, []);
+            expect(is_array($pending) && isset($pending[$linens]), 'without wp-woo-discount-rules an automatic discount waits in the pending option');
+        }
 
         expect(get_post_status(target(Kind::Page, 'gid://lightspeed/Textpage/1101')) === 'publish', 'text page');
         expect(get_post_status(target(Kind::Page, 'gid://lightspeed/Textpage/1102')) === 'draft', 'hidden text page → draft');

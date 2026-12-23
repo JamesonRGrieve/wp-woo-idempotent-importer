@@ -583,6 +583,44 @@
           }
         }
       }
+    },
+    "/discount_rules.json": {
+      "get": {
+        "externalDocs": {
+          "url": "https://developers.lightspeedhq.com/ecom/endpoints/discountrules/"
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountRuleListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/discount_rules/{discountrule_id}.json": {
+      "get": {
+        "externalDocs": {
+          "url": "https://developers.lightspeedhq.com/ecom/endpoints/discountrules/"
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountRuleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3196,6 +3234,148 @@
         },
         "required": [
           "review"
+        ]
+      },
+      "DiscountRuleLink": {
+        "type": "object",
+        "description": "Transcribed from https://developers.lightspeedhq.com/ecom/endpoints/discountrules/",
+        "properties": {
+          "resource": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "url": {
+                "type": "string"
+              },
+              "link": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "required": [
+          "resource"
+        ]
+      },
+      "DiscountRule": {
+        "type": "object",
+        "description": "Transcribed from https://developers.lightspeedhq.com/ecom/endpoints/discountrules/ (discountType: the page's one example has \"currency\"; \"percentage\" is assumed, as a discount code spells it)",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "buy_x_items_from_cat_get_cheapest_free",
+              "get_x_discount_in_y_customer_groups",
+              "get_x_discount_in_y_categories",
+              "buy_x_items_get_y_items_free",
+              "get_x_discount_for_repeat_customers",
+              "get_x_discount_on_orders_over_y",
+              "get_free_shipping_on_orders_over_x",
+              "buy_x_items_get_free_shipping",
+              "buy_x_items_from_cat_get_y_discount_on_cheapest"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "maximumUses": {
+            "type": "integer"
+          },
+          "countUsed": {
+            "type": "integer"
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "modifiedAt": {
+            "type": "string"
+          },
+          "endDate": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "isStop": {
+            "type": "boolean"
+          },
+          "discountAmount": {
+            "type": "string"
+          },
+          "discountType": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscountRuleLink"
+            }
+          },
+          "freeProducts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscountRuleLink"
+            }
+          },
+          "customer_groups": {
+            "type": "array"
+          },
+          "freeProductsCount": {
+            "type": "string"
+          },
+          "minCategoryAmount": {
+            "type": "string"
+          },
+          "minCategoryProducts": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "isActive"
+        ]
+      },
+      "DiscountRuleListResponse": {
+        "type": "object",
+        "description": "Transcribed from https://developers.lightspeedhq.com/ecom/endpoints/discountrules/ (its list example shows a single rule under discount_rule, an evident copy of the single read; every other list is under the plural)",
+        "properties": {
+          "discount_rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscountRule"
+            }
+          }
+        },
+        "required": [
+          "discount_rules"
+        ]
+      },
+      "DiscountRuleResponse": {
+        "type": "object",
+        "description": "Transcribed from https://developers.lightspeedhq.com/ecom/endpoints/discountrules/",
+        "properties": {
+          "discount_rule": {
+            "$ref": "#/components/schemas/DiscountRule"
+          }
+        },
+        "required": [
+          "discount_rule"
         ]
       }
     }

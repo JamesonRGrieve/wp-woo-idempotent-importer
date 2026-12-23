@@ -8,6 +8,7 @@ namespace IdempotentImporter\Tests\Unit;
 
 use DateTimeImmutable;
 use IdempotentImporter\Mapping\Desired;
+use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
@@ -239,6 +240,36 @@ final class LightspeedMapperTest extends TestCase
         $categories = Values::of((new DiscountMapper())->map(new Node([...$code->raw(), 'type' => 'percentage', 'applyTo' => 'productscategories', 'products' => [['id' => 501]], 'categories' => [['id' => 402]]], $code->id())) ?? self::fail('maps'));
         self::assertSame(['gid://lightspeed/Product/501'], $categories->strings('product_gids'));
         self::assertSame(['gid://lightspeed/Category/402'], $categories->strings('collection_gids'));
+    }
+
+    public function testAnAutomaticRuleForCategoriesBecomesADiscountRule(): void
+    {
+        [$linens, $old, $shipping] = array_slice($this->nodes('v1', Kind::Discount), 5);
+        $mapper = new DiscountMapper();
+        $map = static fn(array $change): Values => Values::of($mapper->map(new Node([...$linens->raw(), ...$change], $linens->id())) ?? self::fail('the rule maps'));
+
+        self::assertSame([], $map([])->strings('codes'), 'no coupon');
+        self::assertEquals(
+            DiscountRuleContract::rule('Linens 10% off', 'product', 'percent', 10.0, startsAt: '2026-09-01T00:00:00Z', endsAt: '2026-12-31T23:59:59Z', collectionGids: ['gid://lightspeed/Category/402'], minQuantity: 2, minSubtotal: 40.0, usageLimit: 50, exclusive: true),
+            $map([])->records('rules')[0]->all(),
+        );
+        self::assertNull($mapper->map($old), 'an inactive rule maps to nothing');
+        $unsupported = [];
+        $cases = [
+            'another type' => $shipping->raw(),
+            'an amount' => ['discountType' => 'currency'],
+            'customer groups' => ['customer_groups' => [['resource' => ['id' => 1]]]],
+            'free products' => ['freeProducts' => [['resource' => ['id' => 502]]]],
+            'no categories' => ['categories' => false],
+        ];
+        foreach ($cases as $case => $change) {
+            try {
+                $map($change);
+            } catch (Unsupported) {
+                $unsupported[] = $case;
+            }
+        }
+        self::assertSame(array_keys($cases), $unsupported);
     }
 
     public function testOrders(): void

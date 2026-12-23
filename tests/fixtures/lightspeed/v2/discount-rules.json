@@ -1,0 +1,91 @@
+{
+  "request": {
+    "path": "/en/discount_rules.json"
+  },
+  "response": {
+    "discount_rules": [
+      {
+        "id": 1051,
+        "type": "get_x_discount_in_y_categories",
+        "title": "Linens 10% off",
+        "position": 0,
+        "maximumUses": 50,
+        "countUsed": 3,
+        "startDate": "2026-09-01",
+        "createdAt": "2026-09-01",
+        "modifiedAt": "2026-09-01",
+        "endDate": "2026-12-31",
+        "isActive": true,
+        "isStop": true,
+        "discountAmount": "10",
+        "discountType": "percentage",
+        "categories": [
+          {
+            "resource": {
+              "id": 402,
+              "url": "categories/402",
+              "link": "https://api.shoplightspeed.com/en/categories/402.json"
+            }
+          }
+        ],
+        "freeProducts": [],
+        "customer_groups": [],
+        "freeProductsCount": "0",
+        "minCategoryAmount": "40",
+        "minCategoryProducts": "2"
+      },
+      {
+        "id": 1052,
+        "type": "get_x_discount_in_y_categories",
+        "title": "Old sale",
+        "position": 0,
+        "maximumUses": 0,
+        "countUsed": 3,
+        "startDate": "2026-09-01",
+        "createdAt": "2026-09-01",
+        "modifiedAt": "2026-09-01",
+        "endDate": "2026-12-31",
+        "isActive": false,
+        "isStop": false,
+        "discountAmount": "10",
+        "discountType": "percentage",
+        "categories": [
+          {
+            "resource": {
+              "id": 402,
+              "url": "categories/402",
+              "link": "https://api.shoplightspeed.com/en/categories/402.json"
+            }
+          }
+        ],
+        "freeProducts": [],
+        "customer_groups": [],
+        "freeProductsCount": "0",
+        "minCategoryAmount": "40",
+        "minCategoryProducts": "2"
+      },
+      {
+        "id": 1053,
+        "type": "get_free_shipping_on_orders_over_x",
+        "title": "Free shipping over 100",
+        "position": 0,
+        "maximumUses": 0,
+        "countUsed": 3,
+        "startDate": "2026-09-01",
+        "createdAt": "2026-09-01",
+        "modifiedAt": "2026-09-01",
+        "endDate": "2026-12-31",
+        "isActive": true,
+        "isStop": false,
+        "discountAmount": "10",
+        "discountType": "percentage",
+        "categories": [],
+        "freeProducts": [],
+        "customer_groups": [],
+        "freeProductsCount": "0",
+        "minCategoryAmount": "40",
+        "minCategoryProducts": "2"
+      }
+    ]
+  }
+}

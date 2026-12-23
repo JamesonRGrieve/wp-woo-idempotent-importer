@@ -67,6 +67,16 @@ return [
         expect($fiveOff->get_discount_type() === 'fixed_cart' && money($fiveOff->get_minimum_amount()) === '50.00' && $fiveOff->get_usage_limit() === 100, 'amount off above a cart total, limited uses');
         expect((new WC_Coupon('SQS-SHIPFREE'))->get_free_shipping(), 'free-shipping promo code');
         expect((new WC_Coupon('SQS-SCARF15'))->get_product_ids() === [$scarf->get_id()], 'a percentage off one product');
+        // An automatic discount: a wp-woo-discount-rules rule, else it waits in the pending option.
+        $autumn = 'gid://squarespace/Discount/6e5000000000000000000045';
+        if (class_exists(WooDiscountRules\Wp\Rules::class)) {
+            $ruleId = WooDiscountRules\Wp\Rules::find($autumn . '#rule-0');
+            $rule = $ruleId === null ? null : WooDiscountRules\Wp\Rules::get($ruleId);
+            expect($rule !== null && $rule->name === 'Autumn auto 5%' && $rule->value === 5.0 && $rule->code === null, 'an automatic discount is a discount rule');
+        } else {
+            $pending = get_option(IdempotentImporter\Wp\Companion\DiscountRules::PENDING_OPTION, []);
+            expect(is_array($pending) && isset($pending[$autumn]), 'without wp-woo-discount-rules an automatic discount waits in the pending option');
+        }
 
         $storefront = new Storefront(services()->settings(), services()->redirects(), services()->links());
         expect($storefront->target(LegacyPaths::normalise('/kitchen/p/cedar-cutting-board')) === get_permalink($board->get_id()), 'old product URL → product');

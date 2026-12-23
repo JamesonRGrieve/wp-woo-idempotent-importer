@@ -7,9 +7,11 @@ declare(strict_types=1);
 namespace IdempotentImporter\Source\Lightspeed\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
+use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Source\Lightspeed\LightspeedReader;
 use IdempotentImporter\Source\Node;
 
 /**
@@ -18,12 +20,21 @@ use IdempotentImporter\Source\Node;
  * shipping, a minimum order amount checked before the discount, a use limit and validity dates (whole days,
  * the end date included). An amount off some products (Lightspeed doesn't say whether per item or in total),
  * a discount on shipping costs, a minimum checked after the discount, or a discount taken after tax (B2B) is
- * Unsupported. An inactive code maps to nothing, so its coupon is retired. Lightspeed's automatic discount
- * rules (no code) aren't read: WooCommerce applies discounts only through coupons.
+ * Unsupported. An inactive code maps to nothing, so its coupon is retired.
+ *
+ * An automatic discount rule (no code) that takes a percentage off some categories → one wp-woo-discount-rules rule
+ * (Mapping/DiscountRuleContract), with the amount or number of items those categories must reach, its use limit and
+ * dates; one that stops further discounts is exclusive. Lightspeed's reference describes the fields of that type only,
+ * and doesn't say whether an amount is taken per item or in total, so the other types and amounts are Unsupported.
  */
 final class DiscountMapper implements Mapper
 {
-    private const VERSION = 1;
+    private const VERSION = 2;
+    private const RULE_FOR_CATEGORIES = 'get_x_discount_in_y_categories';
+    private const RULE_DETAILS = [
+        'type', 'position', 'isStop', 'discountAmount', 'discountType', 'categories', 'freeProducts', 'customer_groups',
+        'freeProductsCount', 'minCategoryAmount', 'minCategoryProducts',
+    ];
     private const UNLIMITED = 0;
     private const PERCENTAGE = 'percentage';
     private const AMOUNT = 'price';
@@ -50,6 +61,9 @@ final class DiscountMapper implements Mapper
     {
         if (($node->raw()['isActive'] ?? false) !== true) {
             return null;
+        }
+        if (str_contains($node->id(), '/' . LightspeedReader::DISCOUNT_RULE . '/')) {
+            return self::rule($node);
         }
         $code = $node->string('code');
         $type = $node->string('type');
@@ -92,6 +106,44 @@ final class DiscountMapper implements Mapper
             'collection_gids' => in_array($applyTo, self::APPLIES_TO_CATEGORIES, true) ? self::ids($node, 'categories', Fields::categoryId(...)) : [],
             'discount' => Fields::details($node, self::DETAILS),
         ]);
+    }
+
+    private static function rule(Node $node): Desired
+    {
+        $title = $node->string('title');
+        $type = $node->string('type');
+        if ($type !== self::RULE_FOR_CATEGORIES) {
+            throw new Unsupported("\"{$title}\" is a {$type} rule; Lightspeed's reference doesn't describe its fields, so it can't be copied exactly.");
+        }
+        if ($node->string('discountType') !== self::PERCENTAGE) {
+            throw new Unsupported("\"{$title}\" takes an amount off some categories; Lightspeed doesn't say whether per item or in total.");
+        }
+        foreach (['customer_groups', 'freeProducts'] as $field) {
+            if (!in_array($node->raw()[$field] ?? null, [null, false, []], true)) {
+                throw new Unsupported("\"{$title}\" uses {$field}; a discount rule can't express it.");
+            }
+        }
+        $links = $node->raw()['categories'] ?? null;
+        $categories = array_filter(array_map(static fn(Node $link): ?int => $link->child('resource')?->optionalInt('id'), is_array($links) ? $node->list('categories') : []), is_int(...));
+        if ($categories === []) {
+            throw new Unsupported("\"{$title}\" names no categories, so what it discounts isn't known.");
+        }
+        $start = Fields::text($node, 'startDate');
+        $end = Fields::text($node, 'endDate');
+
+        return DiscountRuleContract::discount($node->id(), DiscountRuleContract::rule(
+            $title,
+            DiscountRuleContract::PRODUCT,
+            DiscountRuleContract::PERCENT,
+            (float) Fields::decimalOrZero($node, 'discountAmount'),
+            startsAt: $start === null ? null : $start . self::DAY_START,
+            endsAt: $end === null ? null : $end . self::DAY_END,
+            collectionGids: array_map(Fields::categoryId(...), array_values($categories)),
+            minQuantity: (int) Fields::decimalOrZero($node, 'minCategoryProducts'),
+            minSubtotal: (float) Fields::decimalOrZero($node, 'minCategoryAmount'),
+            usageLimit: $node->optionalInt('maximumUses'),
+            exclusive: ($node->raw()['isStop'] ?? false) === true,
+        ), Fields::details($node, self::RULE_DETAILS));
     }
 
     /**

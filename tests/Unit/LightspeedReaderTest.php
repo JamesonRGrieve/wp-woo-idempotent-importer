@@ -170,7 +170,9 @@ final class LightspeedReaderTest extends TestCase
         $reader = $this->reader(self::transport('v1'));
 
         self::assertSame(['gid://lightspeed/Category/401', 'gid://lightspeed/Category/402'], self::gids($this->all($reader, Kind::Collection)));
-        self::assertCount(5, $this->all($reader, Kind::Discount));
+        $discounts = self::gids($this->all($reader, Kind::Discount));
+        self::assertCount(8, $discounts);
+        self::assertSame(['gid://lightspeed/DiscountRule/1051', 'gid://lightspeed/DiscountRule/1052', 'gid://lightspeed/DiscountRule/1053'], array_slice($discounts, 5), 'discount codes, then the automatic rules');
         self::assertSame(['gid://lightspeed/Textpage/1101', 'gid://lightspeed/Textpage/1102'], self::gids($this->all($reader, Kind::Page)));
         self::assertSame(['gid://lightspeed/Blog/1201'], self::gids($this->all($reader, Kind::Blog)));
         self::assertSame(['gid://lightspeed/Review/1501', 'gid://lightspeed/Review/1502'], self::gids($this->all($reader, Kind::Review)));
@@ -187,6 +189,8 @@ final class LightspeedReaderTest extends TestCase
         self::assertSame('gid://lightspeed/Order/701', $reader->node(Kind::Order, 'gid://lightspeed/Order/701')?->id());
         self::assertNull($reader->node(Kind::Product, 'gid://lightspeed/Product/999'), 'a product Lightspeed no longer has is null');
         self::assertNull($reader->node(Kind::Customer, 'gid://lightspeed/Customer/999'));
+        self::assertSame('Linens 10% off', $reader->node(Kind::Discount, 'gid://lightspeed/DiscountRule/1051')?->string('title'));
+        self::assertNull($reader->node(Kind::Discount, 'gid://lightspeed/DiscountRule/999'));
         self::assertNull($reader->node(Kind::Article, 'gid://lightspeed/Article/999'));
     }
 

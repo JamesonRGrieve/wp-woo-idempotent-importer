@@ -37,6 +37,7 @@ decimal its JSON spelled, a decimal string as sent), never through float arithme
 | Product images | Media library, featured image + gallery | By position; alt text kept. |
 | Profiles that are customers (have orders) or have an account | WooCommerce customers (`squarespace-<profile id>`) | Name, email, creation time, the profile's address (and its phone) as billing and shipping. Marketing consent and the customer/account flags are meta. Passwords are never available; customers reset theirs at cutover. |
 | Promo-code discounts: percentage or amount off the order, free shipping, for any order or above a cart total; a percentage off one product | WooCommerce coupons (`percent`, `fixed_cart`, free shipping) | Start and end, site-wide use limit, once per customer, minimum cart total, the product restriction. Subscription and payment-plan settings are meta. |
+| Automatic discounts of the same kinds | One wp-woo-discount-rules rule each; without that plugin they wait in the `idempotent_importer_pending_discount_rules` option | The same limits. |
 | Orders (every payment state) | WooCommerce orders (HPOS-safe), Squarespace's totals | Number shown as `#<order number>`. Status: canceled → cancelled; refunded → refunded; failed → failed; fulfilled → completed; payment pending or not charged → pending; authorized → on-hold; otherwise (paid, partially paid, refund pending or failed) → processing. Prices include tax when `priceTaxInterpretation` is INCLUSIVE. Test-mode orders are not mirrored. |
 | Order line items | Line items | Linked to the product and variant; unit price paid × quantity; option choices and product-form answers as item meta; gift cards flagged. |
 | Shipping lines | Shipping lines | Method and amount; an order with a shipping total but no lines gets one for its shipping option. |
@@ -57,7 +58,7 @@ decimal its JSON spelled, a decimal string as sent), never through float arithme
 | Product reviews | Not in the API | — |
 | Gift card products and gift card balances | WooCommerce has no gift cards (reported as unsupported) | A gift-card extension |
 | Download files | The API names the file but doesn't serve it; the product is mirrored virtual without a download (a warning is logged) | Uploading the files by hand |
-| Automatic discounts, buy-X-get-Y discounts, an amount off or free shipping for one product, free shipping limited to pickup, local delivery or one shipping option | WooCommerce applies discounts only through coupons, which can't express these (reported as unsupported) | A dynamic-pricing plugin |
+| Buy-X-get-Y discounts, an amount off or free shipping for one product, free shipping limited to pickup, local delivery or one shipping option | Neither a coupon nor the rules the importer writes express these (reported as unsupported) | A dynamic-pricing plugin |
 | Mailing-list subscribers and donors (profiles with no orders and no account) | Not customers; mapped to nothing | A newsletter plugin |
 | Contacts API (contacts and address books) | Profiles carry the same customers; the Contacts API isn't read | — |
 | Order line taxes | Squarespace's transactions don't say which order line a sale item is, so taxes are order-level lines | — |

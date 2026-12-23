@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Mapping;
 
+use IdempotentImporter\Model\Kind;
+
 /**
  * The `rules` field of a mapped discount: the discounts a WooCommerce coupon can't express (automatic discounts,
  * capped ones, several discounts in one promotion), written as rules of the wp-woo-discount-rules companion. A
@@ -77,5 +79,35 @@ final class DiscountRuleContract
             'customer_limit' => $customerLimit !== null && $customerLimit > 0 ? $customerLimit : null,
             'exclusive' => $exclusive,
         ];
+    }
+
+    /**
+     * A discount that is one rule and no coupon, from its start to its end date.
+     *
+     * @param array{name: string, effect: string, adjustment: string, value: float, code: ?string, starts_at: ?string,
+     *     ends_at: ?string, product_gids: list<string>, variant_gids: list<string>, collection_gids: list<string>,
+     *     min_quantity: int, min_subtotal: float, cap: ?float, usage_limit: ?int, customer_limit: ?int, exclusive: bool} $rule
+     * @param array<array-key, mixed> $details what the source says of it, kept as meta
+     */
+    public static function discount(string $gid, array $rule, array $details): Desired
+    {
+        return new Desired(Kind::Discount, $gid, [
+            'title' => $rule['name'],
+            'codes' => [],
+            'starts_at' => $rule['starts_at'] ?? '',
+            'expires_at' => $rule['ends_at'],
+            'usage_limit' => null,
+            'once_per_customer' => false,
+            'emails' => [],
+            'minimum_subtotal' => null,
+            'free_shipping' => false,
+            'discount_type' => 'fixed_cart',
+            'amount' => '0',
+            'product_gids' => [],
+            'variant_gids' => [],
+            'collection_gids' => [],
+            'rules' => [$rule],
+            'discount' => $details,
+        ]);
     }
 }

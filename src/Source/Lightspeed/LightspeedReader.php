@@ -31,7 +31,8 @@ use IdempotentImporter\Source\SourceReader;
  * whether the shop is B2B (it then shows prices without tax). Products, customers and orders are incremental
  * (`updated_at_min`): a product also counts as changed when one of its variants changed, and an order when
  * one of its shipments or invoices did, so those kinds read the changed children after the changed objects
- * (the cursor is "<phase>:<page>") and re-read their parents. The other kinds are read in full.
+ * (the cursor is "<phase>:<page>") and re-read their parents. The other kinds are read in full; discount codes are
+ * followed by the shop's automatic discount rules, which are discounts too.
  */
 final class LightspeedReader implements SourceReader
 {
@@ -52,6 +53,8 @@ final class LightspeedReader implements SourceReader
      */
     public const SINCE_MARGIN = 'P1D';
     public const SINCE_FILTER = 'updated_at_min';
+    /** The identity type of an automatic discount rule (a discount code's is Discount). */
+    public const DISCOUNT_RULE = 'DiscountRule';
     /**
      * Lightspeed limits each shop's API key to 300 requests per 5 minutes, 3,000 per hour and 12,000 per day
      * (and 20 per second) (developers.lightspeedhq.com/ecom/introduction/rate-limiting/). Requests are paced
@@ -69,6 +72,8 @@ final class LightspeedReader implements SourceReader
     private const PHASE_ORDERS = 'orders';
     private const PHASE_SHIPMENTS = 'shipments';
     private const PHASE_INVOICES = 'invoices';
+    private const PHASE_CODES = 'codes';
+    private const PHASE_RULES = 'rules';
     private const CURSOR_SEPARATOR = ':';
     private const FIRST_PAGE = 1;
     private const INCREMENTAL = [Kind::Product, Kind::Customer, Kind::Order];
@@ -117,6 +122,7 @@ final class LightspeedReader implements SourceReader
             Kind::Order => $this->orders($cursor, $since),
             Kind::Article => $this->articles($cursor),
             Kind::UrlRedirect => $this->redirects($cursor),
+            Kind::Discount => $this->discounts($cursor),
             default => $this->plain($kind, $cursor, $since),
         };
     }
@@ -130,6 +136,7 @@ final class LightspeedReader implements SourceReader
             Kind::Order => $this->order($id),
             Kind::Article => $this->article($id),
             Kind::UrlRedirect => $this->redirect($id),
+            Kind::Discount => str_contains($gid, '/' . self::DISCOUNT_RULE . '/') ? $this->discountRule($id) : $this->plainNode($kind, $id),
             default => $this->plainNode($kind, $id),
         };
     }
@@ -146,6 +153,27 @@ final class LightspeedReader implements SourceReader
         [$items, $next] = $this->listPage("{$path}.json", $listKey, $query, self::pageNumber($cursor), self::PAGE_SIZE);
 
         return self::paged(array_map(static fn(Node $item): Node => self::identified($type, $item->int('id'), $item->raw()), $items), $next);
+    }
+
+    /** Discount codes, then the automatic discount rules. */
+    private function discounts(?string $cursor): Page
+    {
+        [$phase, $page] = self::phase($cursor, self::PHASE_CODES);
+        if ($phase === self::PHASE_CODES) {
+            $codes = $this->plain(Kind::Discount, (string) $page, null);
+
+            return $this->phased($codes->nodes, self::PHASE_CODES, $codes->endCursor, self::PHASE_RULES);
+        }
+        [$rules, $next] = $this->listPage('/discount_rules.json', 'discount_rules', [], $page, self::PAGE_SIZE);
+
+        return $this->phased(array_map(static fn(Node $rule): Node => self::identified(self::DISCOUNT_RULE, $rule->int('id'), $rule->raw()), $rules), self::PHASE_RULES, $next, null);
+    }
+
+    private function discountRule(int $id): ?Node
+    {
+        $rule = $this->one("/discount_rules/{$id}.json", 'discount_rule');
+
+        return $rule === null ? null : self::identified(self::DISCOUNT_RULE, $rule->int('id'), $rule->raw());
     }
 
     private function plainNode(Kind $kind, int $id): ?Node

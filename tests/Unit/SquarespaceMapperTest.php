@@ -8,6 +8,7 @@ namespace IdempotentImporter\Tests\Unit;
 
 use DateTimeImmutable;
 use IdempotentImporter\Mapping\Desired;
+use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
@@ -198,9 +199,20 @@ final class SquarespaceMapperTest extends TestCase
         self::assertSame('0', $shipping->string('amount'));
         self::assertSame('percent', $scarf->string('discount_type'));
         self::assertSame(['gid://squarespace/Product/6b2000000000000000000012'], $scarf->strings('product_gids'), 'a percentage off one product');
-        $this->expectException(Unsupported::class);
-        $this->expectExceptionMessage('applied automatically');
-        $mapper->map($nodes[4]);
+    }
+
+    public function testAutomaticDiscountsBecomeDiscountRules(): void
+    {
+        $nodes = $this->nodes('v1', Kind::Discount);
+        $automatic = static fn(int $index): Values => Values::of((new DiscountMapper())->map(new Node([...$nodes[$index]->raw(), 'trigger' => ['type' => 'AUTO']], $nodes[$index]->id())));
+        $from = '2026-09-01T00:00:00Z';
+
+        self::assertSame([], $automatic(4)->strings('codes'), 'no coupon');
+        self::assertEquals(DiscountRuleContract::rule('Autumn auto 5%', 'order', 'percent', 5.0, startsAt: $from), $automatic(4)->records('rules')[0]->all());
+        self::assertEquals(DiscountRuleContract::rule('Welcome 10%', 'order', 'percent', 10.0, startsAt: $from, endsAt: '2026-12-31T23:59:59Z', customerLimit: 1), $automatic(0)->records('rules')[0]->all());
+        self::assertEquals(DiscountRuleContract::rule('Five off fifty', 'order', 'amount_off', 5.0, startsAt: $from, minSubtotal: 50.0, usageLimit: 100), $automatic(1)->records('rules')[0]->all());
+        self::assertEquals(DiscountRuleContract::rule('Free shipping', 'shipping', 'percent', 100.0, startsAt: $from), $automatic(2)->records('rules')[0]->all());
+        self::assertEquals(DiscountRuleContract::rule('Scarf 15%', 'product', 'percent', 15.0, startsAt: $from, productGids: ['gid://squarespace/Product/6b2000000000000000000012']), $automatic(3)->records('rules')[0]->all());
     }
 
     public function testDiscountsWooCommerceCannotApplyAreUnsupported(): void
@@ -211,6 +223,7 @@ final class SquarespaceMapperTest extends TestCase
             'amount off a product' => ['criteria' => ['type' => 'PRODUCT', 'productId' => '6b2000000000000000000012']],
             'pickup only' => ['template' => ['type' => 'FREE_SHIPPING', 'appliesToFulfillmentOptionType' => 'PICKUP']],
             'one shipping option' => ['template' => ['type' => 'FREE_SHIPPING', 'selectedShippingOption' => ['id' => 'x']]],
+            'unknown trigger' => ['trigger' => ['type' => 'REFERRAL']],
             'buy x criteria' => ['criteria' => ['type' => 'BUY_X_GET_Y', 'eligibleForDiscountQuantity' => 1, 'requiredFullPriceQuantity' => 2]],
         ];
         $unsupported = [];
