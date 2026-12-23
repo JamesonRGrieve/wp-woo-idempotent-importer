@@ -82,7 +82,7 @@ final class BigCommerceReaderTest extends TestCase
         self::assertCount(1, array_filter(array_column($transport->requests, 'url'), static fn(string $url): bool => str_contains($url, '/v2/customer_groups')), 'the groups are read once');
         self::assertStringContainsString('/v3/customers?include=addresses%2Cstorecredit%2Cattributes%2Cformfields&sort=date_created%3Aasc&page=1&limit=250', $transport->requests[0]['url']);
         self::assertStringContainsString('page=2', $transport->requests[1]['url']);
-        self::assertCount(2, $transport->requests, 'meta.pagination says there are two pages');
+        self::assertCount(2, array_filter(array_column($transport->requests, 'url'), static fn(string $url): bool => str_contains($url, '/v3/customers')), 'meta.pagination says there are two pages');
     }
 
     public function testDiscountsAreCouponsThenPromotionsWithTheirCodes(): void

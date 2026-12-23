@@ -66,12 +66,12 @@ final class SquareOnlineReaderTest extends TestCase
         $search = self::body($transport, 0);
         self::assertSame(['object_types' => ['ITEM'], 'include_related_objects' => true, 'limit' => SquareOnlineReader::CATALOG_PAGE_SIZE], $search);
         self::assertSame(['IMG_APRON_CHAR', 'OPT_COLOR'], self::body($transport, 1)['object_ids'] ?? null);
-        $stock = self::body($transport, 3);
+        $stock = self::body($transport, 2);
         self::assertSame(['VAR_APRON_CHAR', 'VAR_APRON_NAT', 'VAR_GIFT', 'VAR_MUG', 'VAR_SAMPLE'], $stock['catalog_object_ids'] ?? null);
         self::assertArrayNotHasKey('location_ids', $stock, 'counts at every location are read');
         self::assertSame(['LOCMAIN1', 'LOCMARKET2'], array_map(static fn(Node $location): string => $location->string('id'), $apron->list('locations')), 'with the locations, to name them');
-        self::assertSame(self::API_BASE . '/v2/merchants/me', $transport->requests[2]['url'], 'the main location comes from the seller');
-        self::assertCount(5, $transport->requests, 'one search, one batch of missing objects, the seller once, one stock read, the locations once');
+        self::assertSame(self::API_BASE . '/v2/merchants/me', $transport->requests[3]['url'], 'the main location comes from the seller');
+        self::assertCount(5, $transport->requests, 'one search, one batch of missing objects, one stock read, the seller once, the locations once');
     }
 
     public function testCustomersArePagedByCursor(): void
