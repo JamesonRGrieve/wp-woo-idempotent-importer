@@ -323,8 +323,14 @@ final class BigCommerceMapperTest extends TestCase
         $five = Values::of((new DiscountMapper())->map($this->nodes('v1', Kind::Discount)[5]) ?? self::fail('maps'));
 
         self::assertSame([], $five->strings('codes'), 'no coupon');
-        self::assertSame([DiscountRuleContract::rule('Five dollars off everything', DiscountRuleContract::ORDER, DiscountRuleContract::AMOUNT_OFF, 5.0,
-            startsAt: '2026-09-01T00:00:00Z', endsAt: '2026-12-31T23:59:59Z')], array_map(static fn(Values $rule): array => $rule->all(), $five->records('rules')));
+        self::assertSame([DiscountRuleContract::rule(
+            'Five dollars off everything',
+            DiscountRuleContract::ORDER,
+            DiscountRuleContract::AMOUNT_OFF,
+            5.0,
+            startsAt: '2026-09-01T00:00:00Z',
+            endsAt: '2026-12-31T23:59:59Z'
+        )], array_map(static fn(Values $rule): array => $rule->all(), $five->records('rules')));
     }
 
     public function testCouponPromotionsACouponCannotApplyAreDiscountRulesRedeemedByTheirCode(): void
@@ -332,12 +338,16 @@ final class BigCommerceMapperTest extends TestCase
         $promotion = $this->nodes('v1', Kind::Discount)[4];
         $raw = $promotion->raw();
         $rule = $promotion->list('rules')[0]->raw();
-        $rules = static fn(array $change): array => array_map(static fn(Values $r): array => $r->all(),
-            Values::of((new DiscountMapper())->map(new Node([...$raw, ...$change], $promotion->id())) ?? self::fail('maps'))->records('rules'));
+        $rules = static fn(array $change): array => array_map(
+            static fn(Values $r): array => $r->all(),
+            Values::of((new DiscountMapper())->map(new Node([...$raw, ...$change], $promotion->id())) ?? self::fail('maps'))->records('rules')
+        );
 
         $items = $rules(['rules' => [['action' => ['cart_items' => ['discount' => ['fixed_amount' => '3'], 'items' => ['categories' => [21]]]]]]]);
-        self::assertSame(['product', 'amount_off', 3.0, 'BC-FALL15', ['gid://bigcommerce/Category/21'], 1],
-            [$items[0]['effect'], $items[0]['adjustment'], $items[0]['value'], $items[0]['code'], $items[0]['collection_gids'], $items[0]['customer_limit']]);
+        self::assertSame(
+            ['product', 'amount_off', 3.0, 'BC-FALL15', ['gid://bigcommerce/Category/21'], 1],
+            [$items[0]['effect'], $items[0]['adjustment'], $items[0]['value'], $items[0]['code'], $items[0]['collection_gids'], $items[0]['customer_limit']]
+        );
         $total = $rules(['rules' => [['action' => ['cart_items' => ['discount' => ['fixed_amount' => '3'], 'as_total' => true]]]]]);
         self::assertSame('order', $total[0]['effect'], 'an amount spread across the items is an order discount on them');
         $capped = $rules(['rules' => [['action' => ['cart_value' => ['discount' => ['percentage_amount' => '10'], 'maximum_allowed_discount_amount' => '20']]]]]);

@@ -247,8 +247,17 @@ final class DiscountMapper implements Mapper
             $effect = $adjustment === DiscountRuleContract::AMOUNT_OFF && $items->bool('as_total') ? DiscountRuleContract::ORDER : DiscountRuleContract::PRODUCT;
             [$products, $variants, $categories] = self::items($name, $items->child('items'));
 
-            return DiscountRuleContract::rule($name, $effect, $adjustment, $value, ...$common, productGids: $products, variantGids: $variants,
-                collectionGids: $categories, cap: self::cap($items));
+            return DiscountRuleContract::rule(
+                $name,
+                $effect,
+                $adjustment,
+                $value,
+                ...$common,
+                productGids: $products,
+                variantGids: $variants,
+                collectionGids: $categories,
+                cap: self::cap($items)
+            );
         }
         $shipping = $action->child('shipping');
         if ($shipping !== null && $shipping->bool('free_shipping') && in_array($shipping->raw()['zone_ids'] ?? '*', ['*', []], true)) {
