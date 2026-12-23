@@ -13,7 +13,7 @@
         "user_id": 0,
         "created": "2026-09-10T15:00:00+00:00",
         "reason": "Mug arrived dented",
-        "total_amount": "10.00",
+        "total_amount": 10.0,
         "total_tax": 0,
         "uses_merchant_override_values": true,
         "items": [
@@ -22,14 +22,14 @@
             "item_id": 501,
             "reason": "Mug arrived dented",
             "quantity": 1,
-            "requested_amount": "10.00"
+            "requested_amount": 10.0
           }
         ],
         "payments": [
           {
             "id": 1,
             "provider_id": "stripe",
-            "amount": "10.00",
+            "amount": 10.0,
             "offline": false,
             "is_declined": false,
             "declined_message": ""
