@@ -468,8 +468,9 @@ final class SquareOnlineReader implements SourceReader
             }
             $types = [];
             foreach ($sets as $set) {
-                foreach ([...($set['product_set_data']['product_ids_any'] ?? []), ...($set['product_set_data']['product_ids_all'] ?? [])] as $product) {
-                    if (is_string($product) && isset($related[$product]) && !self::isDeleted($related[$product])) {
+                $setData = $set === null ? null : (new Node($set))->child('product_set_data');
+                foreach ([...($setData?->strings('product_ids_any') ?? []), ...($setData?->strings('product_ids_all') ?? [])] as $product) {
+                    if (isset($related[$product]) && !self::isDeleted($related[$product])) {
                         $types[$product] = $related[$product]->string('type');
                     }
                 }
