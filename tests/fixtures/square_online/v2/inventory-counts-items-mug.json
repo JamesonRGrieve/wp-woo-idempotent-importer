@@ -20,6 +20,14 @@
         "location_id": "LOCMAIN1",
         "quantity": "4",
         "calculated_at": "2026-09-01T10:00:00.000Z"
+      },
+      {
+        "catalog_object_id": "VAR_MUG",
+        "catalog_object_type": "ITEM_VARIATION",
+        "state": "IN_STOCK",
+        "location_id": "LOCMARKET2",
+        "quantity": "5",
+        "calculated_at": "2026-09-01T10:00:00.000Z"
       }
     ]
   }
