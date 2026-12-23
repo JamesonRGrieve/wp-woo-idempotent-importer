@@ -8,6 +8,7 @@ namespace IdempotentImporter\Tests\Unit;
 
 use DateTimeImmutable;
 use IdempotentImporter\Mapping\Desired;
+use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
@@ -259,6 +260,59 @@ final class EcwidMapperTest extends TestCase
         $both = Values::of((new DiscountMapper())->map(new Node([...$coupon->raw(), 'discountType' => 'PERCENT_AND_SHIPPING', 'catalogLimit' => ['products' => [], 'categories' => [9102]]], $coupon->id())) ?? self::fail('maps'));
         self::assertSame(['percent', true], [$both->string('discount_type'), $both->bool('free_shipping')]);
         self::assertSame(['gid://ecwid/Category/9102'], $both->strings('collection_gids'));
+    }
+
+    public function testPromotionsBecomeDiscountRules(): void
+    {
+        $nodes = array_slice($this->nodes('v1', Kind::Discount), 5);
+        $mapper = new DiscountMapper();
+        $rule = static fn(int $index): Values => Values::of($mapper->map($nodes[$index]) ?? self::fail('the promotion maps'))->records('rules')[0];
+
+        $cart = Values::of($mapper->map($nodes[0]) ?? self::fail('the cart promotion maps'));
+        self::assertSame([], $cart->strings('codes'), 'no coupon');
+        self::assertEquals(DiscountRuleContract::rule('10% off carts over $100', 'order', 'percent', 10.0, startsAt: '2026-09-01T00:00:00Z', endsAt: '2026-12-31T23:59:59Z', minSubtotal: 100.0), $rule(0)->all());
+        self::assertEquals(DiscountRuleContract::rule('Melts 20% off', 'product', 'percent', 20.0, productGids: ['gid://ecwid/Product/9202']), $rule(1)->all());
+        self::assertEquals(DiscountRuleContract::rule('Free shipping for three', 'shipping', 'percent', 100.0, minQuantity: 3), $rule(2)->all());
+        self::assertNull($mapper->map($nodes[3]), 'a disabled promotion maps to nothing, so its rule is retired');
+        $this->expectException(Unsupported::class);
+        $this->expectExceptionMessage('recurring');
+        $mapper->map($nodes[4]);
+    }
+
+    public function testWhatAPromotionDiscounts(): void
+    {
+        $melts = array_slice($this->nodes('v1', Kind::Discount), 5)[1];
+        $rule = static fn(array $change): array => Values::of((new DiscountMapper())->map(new Node([...$melts->raw(), ...$change], $melts->id())) ?? self::fail('maps'))->records('rules')[0]->all();
+
+        $amount = $rule(['discountBase' => 'SUBTOTAL', 'discountType' => 'ABSOLUTE', 'targets' => []]);
+        self::assertSame(['order', 'amount_off'], [$amount['effect'], $amount['adjustment']]);
+        self::assertSame(['gid://ecwid/Category/9102'], $rule(['targets' => ['categories' => [9102], 'products' => []]])['collection_gids']);
+        self::assertSame(['gid://ecwid/Variant/920201', 'gid://ecwid/Variant/920202'], $rule(['targets' => ['combinations' => [['productId' => 9202, 'combinationIds' => ['920201', '920202']]]]])['variant_gids']);
+        $all = $rule(['targets' => ['all' => true], 'triggers' => ['subtotal' => 50]]);
+        self::assertSame([[], 50.0], [$all['product_gids'], $all['min_subtotal']], 'every item, so the minimum counts the whole cart');
+
+        $unsupported = [];
+        $cases = [
+            'amount off items' => ['discountType' => 'ABSOLUTE'],
+            'fixed price' => ['discountBase' => 'SUBTOTAL', 'discountType' => 'FIXED_PRICE'],
+            'customer groups' => ['triggers' => ['customerGroups' => [0]]],
+            'only these products in the cart' => ['triggers' => ['products' => [9202]]],
+            'cart minimum for some items' => ['triggers' => ['subtotal' => 50]],
+            'cart quantity for some items' => ['triggers' => ['minProductQuantityInCart' => 2]],
+            'at most two' => ['targets' => ['products' => [9202], 'maxDiscountedProductQuantity' => 2]],
+            'shipping methods' => ['discountBase' => 'SHIPPING', 'targets' => ['shippingMethods' => ['8817-1693924000']]],
+            'products and categories' => ['targets' => ['products' => [9202], 'categories' => [9102]]],
+            'no items named' => ['targets' => []],
+            'front page category' => ['targets' => ['categories' => [0]]],
+        ];
+        foreach ($cases as $case => $change) {
+            try {
+                $rule($change);
+            } catch (Unsupported) {
+                $unsupported[] = $case;
+            }
+        }
+        self::assertSame(array_keys($cases), $unsupported);
     }
 
     public function testOrders(): void

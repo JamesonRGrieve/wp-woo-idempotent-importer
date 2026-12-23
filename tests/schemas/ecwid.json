@@ -238,6 +238,25 @@
           }
         }
       }
+    },
+    "/promotions": {
+      "get": {
+        "externalDocs": {
+          "url": "https://docs.ecwid.com/api-reference/rest-api/discounts/promotions/search-promotions"
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionList"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2831,6 +2850,260 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Review"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "count",
+          "offset",
+          "limit",
+          "items"
+        ]
+      },
+      "PromotionRecurrence": {
+        "type": "object",
+        "description": "Transcribed from https://docs.ecwid.com/api-reference/rest-api/discounts/promotions/search-promotions",
+        "properties": {
+          "activeDays": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "activeDayStartTime": {
+            "type": "string"
+          },
+          "activeDayEndTime": {
+            "type": "string"
+          }
+        }
+      },
+      "PromotionTriggers": {
+        "type": "object",
+        "description": "Transcribed from https://docs.ecwid.com/api-reference/rest-api/discounts/promotions/search-promotions",
+        "properties": {
+          "startDate": {
+            "type": "string"
+          },
+          "endDate": {
+            "type": "string"
+          },
+          "customerGroups": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "subtotal": {
+            "type": "number"
+          },
+          "minProductQuantityInCart": {
+            "type": "integer"
+          },
+          "maxProductQuantityInCart": {
+            "type": "integer"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "excludedCategories": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "excludedProducts": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "combinations": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "excludedCombinations": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "recurring": {
+            "type": "boolean"
+          },
+          "recurrenceSettings": {
+            "$ref": "#/components/schemas/PromotionRecurrence"
+          },
+          "all": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PromotionCombinations": {
+        "type": "object",
+        "description": "Transcribed from https://docs.ecwid.com/api-reference/rest-api/discounts/promotions/search-promotions",
+        "properties": {
+          "productId": {
+            "type": "integer"
+          },
+          "combinationIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PromotionAttributes": {
+        "type": "object",
+        "description": "Transcribed from https://docs.ecwid.com/api-reference/rest-api/discounts/promotions/search-promotions (the page types attributeAlias a number, but describes names such as BRAND)",
+        "properties": {
+          "attributeAlias": {
+            "type": "string"
+          },
+          "attributeValues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PromotionTargets": {
+        "type": "object",
+        "description": "Transcribed from https://docs.ecwid.com/api-reference/rest-api/discounts/promotions/search-promotions",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "excludedCategories": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "excludedProducts": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "combinations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PromotionCombinations"
+            }
+          },
+          "excludedCombinations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PromotionCombinations"
+            }
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PromotionAttributes"
+            }
+          },
+          "minDiscountedProductQuantity": {
+            "type": "integer"
+          },
+          "maxDiscountedProductQuantity": {
+            "type": "integer"
+          },
+          "shippingMethods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "all": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Promotion": {
+        "type": "object",
+        "description": "Transcribed from https://docs.ecwid.com/api-reference/rest-api/discounts/promotions/search-promotions (id is shown only in the example)",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "discountBase": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "discountType": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "triggers": {
+            "$ref": "#/components/schemas/PromotionTriggers"
+          },
+          "targets": {
+            "$ref": "#/components/schemas/PromotionTargets"
+          },
+          "externalReferenceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "discountBase",
+          "discountType",
+          "enabled"
+        ]
+      },
+      "PromotionList": {
+        "type": "object",
+        "description": "Transcribed from https://docs.ecwid.com/api-reference/rest-api/discounts/promotions/search-promotions",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Promotion"
             }
           }
         },

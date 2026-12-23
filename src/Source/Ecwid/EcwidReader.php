@@ -25,7 +25,8 @@ use IdempotentImporter\Source\SourceReader;
  * variations (`combinations`) and images, and carry the store's weight unit; orders arrive with their items,
  * refunds and shipments, and carry the store's currency; redirects carry the store's URL. Products,
  * customers, discount coupons, orders and reviews are incremental (`updatedFrom`, a UNIX timestamp, so no
- * zone margin is needed); categories and redirects are read in full. Ecwid also lists deleted ids
+ * zone margin is needed); categories, redirects and promotions (automatic discounts, read after the coupons, as
+ * discounts too) are read in full. Ecwid also lists deleted ids
  * (`/<entity>/deleted`), which isn't read: full runs already retire whatever Ecwid no longer has.
  */
 final class EcwidReader implements SourceReader
@@ -35,6 +36,8 @@ final class EcwidReader implements SourceReader
     /** Lists take at most (and by default) 100 per page. */
     public const PAGE_SIZE = 100;
     public const SINCE_FILTER = 'updatedFrom';
+    /** The identity type of a promotion (a coupon's is DiscountCoupon). */
+    public const PROMOTION = 'Promotion';
     /**
      * Ecwid accepts up to 600 requests per minute per token; past that every request is refused with a 429
      * and a `Retry-After` cool-down (docs.ecwid.com/api-reference/rest-api/rest-api-overview). Requests are
@@ -68,6 +71,9 @@ final class EcwidReader implements SourceReader
     private const SINGLE_QUERY = ['product' => ['cleanUrls' => true]];
     private const REVIEW_FILTER = 'reviewId';
 
+    /** Promotions are discounts too: their pages follow the coupons', with this before the offset in the cursor. */
+    private const PROMOTIONS_CURSOR = 'promotions:';
+
     private ?Node $profile = null;
 
     public function __construct(private readonly RestClient $client) {}
@@ -92,17 +98,43 @@ final class EcwidReader implements SourceReader
 
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
+        if ($kind === Kind::Discount && str_starts_with($cursor ?? '', self::PROMOTIONS_CURSOR)) {
+            return $this->promotions(self::offset(substr((string) $cursor, strlen(self::PROMOTIONS_CURSOR))));
+        }
         [$path, $type, $query] = self::LISTS[$kind->value] ?? throw new SourceError("Ecwid has no {$kind->value}.");
         if ($since !== null && $this->isIncremental($kind)) {
             $query[self::SINCE_FILTER] = $since->getTimestamp();
         }
-        $offset = self::offset($cursor);
+        [$items, $next] = $this->listed($path, $query, self::offset($cursor));
+        if ($next === null && $kind === Kind::Discount) {
+            $next = self::PROMOTIONS_CURSOR . self::FIRST_OFFSET;
+        }
+
+        return new Page(array_map(fn(Node $item): Node => $this->assemble($kind, $type, $item), $items), $next !== null, $next);
+    }
+
+    private function promotions(int $offset): Page
+    {
+        [$items, $next] = $this->listed('/promotions', [], $offset);
+        $nodes = array_map(fn(Node $item): Node => $this->assemble(Kind::Discount, self::PROMOTION, $item), $items);
+
+        return new Page($nodes, $next !== null, $next === null ? null : self::PROMOTIONS_CURSOR . $next);
+    }
+
+    /**
+     * One page of a list, and the offset of the next one (null on the last).
+     *
+     * @param array<string, scalar> $query
+     *
+     * @return array{0: list<Node>, 1: ?string}
+     */
+    private function listed(string $path, array $query, int $offset): array
+    {
         $response = $this->required($path, [...$query, 'offset' => $offset, 'limit' => self::PAGE_SIZE]);
         $items = $response->list('items');
         $next = $offset + count($items);
-        $more = $items !== [] && $next < $response->int('total');
 
-        return new Page(array_map(fn(Node $item): Node => $this->assemble($kind, $type, $item), $items), $more, $more ? (string) $next : null);
+        return [$items, $items !== [] && $next < $response->int('total') ? (string) $next : null];
     }
 
     public function node(Kind $kind, string $gid): ?Node

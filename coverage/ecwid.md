@@ -13,8 +13,8 @@ operator, tracked on the Deck card.
 ## Access
 
 A custom app created in the Ecwid admin, with the access scopes the reference names for each read:
-`read_store_profile`, `read_catalog`, `read_customers`, `read_orders`, `read_discount_coupons` and
-`read_reviews`, and, for Instant Site redirects, `manage_instant_site` (Ecwid documents no read-only scope
+`read_store_profile`, `read_catalog`, `read_customers`, `read_orders`, `read_discount_coupons`,
+`read_promotion` and `read_reviews`, and, for Instant Site redirects, `manage_instant_site` (Ecwid documents no read-only scope
 for them; leave redirects out of the mirrored kinds rather than grant it, since a missing scope is refused
 with a 403, which stops the run like a rejected token). The operator enters the store ID and the app's secret access token
 (`secret_…`, sent as `Authorization: Bearer`; it doesn't expire, so there is nothing to renew). Requests go
@@ -32,7 +32,7 @@ their items, refunds and shipping labels), so a first import costs about one req
 kind, plus the store profile.
 
 Products, customers, discount coupons, orders and reviews are incremental (`updatedFrom`, sent as a UNIX
-timestamp, so there is no zone to allow for). Categories and Instant Site redirects are read in full
+timestamp, so there is no zone to allow for). Promotions, categories and Instant Site redirects are read in full
 (unchanged objects are skipped by hash). Ecwid also lists deleted ids (`/<entity>/deleted`); they aren't
 read, because full runs already retire the copies of anything Ecwid no longer has.
 
@@ -55,6 +55,7 @@ float arithmetic. Timestamps (`2024-09-04 07:20:11 +0000`) are converted to UTC.
 | Shipping and taxability | Virtual (needs no shipping), taxable | |
 | Customers | WooCommerce customers (`ecwid-<customer id>`) | Email, the billing person's first and last name (whole as the first name when Ecwid doesn't split it), phone (else the default phone contact), private admin notes as the note, registration time, billing address, first saved shipping address. Language, customer group, tax id and exemption, marketing consent, contacts and every saved address are meta. Passwords are never available; customers reset theirs at cutover. |
 | Discount coupons: percentage (optionally limited to products and categories), amount off the order, free shipping, or a percentage or amount with free shipping | One WooCommerce coupon each (`percent`, `fixed_cart`, free shipping) | Minimum order subtotal, single use (usage limit 1) or once per customer, launch and expiration time. Only an active coupon maps; a paused, expired or used-up one is retired. Name, type and limits are meta. |
+| Promotions (automatic discounts): a percentage or amount off the cart; a percentage off all products, or off some products, variations or categories; a percentage off all shipping | One wp-woo-discount-rules rule each; without that plugin they wait in the `idempotent_importer_pending_discount_rules` option | Start and end date; minimum cart subtotal or quantity, except on a promotion for some items (a rule counts only the items it discounts). A disabled promotion's rule is retired. |
 | Orders | WooCommerce orders (HPOS-safe), Ecwid's totals | The order id (with the store's prefix and suffix) as the order number, in the store's currency. Status from payment and fulfillment: `AWAITING_PAYMENT` → pending; `INCOMPLETE` → failed; `CANCELLED` → cancelled; `REFUNDED` → refunded; `PAID` / `PARTIALLY_REFUNDED` → completed once `SHIPPED`, `DELIVERED` or `RETURNED`, cancelled when `WILL_NOT_DELIVER`, else processing; a custom payment status → on-hold. Paid date (the order's time) when paid; completed date when its last shipping label was bought. Payment method, transaction id, customer comment. |
 | Order items | Line items | Linked to the product and its variation; subtotal (price without tax × quantity) and total after the item's coupon amount and promotions, without tax (gross prices: the discounted price less the tax charged on it); the options the customer chose as item meta; SKU. |
 | Taxes (per item, on shipping, on surcharges) | Line taxes and tax lines with their rate (Ecwid's percent as a fraction) | An order whose tax comes only as a total gets one order-level tax line. |
@@ -80,7 +81,7 @@ float arithmetic. Timestamps (`2024-09-04 07:20:11 +0000`) are converted to UTC.
 | Variation cost prices | Ecwid documents a cost price only for products | — |
 | Weights in carats | WooCommerce has no carat unit; the weight is meta and the product is warned about | — |
 | Coupons taking an amount off some products, limited to new or repeat customers, to some shipping methods or to the store front page category | No WooCommerce coupon applies them exactly (reported as unsupported); Ecwid doesn't say whether a product amount is per item or in total | An advanced-coupon plugin |
-| Promotions (automatic discounts) | WooCommerce applies discounts only through coupons; not read (orders keep what promotions took off) | A dynamic-pricing plugin |
+| Promotions with an amount off items or a fixed price, for some customer groups, on some days or times, limited to some shipping methods, attributes or a number of items, with exclusions, or depending on which products are in the cart | A discount rule can't express them, or Ecwid doesn't say exactly how they apply (reported as unsupported; orders keep what promotions took off) | More conditions in wp-woo-discount-rules |
 | Customer groups, favorites, order statistics | No WooCommerce schema; the group is meta, statistics and favorites are volatile | A customer-groups plugin |
 | A customer's language as a WordPress locale | Ecwid sends a bare language code (`fr`), not a locale (`fr_FR`); it is meta | A code → locale choice per store |
 | Abandoned carts, subscriptions, shipping and payment methods, tax rules as configuration | Not history; each order keeps its titles and amounts | Tax class mapping |
@@ -95,7 +96,8 @@ Everything above is built from the official reference and its examples; no live 
 that `updatedFrom` filters products by their last update (the products page describes it as the creation
 date, an evident copy of `createdFrom`'s text) and whether its bound is inclusive; whether a product's update
 time changes when only a variation changes; that `offset` and `limit` work on Instant Site redirects (the page
-lists only `keyword` but its response is paged); that `cleanUrls=true` gives storefront paths that still serve
+lists only `keyword` but its response is paged) and on promotions (their page lists neither, same shape); how
+promotions combine with each other and with coupons (Ecwid doesn't say; the rules are written as combinable); that `cleanUrls=true` gives storefront paths that still serve
 the old pages, and the shape of category URLs (`/products/<slug>` in the fixtures); that an order's `id` (with
 its prefix) is stable (it is the identity; `internalId`, shown only in the example, is kept as meta); that an
 item's `taxes[].taxOnDiscountedSubtotal` and `couponAmount` are for the whole item (all units), not per unit;

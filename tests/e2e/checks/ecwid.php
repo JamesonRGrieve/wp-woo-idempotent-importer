@@ -65,6 +65,16 @@ return [
         expect((new WC_Coupon('ECW-MELTS15'))->get_product_ids() === [$melts->get_id()], 'a percentage off one product');
         expect((new WC_Coupon('ECW-SHIPFREE'))->get_free_shipping(), 'free-shipping coupon');
         expect(wc_get_coupon_id_by_code('ECW-PAUSED') === 0 && wc_get_coupon_id_by_code('ECW-NEWONLY') === 0, 'a paused coupon and a new-customers-only coupon are not mirrored');
+        // A promotion: a wp-woo-discount-rules rule, else it waits in the pending option.
+        $promotion = 'gid://ecwid/Promotion/9512';
+        if (class_exists(WooDiscountRules\Wp\Rules::class)) {
+            $ruleId = WooDiscountRules\Wp\Rules::find($promotion . '#rule-0');
+            $rule = $ruleId === null ? null : WooDiscountRules\Wp\Rules::get($ruleId);
+            expect($rule !== null && $rule->name === 'Melts 20% off' && $rule->value === 20.0 && $rule->products === [$melts->get_id()], 'a promotion is a discount rule on its product');
+        } else {
+            $pending = get_option(IdempotentImporter\Wp\Companion\DiscountRules::PENDING_OPTION, []);
+            expect(is_array($pending) && isset($pending[$promotion]), 'without wp-woo-discount-rules a promotion waits in the pending option');
+        }
 
         expect(count(reviews($candle->get_id())) === 1, 'published review on the candle');
         expect(count(reviews($melts->get_id())) === 0, 'a review awaiting moderation is not approved');

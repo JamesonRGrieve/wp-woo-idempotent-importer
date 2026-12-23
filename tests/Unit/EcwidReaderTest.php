@@ -81,6 +81,18 @@ final class EcwidReaderTest extends TestCase
         self::assertSame(self::STORE . '/customers?offset=100&limit=100', $transport->requests[1]['url']);
     }
 
+    public function testPromotionsArePagedAfterTheCoupons(): void
+    {
+        $page = static fn(int $total, int $offset, int $id): HttpResponse => new HttpResponse(200, (string) json_encode(['total' => $total, 'count' => 1, 'offset' => $offset, 'limit' => 1, 'items' => [['id' => $id]]]));
+        $transport = new ScriptedTransport(new FixtureResponder('ecwid', 'v1'), [$page(1, 0, 1), $page(2, 0, 2), $page(2, 1, 3)]);
+
+        self::assertSame(['gid://ecwid/DiscountCoupon/1', 'gid://ecwid/Promotion/2', 'gid://ecwid/Promotion/3'], self::gids($this->all($this->reader($transport), Kind::Discount)));
+        self::assertSame(
+            [self::STORE . '/discount_coupons?offset=0&limit=100', self::STORE . '/promotions?offset=0&limit=100', self::STORE . '/promotions?offset=1&limit=100'],
+            array_column($transport->requests, 'url'),
+        );
+    }
+
     public function testIncrementalKindsAskForWhatChangedSinceAsAUnixTimestamp(): void
     {
         $transport = self::transport('v2');
@@ -96,7 +108,7 @@ final class EcwidReaderTest extends TestCase
         foreach (['/products?', '/customers?', '/discount_coupons?', '/orders?', '/reviews?'] as $list) {
             self::assertNotEmpty(array_filter($urls, static fn(string $url): bool => str_contains($url, $list) && str_contains($url, $filter)), "{$list} asks from the last run");
         }
-        foreach (['/categories?', '/instant-site/redirects?'] as $list) {
+        foreach (['/categories?', '/instant-site/redirects?', '/promotions?'] as $list) {
             self::assertNotEmpty(array_filter($urls, static fn(string $url): bool => str_contains($url, $list) && !str_contains($url, 'updatedFrom')), "{$list} is read in full");
         }
         foreach (Kind::SYNC_ORDER as $kind) {
@@ -126,8 +138,10 @@ final class EcwidReaderTest extends TestCase
         self::assertSame(['gid://ecwid/Category/9101', 'gid://ecwid/Category/9102'], self::gids($this->all($reader, Kind::Collection)));
         self::assertSame(self::STORE . '/categories?hidden_categories=true&offset=0&limit=100', $transport->requests[0]['url'], 'disabled categories too');
         self::assertSame(
-            ['gid://ecwid/DiscountCoupon/9501', 'gid://ecwid/DiscountCoupon/9502', 'gid://ecwid/DiscountCoupon/9503', 'gid://ecwid/DiscountCoupon/9504', 'gid://ecwid/DiscountCoupon/9505'],
+            ['gid://ecwid/DiscountCoupon/9501', 'gid://ecwid/DiscountCoupon/9502', 'gid://ecwid/DiscountCoupon/9503', 'gid://ecwid/DiscountCoupon/9504', 'gid://ecwid/DiscountCoupon/9505',
+                'gid://ecwid/Promotion/9511', 'gid://ecwid/Promotion/9512', 'gid://ecwid/Promotion/9513', 'gid://ecwid/Promotion/9514', 'gid://ecwid/Promotion/9515'],
             self::gids($this->all($reader, Kind::Discount)),
+            'coupons, then promotions',
         );
         self::assertSame(['gid://ecwid/Review/9701', 'gid://ecwid/Review/9702'], self::gids($this->all($reader, Kind::Review)));
     }

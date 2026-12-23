@@ -1,0 +1,81 @@
+{
+  "request": {
+    "path": "/api/v3/7400100/promotions"
+  },
+  "response": {
+    "total": 5,
+    "count": 5,
+    "offset": 0,
+    "limit": 100,
+    "items": [
+      {
+        "id": 9511,
+        "name": "10% off carts over $100",
+        "enabled": true,
+        "discountBase": "SUBTOTAL",
+        "discountType": "PERCENT",
+        "amount": 10,
+        "triggers": {
+          "startDate": "2026-09-01 00:00:00 +0000",
+          "endDate": "2026-12-31 23:59:59 +0000",
+          "subtotal": 100
+        },
+        "targets": {}
+      },
+      {
+        "id": 9512,
+        "name": "Melts 20% off",
+        "enabled": true,
+        "discountBase": "ITEM",
+        "discountType": "PERCENT",
+        "amount": 20,
+        "triggers": {},
+        "targets": {
+          "products": [
+            9202
+          ]
+        }
+      },
+      {
+        "id": 9513,
+        "name": "Free shipping for three",
+        "enabled": true,
+        "discountBase": "SHIPPING",
+        "discountType": "PERCENT",
+        "amount": 100,
+        "triggers": {
+          "minProductQuantityInCart": 3
+        },
+        "targets": {}
+      },
+      {
+        "id": 9514,
+        "name": "Old sale",
+        "enabled": false,
+        "discountBase": "SUBTOTAL",
+        "discountType": "ABSOLUTE",
+        "amount": 5,
+        "triggers": {},
+        "targets": {}
+      },
+      {
+        "id": 9515,
+        "name": "Weekend sale",
+        "enabled": true,
+        "discountBase": "SUBTOTAL",
+        "discountType": "PERCENT",
+        "amount": 5,
+        "triggers": {
+          "recurring": true,
+          "recurrenceSettings": {
+            "activeDays": [
+              "SAT",
+              "SUN"
+            ]
+          }
+        },
+        "targets": {}
+      }
+    ]
+  }
+}
