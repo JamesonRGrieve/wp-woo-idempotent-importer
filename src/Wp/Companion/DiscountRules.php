@@ -56,7 +56,7 @@ final class DiscountRules
 
             return;
         }
-        foreach (array_values($rules) as $index => $rule) {
+        foreach ($rules as $index => $rule) {
             $externalId = $gid . self::KEY . $index;
             Rules::upsert($externalId, $this->rule($rule, $externalId));
         }
