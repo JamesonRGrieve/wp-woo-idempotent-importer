@@ -10,6 +10,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Wp\Companion\DiscountRules;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
 use IdempotentImporter\Wp\Retirement;
@@ -17,17 +18,18 @@ use WC_Coupon;
 
 /**
  * Code discounts → one coupon per redeem code. Each code has its own link (discount GID + code), so a
- * code removed in Shopify retires just its coupon. An unlinked coupon with the same code is adopted.
+ * code removed in Shopify retires just its coupon. An unlinked coupon with the same code is adopted. A discount
+ * coupons can't express comes as `rules` instead (Mapping/DiscountRuleContract), written into wp-woo-discount-rules.
  */
 final class DiscountWriter implements Writer
 {
     private const CODE_SEPARATOR = '#';
     private const CONSUMED = [
         'title', 'codes', 'starts_at', 'expires_at', 'usage_limit', 'once_per_customer', 'emails', 'minimum_subtotal',
-        'free_shipping', 'discount_type', 'amount', 'product_gids', 'variant_gids', 'collection_gids',
+        'free_shipping', 'discount_type', 'amount', 'product_gids', 'variant_gids', 'collection_gids', 'rules',
     ];
 
-    public function __construct(private readonly Targets $targets) {}
+    public function __construct(private readonly Targets $targets, private readonly DiscountRules $rules) {}
 
     public function kind(): Kind
     {
@@ -65,6 +67,7 @@ final class DiscountWriter implements Writer
             $ids[] = $id;
         }
         $this->retireRemovedCodes($desired->gid, $f->strings('codes'));
+        $this->rules->apply($desired->gid, $f->records('rules'));
 
         return $ids[0] ?? 0;
     }
@@ -77,6 +80,7 @@ final class DiscountWriter implements Writer
     public function retire(Link $link): void
     {
         $this->retireRemovedCodes($link->gid, []);
+        $this->rules->retire($link->gid);
     }
 
     /** @param list<string> $keep codes that still exist */

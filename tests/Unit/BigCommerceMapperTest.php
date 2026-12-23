@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Tests\Unit;
 
 use IdempotentImporter\Mapping\Desired;
+use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
@@ -314,22 +315,48 @@ final class BigCommerceMapperTest extends TestCase
         self::assertTrue($fall->bool('once_per_customer'));
         self::assertSame('2026-09-01T00:00:00Z', $fall->string('starts_at'));
         self::assertSame('2026-12-31T23:59:59Z', $fall->nullableString('expires_at'));
-        $this->expectException(Unsupported::class);
-        $this->expectExceptionMessage('automatic promotion');
-        (new DiscountMapper())->map($nodes[5]);
+        self::assertSame([], $fall->records('rules'), 'a coupon applies it, so no discount rule');
+    }
+
+    public function testAnAutomaticPromotionIsADiscountRule(): void
+    {
+        $five = Values::of((new DiscountMapper())->map($this->nodes('v1', Kind::Discount)[5]) ?? self::fail('maps'));
+
+        self::assertSame([], $five->strings('codes'), 'no coupon');
+        self::assertSame([DiscountRuleContract::rule('Five dollars off everything', DiscountRuleContract::ORDER, DiscountRuleContract::AMOUNT_OFF, 5.0,
+            startsAt: '2026-09-01T00:00:00Z', endsAt: '2026-12-31T23:59:59Z')], array_map(static fn(Values $rule): array => $rule->all(), $five->records('rules')));
+    }
+
+    public function testCouponPromotionsACouponCannotApplyAreDiscountRulesRedeemedByTheirCode(): void
+    {
+        $promotion = $this->nodes('v1', Kind::Discount)[4];
+        $raw = $promotion->raw();
+        $rule = $promotion->list('rules')[0]->raw();
+        $rules = static fn(array $change): array => array_map(static fn(Values $r): array => $r->all(),
+            Values::of((new DiscountMapper())->map(new Node([...$raw, ...$change], $promotion->id())) ?? self::fail('maps'))->records('rules'));
+
+        $items = $rules(['rules' => [['action' => ['cart_items' => ['discount' => ['fixed_amount' => '3'], 'items' => ['categories' => [21]]]]]]]);
+        self::assertSame(['product', 'amount_off', 3.0, 'BC-FALL15', ['gid://bigcommerce/Category/21'], 1],
+            [$items[0]['effect'], $items[0]['adjustment'], $items[0]['value'], $items[0]['code'], $items[0]['collection_gids'], $items[0]['customer_limit']]);
+        $total = $rules(['rules' => [['action' => ['cart_items' => ['discount' => ['fixed_amount' => '3'], 'as_total' => true]]]]]);
+        self::assertSame('order', $total[0]['effect'], 'an amount spread across the items is an order discount on them');
+        $capped = $rules(['rules' => [['action' => ['cart_value' => ['discount' => ['percentage_amount' => '10'], 'maximum_allowed_discount_amount' => '20']]]]]);
+        self::assertSame(['order', 'percent', 10.0, 20.0], [$capped[0]['effect'], $capped[0]['adjustment'], $capped[0]['value'], $capped[0]['cap']]);
+        $two = $rules(['rules' => [$rule, ['action' => ['shipping' => ['free_shipping' => true]]]]]);
+        self::assertSame(['Fall 15% off (1)', 40.0, 'Fall 15% off (2)', 'shipping', 100.0], [$two[0]['name'], $two[0]['min_subtotal'], $two[1]['name'], $two[1]['effect'], $two[1]['value']]);
     }
 
     public function testPromotionsWooCommerceCannotApplyAreUnsupported(): void
     {
         $promotion = $this->nodes('v1', Kind::Discount)[4];
         $raw = $promotion->raw();
-        $rule = $promotion->list('rules')[0]->raw();
         $variants = [
-            'item discount' => ['rules' => [['action' => ['cart_items' => ['discount' => ['percentage_amount' => '10']]]]]],
             'customer group' => ['customer' => ['group_ids' => [2], 'minimum_order_count' => 0, 'excluded_group_ids' => []]],
-            'capped' => ['rules' => [['action' => ['cart_value' => ['discount' => ['percentage_amount' => '10'], 'maximum_allowed_discount_amount' => '20']]]]],
             'item condition' => ['rules' => [['action' => ['cart_value' => ['discount' => ['fixed_amount' => '5']]], 'condition' => ['cart' => ['items' => ['brands' => [5]]]]]]],
-            'two rules' => ['rules' => [$rule, $rule]],
+            'items by brand' => ['rules' => [['action' => ['cart_items' => ['discount' => ['percentage_amount' => '10'], 'items' => ['brands' => [5]]]]]]],
+            'cheapest item only' => ['rules' => [['action' => ['cart_items' => ['discount' => ['percentage_amount' => '10'], 'strategy' => 'LEAST_EXPENSIVE_ONLY']]]]],
+            'gift' => ['rules' => [['action' => ['gift_item' => ['product_id' => 111, 'quantity' => 1]]]]],
+            'shipping in some zones' => ['rules' => [['action' => ['shipping' => ['free_shipping' => true, 'zone_ids' => [2]]]]]],
         ];
         $unsupported = [];
         foreach ($variants as $case => $change) {

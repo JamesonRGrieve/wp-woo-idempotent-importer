@@ -30,6 +30,7 @@ use IdempotentImporter\Sync\Runner;
 use IdempotentImporter\Wp\Companion\B2bCompanies;
 use IdempotentImporter\Wp\Companion\Bundles;
 use IdempotentImporter\Wp\Companion\CatalogMode;
+use IdempotentImporter\Wp\Companion\DiscountRules;
 use IdempotentImporter\Wp\Companion\PreOrders;
 use IdempotentImporter\Wp\Companion\StockLocations;
 use IdempotentImporter\Wp\ContentHtml;
@@ -241,7 +242,7 @@ final class Services
             new CrmPipelineWriter(),
             new BoardTaskWriter(Kind::CrmDeal, $targets, $owners),
             new BoardTaskWriter(Kind::CrmTask, $targets, $owners),
-            new DiscountWriter($targets),
+            new DiscountWriter($targets, new DiscountRules($targets, $this->log())),
             new OrderWriter(Kind::Order, $targets),
             new ReturnWriter($targets),
             new GiftCardWriter($targets, $this->giftCards(), $this->transport, $this->giftCardNumberKey()),
