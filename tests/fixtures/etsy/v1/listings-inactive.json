@@ -125,7 +125,13 @@
         },
         "views": 0,
         "personalization": null,
-        "buyer_price": null
+        "buyer_price": null,
+        "gpsr_manufacturer_type": null,
+        "gpsr_manufacturer_id": null,
+        "gpsr_responsible_person_type": null,
+        "gpsr_responsible_person_id": null,
+        "gpsr_serial_number": null,
+        "gpsr_safety_warnings": null
       }
     ]
   }

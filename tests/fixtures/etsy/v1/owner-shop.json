@@ -52,6 +52,8 @@
     "shipping_from_country_iso": null,
     "shop_location_country_iso": "CA",
     "review_count": null,
-    "review_average": null
+    "review_average": null,
+    "is_eea_trader_for_physical_listings": false,
+    "is_eea_trader_for_digital_listings": false
   }
 }
