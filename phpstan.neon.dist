@@ -23,6 +23,7 @@ parameters:
     # The companion plugins' public APIs, stubbed (stubs/): the importer writes into them only when they are active.
     scanFiles:
         - stubs/wp-woo-catalog-mode.php
+        - stubs/wp-woo-pre-orders.php
     bootstrapFiles:
         - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
         - vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php

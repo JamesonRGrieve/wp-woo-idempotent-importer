@@ -191,6 +191,26 @@ final class BigCommerceMapperTest extends TestCase
         self::assertSame([], array_filter($desired->warnings, static fn(string $w): bool => str_contains($w, "doesn't sell")), 'enforced, not warned');
     }
 
+    public function testPreOrders(): void
+    {
+        [$mug] = $this->nodes('v1', Kind::Product);
+        self::assertNull(Values::of((new ProductMapper(false))->map($mug))->raw('preorder'));
+
+        $preorder = Values::of((new ProductMapper(false))->map(new Node([
+            ...$mug->raw(),
+            'availability' => 'preorder',
+            'preorder_release_date' => '2027-03-01T00:00:00+00:00',
+            'preorder_message' => 'Ships %%DATE%%',
+            'is_preorder_only' => true,
+        ], $mug->id())))->record('preorder');
+
+        self::assertNotNull($preorder);
+        self::assertSame('2027-03-01T00:00:00Z', $preorder->nullableString('release_date'));
+        self::assertSame('Ships {date}', $preorder->nullableString('message'), "BigCommerce's date placeholder becomes the companion's");
+        self::assertTrue($preorder->bool('ends_on_release'), 'is_preorder_only: the pre-order ends on its release date');
+        self::assertSame('upfront', $preorder->string('payment'));
+    }
+
     public function testCustomers(): void
     {
         [$ingrid, $tomas] = $this->mapAll('v1', Kind::Customer, new CustomerMapper());

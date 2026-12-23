@@ -42,6 +42,7 @@ milliseconds since the epoch.
 | V1 collections | `product_cat` terms | Name, slug, description, main image. "All Products" is a real Wix collection and is mirrored as one. Visibility is meta. |
 | Products (V3 and V1; physical and digital) | Products | Visible → publish, hidden → private. HTML description, slug, SEO title and description (from the SEO tags), creation time, brand → WooCommerce brand. Digital products are virtual. The old product page (`/product-page/<slug>`) 301s to the product. |
 | Hidden variants (V3 `visible`, V1 `variant.visible`) | wp-woo-catalog-mode `hidden` flag on the variation | The storefront doesn't offer the variation and it can't be bought. Without the companion active the flag is `_mirror_catalog` meta and the run warns. |
+| Pre-order (V3 inventory `preorderInfo`) | wp-woo-pre-orders settings on the variation | Message and limit of the variant's first inventory item with pre-order on; Wix has no release date, so it stays a pre-order until turned off. Still also backorders. Without the companion active they are `_mirror_preorder` meta and the run warns. V1 inventory pre-order settings aren't read. |
 | Variants | Simple product (no options: its one variant) or variable product with global attributes and variations | A variation is identified by its product id and variant id (Wix variant ids repeat across products), the pair an order line names. Option name → choice name. A compare-at (V3) or undiscounted (V1) price above the selling price is the regular price, the selling price the sale price. SKU (optional generated `wix-<product>-<variant>`), barcode → GTIN (V3), cost (merchant data), variant image (V3). |
 | Inventory | Stock quantity, managed when Wix tracks quantities | V3: the variant's inventory items (summed over locations); tracked by status only → unmanaged. Pre-order enabled → backorders allowed (V3). V1: each variant's stock. |
 | Product media | Media library, featured image + gallery | Images in Wix's order (the first is the main media), alt text. Videos aren't images. |
@@ -75,7 +76,6 @@ milliseconds since the epoch.
 | Automatic discounts (discount rules) | Not coupons; they appear on orders (in the discount total and meta) but aren't mirrored as rules | A dynamic-pricing plugin |
 | Product modifiers (customer text, choices that don't make variants) and V1 custom text fields | No WooCommerce schema; they are meta (modifiers are warned) | A product add-ons plugin |
 | Variants out of stock without a tracked quantity | WooCommerce keeps them in stock (warned) | — |
-| Pre-order limits and messages | Pre-order maps to backorders; its limit and message are meta | A pre-order plugin |
 | Multi-location stock | Quantities are summed into one stock level; locations are meta | Multi-location inventory |
 | V1 catalog weight | The V1 API doesn't say the store's weight unit; weight is meta (warned) | The site's unit setting |
 | V1 inventory pre-order settings, V1 choice images | Not read | — |

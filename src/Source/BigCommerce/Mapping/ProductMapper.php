@@ -9,6 +9,7 @@ namespace IdempotentImporter\Source\BigCommerce\Mapping;
 use IdempotentImporter\Mapping\CatalogContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\PreorderContract;
 use IdempotentImporter\Mapping\SquareLimits;
 use IdempotentImporter\Mapping\VariantAttributes;
 use IdempotentImporter\Model\Kind;
@@ -24,7 +25,8 @@ use IdempotentImporter\Support\Decimal;
  * tracking (none, the product, or each variant). Hidden products are kept private. The images are the
  * featured (thumbnail) image then the rest by sort order; the brand becomes the WooCommerce brand; the old
  * storefront URL redirects to it. A hidden price (with its label), an unavailable product and a variant whose
- * purchasing is disabled (with its message) are the `catalog` flags (CatalogContract). BigCommerce's other product fields (custom fields, condition, availability,
+ * purchasing is disabled (with its message) are the `catalog` flags (CatalogContract); a pre-order product's release
+ * date, message and whether it ends on release are its `preorder` settings (PreorderContract). BigCommerce's other product fields (custom fields, condition, availability,
  * pre-order and pricing settings, dimensions, warranty, gift wrapping, Open Graph and per-variant settings)
  * are mirrored as meta. Volatile statistics (views, sales and review counts) are not mirrored, so a sale or
  * a page view doesn't rewrite the product.
@@ -34,9 +36,13 @@ final class ProductMapper implements Mapper
     public const GENERATED_SKU_PREFIX = 'bigcommerce-';
     public const DIGITAL = 'digital';
 
-    private const VERSION = 2;
+    private const VERSION = 3;
     /** BigCommerce's availability for a product that can be browsed but not bought. */
     private const UNAVAILABLE = 'disabled';
+    /** BigCommerce's availability for a pre-order product. */
+    private const PREORDER = 'preorder';
+    /** BigCommerce's placeholder for the release date in a pre-order message. */
+    private const DATE_PLACEHOLDER = '%%DATE%%';
     private const TRACK_NONE = 'none';
     private const TRACK_PRODUCT = 'product';
     private const TRACK_VARIANT = 'variant';
@@ -111,6 +117,11 @@ final class ProductMapper implements Mapper
                 priceLabel: $node->optionalString('price_hidden_label'),
                 purchasable: $node->optionalString('availability') !== self::UNAVAILABLE,
             ),
+            'preorder' => $node->optionalString('availability') === self::PREORDER ? PreorderContract::preorder(
+                releaseDate: Fields::time($node, 'preorder_release_date'),
+                message: str_replace(self::DATE_PLACEHOLDER, PreorderContract::DATE_PLACEHOLDER, $node->optionalString('preorder_message') ?? ''),
+                endsOnRelease: ($node->raw()['is_preorder_only'] ?? false) === true,
+            ) : null,
             'seo' => ['title' => $node->optionalString('page_title'), 'description' => $node->optionalString('meta_description')],
             'brand' => $node->optionalString('brand'),
             'weight' => $node->optionalDecimal('weight'),

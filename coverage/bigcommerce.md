@@ -34,6 +34,7 @@ spelled, exponents expanded), never through float arithmetic.
 | Products (physical, digital) | Products | Visible → publish, hidden → private. Description HTML, slug from the storefront URL, SEO page title and meta description, creation time. Digital products are virtual. The old product URL 301s to the product. |
 | Variants | Simple product (one variant with no option values: the base variant) or variable product with global attributes and variations | A variant is identified by its BigCommerce id (stable across edits), the id an order line names. Option display name → value label. Price, sale price, cost and weight fall back to the product's when the variant leaves them unset; a zero sale price or cost means none. SKU (the product's for a base variant; optional generated `bigcommerce-<variant id>`), GTIN (else UPC), variant image. |
 | Hidden prices, unavailable products, variants whose purchasing is disabled | wp-woo-catalog-mode flags on the product or variation | `is_price_hidden` with `price_hidden_label` → hidden price with its label; `availability: disabled` → browsable, not buyable; a variant's `purchasing_disabled` with its message → that variation can't be bought and shows the message. Without the companion active they are `_mirror_catalog` meta and the run warns. |
+| Pre-order products (`availability: preorder`) | wp-woo-pre-orders settings on the product | Release date, message (`%%DATE%%` → the companion's `{date}`), and `is_preorder_only` → the pre-order ends on its release date. Paid at checkout, as on BigCommerce. Without the companion active they are `_mirror_preorder` meta and the run warns. |
 | Inventory | Stock quantity, managed when tracked | `variant` tracking: each variation's level; `product` tracking on a simple product: the product's level; `none`: always in stock. |
 | Product images | Media library, featured image (the thumbnail) + gallery (by sort order) | Largest size (`url_zoom`); description as alt text. |
 | Brand | WooCommerce brand | |
@@ -69,7 +70,6 @@ spelled, exponents expanded), never through float arithmetic.
 | Promotion combination rules (`can_be_used_with_other_promotions`) | The coupon writer doesn't set individual use; kept as meta | Individual-use support in the discount writer |
 | Product modifiers and option sets beyond variants, complex rules, bulk pricing | No WooCommerce schema; options and bulk rules are meta | Product add-ons and tiered-pricing plugins |
 | Product-level stock on a product with variants | The variations are mirrored untracked; the product's stock is meta (a warning is logged) | Parent-level stock in the product writer |
-| Pre-order products | WooCommerce sells them now; the pre-order settings are meta | wp-woo-pre-orders |
 | Weight in tonnes | WooCommerce has no tonne unit; the weight is meta (a warning is logged) | — |
 | Tax classes | No mapping from BigCommerce tax classes to WooCommerce tax classes; every product is taxable, its tax class id is meta | Tax class mapping |
 | State and province | BigCommerce sends the name ("Alberta"); WooCommerce's state field keeps it as text, not its state code | A name → code lookup on the WordPress side |

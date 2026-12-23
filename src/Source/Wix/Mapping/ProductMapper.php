@@ -9,6 +9,7 @@ namespace IdempotentImporter\Source\Wix\Mapping;
 use IdempotentImporter\Mapping\CatalogContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\PreorderContract;
 use IdempotentImporter\Mapping\SquareLimits;
 use IdempotentImporter\Mapping\VariantAttributes;
 use IdempotentImporter\Model\Kind;
@@ -36,7 +37,7 @@ final class ProductMapper implements Mapper
     public const GENERATED_SKU_PREFIX = 'wix-';
     public const PRODUCT_PAGE_PATH = '/product-page/';
 
-    private const VERSION = 2;
+    private const VERSION = 3;
     private const DIGITAL_V3 = 'DIGITAL';
     private const DIGITAL_V1 = 'digital';
     private const IMAGE_V3 = 'IMAGE';
@@ -176,6 +177,7 @@ final class ProductMapper implements Mapper
             'image' => $variant->child('media')?->child('image')?->optionalString('url'),
             'options' => $simple ? [] : $options,
             'catalog' => CatalogContract::flags(hidden: ($variant->raw()['visible'] ?? true) === false),
+            'preorder' => self::preorderSettings($inventory),
         ]);
     }
 
@@ -339,6 +341,26 @@ final class ProductMapper implements Mapper
     private static function preorder(array $inventory): ?array
     {
         return ($inventory[0] ?? null)?->child('preorderInfo')?->only(self::PREORDER_SETTINGS);
+    }
+
+    /**
+     * A V3 variant's pre-order settings: its first inventory item with pre-order enabled (its message and limit;
+     * Wix has no release date), or null.
+     *
+     * @param list<Node> $inventory
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function preorderSettings(array $inventory): ?array
+    {
+        foreach ($inventory as $item) {
+            $info = $item->child('preorderInfo');
+            if ($info !== null && ($info->raw()['enabled'] ?? false) === true) {
+                return PreorderContract::preorder(message: $info->optionalString('message'), limit: $info->optionalInt('limit'));
+            }
+        }
+
+        return null;
     }
 
     /**

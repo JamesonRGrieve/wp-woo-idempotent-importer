@@ -186,6 +186,24 @@ final class WixMapperTest extends TestCase
         self::assertTrue($variant->record('catalog')?->bool('hidden'));
     }
 
+    public function testPreOrderSettings(): void
+    {
+        $node = $this->nodes('v1', Kind::Product)[0];
+        self::assertNull(Values::of((new ProductMapper(false))->map($node))->records('variants')[0]->raw('preorder'));
+        $raw = $node->raw();
+        $items = $raw['inventory_items'];
+        self::assertIsArray($items);
+        self::assertIsArray($items[0]);
+        $items[0]['preorderInfo'] = ['enabled' => true, 'message' => 'Back in March', 'limit' => 20, 'counter' => 3];
+
+        $variant = Values::of((new ProductMapper(false))->map(new Node([...$raw, 'inventory_items' => $items], $node->id())))->records('variants')[0];
+
+        self::assertSame(
+            ['release_date' => null, 'message' => 'Back in March', 'limit' => 20, 'payment' => 'upfront', 'ends_on_release' => true],
+            $variant->raw('preorder'),
+        );
+    }
+
     public function testV1CatalogProducts(): void
     {
         $desired = $this->desired('catalog-v1', Kind::Product, new ProductMapper(false));
@@ -430,7 +448,7 @@ final class WixMapperTest extends TestCase
         foreach ([new SiteMapper(), new CategoryMapper(), new ContactMapper(), new CouponMapper(), new OrderMapper(), new BlogMapper(), new ArticleMapper(), new RedirectMapper(), new ReviewMapper()] as $mapper) {
             self::assertSame(1, $mapper->version(), $mapper::class);
         }
-        self::assertSame(2, (new ProductMapper(false))->version(), 'hidden variants became catalog flags');
+        self::assertSame(3, (new ProductMapper(false))->version(), 'hidden variants became catalog flags, then pre-orders their own settings');
     }
 
     /** @return list<Values> */

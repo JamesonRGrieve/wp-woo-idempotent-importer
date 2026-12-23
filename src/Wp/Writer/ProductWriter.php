@@ -12,6 +12,7 @@ use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
 use IdempotentImporter\Wp\Companion\CatalogMode;
+use IdempotentImporter\Wp\Companion\PreOrders;
 use IdempotentImporter\Wp\GlobalAttributes;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
@@ -42,10 +43,14 @@ final class ProductWriter implements Writer
     /** Mapped fields stored in native WooCommerce fields; the rest are mirrored as meta. */
     private const CONSUMED = [
         'title', 'slug', 'description_html', 'status', 'catalog_visibility', 'published_at', 'created_at',
-        'tags', 'collections', 'images', 'attributes', 'variants', 'simple', 'seo', 'catalog',
+        'tags', 'collections', 'images', 'attributes', 'variants', 'simple', 'seo', 'catalog', 'preorder',
     ];
 
-    public function __construct(private readonly Targets $targets, private readonly CatalogMode $catalogMode) {}
+    public function __construct(
+        private readonly Targets $targets,
+        private readonly CatalogMode $catalogMode,
+        private readonly PreOrders $preOrders,
+    ) {}
 
     public function kind(): Kind
     {
@@ -80,6 +85,7 @@ final class ProductWriter implements Writer
             $this->variantFields($product, $variants[0], $desired->gid);
         }
         $this->catalogMode->apply($product, $desired->gid, self::catalog($f->record('catalog'), $simple ? ($variants[0] ?? null) : null));
+        $this->preOrders->apply($product, $desired->gid, $f->record('preorder') ?? ($simple ? ($variants[0] ?? null)?->record('preorder') : null));
         $meta = new WcDataMeta($product);
         MetaSync::mirror($meta, $desired->gid, $f, self::CONSUMED);
         Seo::write($meta, $f->seo());
@@ -154,6 +160,7 @@ final class ProductWriter implements Writer
             $variation->set_image_id($image === null ? '' : $this->targets->media->attachment($image, null, $productId));
             $this->variantFields($variation, $variant, $gid);
             $this->catalogMode->apply($variation, $gid, $variant->record('catalog'));
+            $this->preOrders->apply($variation, $gid, $variant->record('preorder'));
             $id = $variation->save();
             $kept[] = $id;
             $this->targets->links->save(Kind::Variant, $gid, $id);
