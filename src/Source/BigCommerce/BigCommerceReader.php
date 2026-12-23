@@ -217,7 +217,12 @@ final class BigCommerceReader implements SourceReader
         $raw = $customer->raw();
         $groupId = $customer->optionalInt('customer_group_id') ?? 0;
         if ($groupId > 0) {
-            $this->customerGroups ??= array_column(array_map(static fn(Node $group): array => $group->raw(), $this->allV2('/v2/customer_groups', [])), null, 'id');
+            if ($this->customerGroups === null) {
+                $this->customerGroups = [];
+                foreach ($this->allV2('/v2/customer_groups', []) as $group) {
+                    $this->customerGroups[$group->int('id')] = $group->raw();
+                }
+            }
             $raw['customer_group'] = $this->customerGroups[$groupId] ?? null;
         }
 

@@ -78,7 +78,7 @@ return [
         $tomas = user('gid://bigcommerce/Customer/42');
         $trade = class_exists(WooB2bCompanies\Wp\Store::class) ? WooB2bCompanies\Wp\Store::find(WooB2bCompanies\Wp\Store::GROUP, 'gid://bigcommerce/CustomerGroup/3') : null;
         expect(
-            $trade !== null ? (int) get_user_meta($tomas->ID, 'wcb2b_group', true) === $trade : get_user_meta($tomas->ID, '_mirror_b2b_group', true) !== '',
+            $trade !== null ? get_user_meta($tomas->ID, 'wcb2b_group', true) === (string) $trade : get_user_meta($tomas->ID, '_mirror_b2b_group', true) !== '',
             'a customer group (in wp-woo-b2b-companies when active, else as meta)',
         );
 
