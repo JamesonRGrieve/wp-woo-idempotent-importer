@@ -157,6 +157,8 @@ wait_for_db
 wp core install --url=http://localhost --title=E2E --admin_user=e2e --admin_email=e2e@example.com --skip-email --quiet
 wp plugin install woocommerce --activate --quiet
 wp plugin install fluent-crm --version="$FLUENTCRM_VERSION" --activate
+# A FluentCRM install that silently did nothing broke every CRM source in CI (2026-12-23): say so here.
+wp plugin is-installed fluent-crm || { echo "FluentCRM $FLUENTCRM_VERSION did not install; retrying with --debug" >&2; wp plugin install fluent-crm --version="$FLUENTCRM_VERSION" --activate --debug; }
 wp plugin install fluent-boards --version="$FLUENTBOARDS_VERSION" --activate
 # A plugin can be "active" and still not load (a fatal on boot, a version it refuses): fail here, with what
 # WordPress says, rather than at the first CRM source.

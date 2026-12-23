@@ -85,6 +85,12 @@ namespace WooReturns\Wp {
             return null;
         }
 
+        /** @return array<int, ReturnRequest> by return ID; none for an id below 1 */
+        public static function forOrder(int $orderId): array
+        {
+            return [];
+        }
+
         /** @throws \InvalidArgumentException */
         public static function upsert(string $externalId, ReturnRequest $return): int
         {
