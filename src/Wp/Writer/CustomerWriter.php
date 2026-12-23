@@ -6,11 +6,11 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Wp\Writer;
 
-use IdempotentImporter\Wp\Companion\B2bCompanies;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Wp\Companion\B2bCompanies;
 use IdempotentImporter\Wp\Dates;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
