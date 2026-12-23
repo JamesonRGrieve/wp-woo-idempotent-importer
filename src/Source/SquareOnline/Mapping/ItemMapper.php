@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\SquareOnline\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\LegacyPaths;
+use IdempotentImporter\Mapping\LocationStockContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\SquareLimits;
 use IdempotentImporter\Mapping\Unsupported;
@@ -22,7 +23,8 @@ use IdempotentImporter\Source\SquareOnline\SquareOnlineReader;
  * Fields::variationId); an item with one variation and no item options is a simple product. Variations are
  * told apart by their item option values or, without item options, by their names (a "Variation"
  * attribute). Price, stock tracking and sold-out state are read at the main location (its override wins);
- * stock is the main location's in-stock count. Archived items, and items not sold at the main location,
+ * stock is the main location's in-stock count, and the count at every location is `location_stock`
+ * (LocationStockContract; only the main location sellable). Archived items, and items not sold at the main location,
  * are kept private. A deleted item maps to nothing, so its copy is retired. Square's other item fields
  * (modifier lists, taxes, channels, location presence, per-variation settings) are mirrored as meta.
  */
@@ -32,7 +34,7 @@ final class ItemMapper implements Mapper
     /** The attribute that tells variations apart when an item has no item options. */
     public const VARIATION_ATTRIBUTE = 'Variation';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     /** Product types WooCommerce sells as ordinary products; gift cards, appointments, events, donations and legacy Square Online services and memberships have no WooCommerce equivalent. */
     private const PRODUCT_TYPES = ['REGULAR', 'FOOD_AND_BEV', 'DIGITAL'];
     private const DEFAULT_PRODUCT_TYPE = 'REGULAR';
@@ -162,6 +164,7 @@ final class ItemMapper implements Mapper
             'manage_stock' => $tracked,
             'stock_quantity' => $tracked ? ($soldOut ? 0 : self::inStock($itemNode, $variationId, $mainLocation)) : null,
             'backorders' => false,
+            'location_stock' => $tracked && !$soldOut ? self::locationStock($itemNode, $variationId, $mainLocation) : null,
             'image' => Fields::images($itemNode, $data->strings('image_ids'))[0]['url'] ?? null,
             'options' => $variationOptions,
             'origin_country' => null,
@@ -277,6 +280,36 @@ final class ItemMapper implements Mapper
         }
 
         return 0;
+    }
+
+    /**
+     * The variation's in-stock count at each location with one, named from the seller's locations; the main
+     * location is the sellable one. Null when only the main location holds any.
+     *
+     * @return list<array{key: string, name: string, quantity: int, sellable: bool}>|null
+     * @throws Unsupported for a fractional count
+     */
+    private static function locationStock(Node $itemNode, string $variationId, string $mainLocation): ?array
+    {
+        $names = [];
+        foreach ($itemNode->list('locations') as $location) {
+            $names[$location->string('id')] = $location->optionalString('name');
+        }
+        $levels = [];
+        foreach ($itemNode->list('inventory_counts') as $count) {
+            $locationId = $count->optionalString('location_id');
+            if ($locationId === null || $count->optionalString('catalog_object_id') !== $variationId || $count->optionalString('state') !== SquareOnlineReader::STOCK_STATE) {
+                continue;
+            }
+            $quantity = Fields::wholeQuantity($count->optionalString('quantity') ?? '0', "Variation {$variationId}'s stock");
+            $levels[$locationId] = LocationStockContract::level($locationId, $names[$locationId] ?? null, $quantity, $locationId === $mainLocation);
+        }
+        if (array_diff(array_keys($levels), [$mainLocation]) === []) {
+            return null;
+        }
+        $levels[$mainLocation] ??= LocationStockContract::level($mainLocation, $names[$mainLocation] ?? null, 0, true);
+
+        return LocationStockContract::stock(array_values($levels));
     }
 
     /** The price at the main location (its override wins); empty when the price is set at the time of sale. */

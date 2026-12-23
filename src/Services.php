@@ -30,6 +30,7 @@ use IdempotentImporter\Sync\Runner;
 use IdempotentImporter\Wp\Companion\Bundles;
 use IdempotentImporter\Wp\Companion\CatalogMode;
 use IdempotentImporter\Wp\Companion\PreOrders;
+use IdempotentImporter\Wp\Companion\StockLocations;
 use IdempotentImporter\Wp\ContentHtml;
 use IdempotentImporter\Wp\Log;
 use IdempotentImporter\Wp\MediaLibrary;
@@ -229,7 +230,7 @@ final class Services
             new ShopWriter($targets, $this->redirects),
             new FileWriter($targets),
             new TermWriter(Kind::Collection, 'product_cat', $targets),
-            new ProductWriter($targets, new CatalogMode($this->log()), new PreOrders($this->log()), new Bundles($targets, $this->log())),
+            new ProductWriter($targets, new CatalogMode($this->log()), new PreOrders($this->log()), new Bundles($targets, $this->log()), new StockLocations($this->log())),
             new CustomerWriter(),
             new CrmCompanyWriter(),
             new CrmGroupWriter(Kind::CrmList, Lists::class),

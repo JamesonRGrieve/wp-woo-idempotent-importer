@@ -68,9 +68,10 @@ final class SquareOnlineReaderTest extends TestCase
         self::assertSame(['IMG_APRON_CHAR', 'OPT_COLOR'], self::body($transport, 1)['object_ids'] ?? null);
         $stock = self::body($transport, 3);
         self::assertSame(['VAR_APRON_CHAR', 'VAR_APRON_NAT', 'VAR_GIFT', 'VAR_MUG', 'VAR_SAMPLE'], $stock['catalog_object_ids'] ?? null);
-        self::assertSame(['LOCMAIN1'], $stock['location_ids'] ?? null);
+        self::assertArrayNotHasKey('location_ids', $stock, 'counts at every location are read');
+        self::assertSame(['LOCMAIN1', 'LOCMARKET2'], array_map(static fn(Node $location): string => $location->string('id'), $apron->list('locations')), 'with the locations, to name them');
         self::assertSame(self::API_BASE . '/v2/merchants/me', $transport->requests[2]['url'], 'the main location comes from the seller');
-        self::assertCount(4, $transport->requests, 'one search, one batch of missing objects, the seller once, one stock read');
+        self::assertCount(5, $transport->requests, 'one search, one batch of missing objects, the seller once, one stock read, the locations once');
     }
 
     public function testCustomersArePagedByCursor(): void
@@ -116,7 +117,7 @@ final class SquareOnlineReaderTest extends TestCase
         $restocked = $reader->page(Kind::Product, $changed->endCursor, $since, '');
         self::assertSame(['gid://square_online/Item/ITEM_MUG'], array_map(static fn(Node $node): string => $node->id(), $restocked->nodes));
         self::assertFalse($restocked->hasNextPage);
-        self::assertSame(['location_ids' => ['LOCMAIN1'], 'states' => ['IN_STOCK'], 'updated_after' => '2026-09-05T12:00:00Z'], self::bodies($transport, '/v2/inventory/counts/batch-retrieve')[1]);
+        self::assertSame(['states' => ['IN_STOCK'], 'updated_after' => '2026-09-05T12:00:00Z'], self::bodies($transport, '/v2/inventory/counts/batch-retrieve')[1]);
 
         $reader->page(Kind::Customer, null, $since, '');
         $reader->page(Kind::Order, null, $since, '');

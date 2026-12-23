@@ -155,11 +155,10 @@ final class SquareOnlineReader implements SourceReader
         return new Page($nodes, $since !== null, $since === null ? null : self::PHASE_STOCK . self::CURSOR_SEPARATOR);
     }
 
-    /** One page of stock counts changed since $since at the main location, as the items they belong to. */
+    /** One page of stock counts changed since $since at any location, as the items they belong to. */
     private function restocked(?string $cursor, DateTimeImmutable $since): Page
     {
         $counts = $this->required('/v2/inventory/counts/batch-retrieve', [
-            'location_ids' => [$this->mainLocationId()],
             'states' => [self::STOCK_STATE],
             'updated_after' => self::time($since),
             ...self::cursor($cursor),
@@ -229,6 +228,7 @@ final class SquareOnlineReader implements SourceReader
                 'option_objects' => $referenced('ITEM_OPTION'),
                 'inventory_counts' => $variationCounts,
                 'main_location_id' => $this->mainLocationId(),
+                'locations' => array_map(static fn(Node $location): array => ['id' => $location->string('id'), 'name' => $location->optionalString('name')], $this->locations()),
             ];
         }
 
@@ -236,7 +236,7 @@ final class SquareOnlineReader implements SourceReader
     }
 
     /**
-     * In-stock counts at the main location of every variation of these items.
+     * In-stock counts at every location of every variation of these items.
      *
      * @param list<Node> $items
      *
@@ -256,7 +256,6 @@ final class SquareOnlineReader implements SourceReader
         while ($variationIds !== []) {
             $page = $this->required('/v2/inventory/counts/batch-retrieve', [
                 'catalog_object_ids' => $variationIds,
-                'location_ids' => [$this->mainLocationId()],
                 'states' => [self::STOCK_STATE],
                 ...self::cursor($cursor),
             ]);

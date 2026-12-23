@@ -14,6 +14,7 @@ use IdempotentImporter\Store\Link;
 use IdempotentImporter\Wp\Companion\Bundles;
 use IdempotentImporter\Wp\Companion\CatalogMode;
 use IdempotentImporter\Wp\Companion\PreOrders;
+use IdempotentImporter\Wp\Companion\StockLocations;
 use IdempotentImporter\Wp\GlobalAttributes;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
@@ -52,6 +53,7 @@ final class ProductWriter implements Writer
         private readonly CatalogMode $catalogMode,
         private readonly PreOrders $preOrders,
         private readonly Bundles $bundles,
+        private readonly StockLocations $stockLocations,
     ) {}
 
     public function kind(): Kind
@@ -89,6 +91,9 @@ final class ProductWriter implements Writer
         $this->catalogMode->apply($product, $desired->gid, self::catalog($f->record('catalog'), $simple ? ($variants[0] ?? null) : null));
         $this->preOrders->apply($product, $desired->gid, $f->record('preorder') ?? ($simple ? ($variants[0] ?? null)?->record('preorder') : null));
         $this->bundles->apply($product, $desired->gid, $f->record('bundle'));
+        if ($simple) {
+            $this->stockLocations->apply($product, $desired->gid, $variants[0] ?? null);
+        }
         $meta = new WcDataMeta($product);
         MetaSync::mirror($meta, $desired->gid, $f, self::CONSUMED);
         Seo::write($meta, $f->seo());
@@ -164,6 +169,7 @@ final class ProductWriter implements Writer
             $this->variantFields($variation, $variant, $gid);
             $this->catalogMode->apply($variation, $gid, $variant->record('catalog'));
             $this->preOrders->apply($variation, $gid, $variant->record('preorder'));
+            $this->stockLocations->apply($variation, $gid, $variant);
             $id = $variation->save();
             $kept[] = $id;
             $this->targets->links->save(Kind::Variant, $gid, $id);

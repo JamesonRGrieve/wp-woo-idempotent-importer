@@ -3,9 +3,6 @@
     "method": "POST",
     "path": "/v2/inventory/counts/batch-retrieve",
     "body": {
-      "location_ids": [
-        "LOCMAIN1"
-      ],
       "states": [
         "IN_STOCK"
       ]

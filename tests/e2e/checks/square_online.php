@@ -29,6 +29,11 @@ return [
         $mug = product('gid://square_online/Item/ITEM_MUG');
         expect($mug instanceof WC_Product_Simple && $mug->get_name() === 'Ocean mug', 'the mug is a simple product');
         expect($mug->get_regular_price() === '32' && $mug->get_sku() === 'PP-MUG-OCEAN' && $mug->get_stock_quantity() === 4, 'price, SKU and main-location stock');
+        $levels = class_exists(WooStockLocations\Wp\StockLocations::class) ? WooStockLocations\Wp\StockLocations::levels($mug) : null;
+        expect(
+            $levels !== null ? $levels->levels === ['locmain1' => 4, 'locmarket2' => 6] : $mug->get_meta('_mirror_location_stock') !== '',
+            'stock at each Square location (in wp-woo-stock-locations when active, else as meta)',
+        );
         expect($mug->get_global_unique_id() === '0629104150021', 'UPC → GTIN');
         expect($mug->get_image_id() > 0 && count($mug->get_gallery_image_ids()) === 1, 'images in order: featured + gallery');
         expect(wp_get_post_terms($mug->get_id(), 'product_cat', ['fields' => 'names']) === ['Mugs'], 'category → product category');

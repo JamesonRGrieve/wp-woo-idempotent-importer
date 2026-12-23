@@ -87,6 +87,10 @@ final class SquareOnlineMapperTest extends TestCase
         self::assertSame('32', $variant->string('regular_price'));
         self::assertTrue($variant->bool('manage_stock'));
         self::assertSame(4, $variant->nullableInt('stock_quantity'));
+        self::assertSame([
+            ['key' => 'locmain1', 'name' => 'Prairie Pottery Online', 'quantity' => 4, 'sellable' => true],
+            ['key' => 'locmarket2', 'name' => 'Farmers market stall', 'quantity' => 6, 'sellable' => false],
+        ], $variant->raw('location_stock'), 'stock at every location; only the main one sells online');
         self::assertSame('REGULAR', $mug->nullableString('square_product_type'), 'not the "product_type" the writer turns into an attribute');
 
         self::assertFalse($apron->bool('simple'));
@@ -95,6 +99,7 @@ final class SquareOnlineMapperTest extends TestCase
         self::assertSame(['Colour' => 'Natural'], $natural->stringMap('options'));
         self::assertSame('45', $natural->string('regular_price'));
         self::assertSame(3, $natural->nullableInt('stock_quantity'));
+        self::assertNull($natural->raw('location_stock'), 'stock only at the main location needs no locations');
         self::assertSame('48', $charcoal->string('regular_price'), "the main location's price override wins");
         self::assertSame(0, $charcoal->nullableInt('stock_quantity'), 'sold out at the main location counts as zero');
         self::assertSame('http://square_online-fake:8080/img/img_apron_char.png', $charcoal->nullableString('image'));
