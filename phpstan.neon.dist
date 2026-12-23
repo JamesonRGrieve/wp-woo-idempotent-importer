@@ -20,6 +20,9 @@ parameters:
         - vendor/wpackagist-plugin/fluent-boards/app/Models
         - vendor/wpackagist-plugin/fluent-boards/app/Services
         - vendor/wpackagist-plugin/fluent-boards/vendor/wpfluent/framework/src
+    # The companion plugins' public APIs, stubbed (stubs/): the importer writes into them only when they are active.
+    scanFiles:
+        - stubs/wp-woo-catalog-mode.php
     bootstrapFiles:
         - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
         - vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php

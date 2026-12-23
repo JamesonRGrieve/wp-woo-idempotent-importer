@@ -35,6 +35,8 @@ SOP *Stack Standards → PHP*.
   ledger lives in `Store/GiftCardStore`, the writer in `Wp/Writer/GiftCardWriter`, the customer's page in
   `Wp/GiftCardAccount`. Fixtures for systems the importer writes to record whole request bodies, which
   `validate-fixtures` checks against the request schema too.
+- `src/Wp/Companion/` — writes into the wp-woo-* companion plugins through their PHP APIs (stubbed for PHPStan
+  in `stubs/`); without the companion active, the mapped field is `_mirror_<field>` meta and the run warns.
 - `src/Services.php` — the composition root; nothing else constructs dependencies.
 
 ## Rules

@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Source\Wix\Mapping;
 
+use IdempotentImporter\Mapping\CatalogContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\SquareLimits;
@@ -22,7 +23,7 @@ use IdempotentImporter\Support\Decimal;
  * (its one variant). A variant's compare-at (V3) or undiscounted (V1) price above its selling price is the
  * regular price and the selling price the sale price. Stock is managed where Wix tracks quantities (V3:
  * summed over the variant's inventory items; V1: the variant's stock), and pre-order is backorders. Hidden
- * products are kept private; images are the media items in order (the first is Wix's main media); the
+ * products are kept private and hidden variants are the `catalog` flag `hidden` (CatalogContract); images are the media items in order (the first is Wix's main media); the
  * brand becomes the WooCommerce brand; the old product page URL (/product-page/<slug>) redirects to it. A V3
  * product's weight is in its weight unit; a V1 product's weight has no unit in the API, so it is meta. Wix's
  * other product fields (handle, ribbons, info sections, options and modifiers, tax group, dimensions, price
@@ -35,7 +36,7 @@ final class ProductMapper implements Mapper
     public const GENERATED_SKU_PREFIX = 'wix-';
     public const PRODUCT_PAGE_PATH = '/product-page/';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const DIGITAL_V3 = 'DIGITAL';
     private const DIGITAL_V1 = 'digital';
     private const IMAGE_V3 = 'IMAGE';
@@ -102,7 +103,7 @@ final class ProductMapper implements Mapper
                 ++$soldOut;
             }
         }
-        $warnings = self::warnings($title, $variants, self::hidden($variantNodes), $soldOut);
+        $warnings = self::warnings($title, $variants, $soldOut);
         if ($node->list('modifiers') !== []) {
             $warnings[] = "\"{$title}\" asks customers for modifiers; WooCommerce products can't (they are meta).";
         }
@@ -174,6 +175,7 @@ final class ProductMapper implements Mapper
             'backorders' => array_filter($inventory, static fn(Node $item): bool => ($item->child('preorderInfo')?->raw()['enabled'] ?? false) === true) !== [],
             'image' => $variant->child('media')?->child('image')?->optionalString('url'),
             'options' => $simple ? [] : $options,
+            'catalog' => CatalogContract::flags(hidden: ($variant->raw()['visible'] ?? true) === false),
         ]);
     }
 
@@ -195,7 +197,7 @@ final class ProductMapper implements Mapper
         $slug = $node->string('slug');
         $soldOut = count(array_filter($variantNodes, static fn(Node $variant): bool => ($variant->child('stock')?->raw()['trackQuantity'] ?? false) !== true
             && ($variant->child('stock')?->raw()['inStock'] ?? true) === false));
-        $warnings = self::warnings($title, $variants, self::hidden(array_values(array_filter(array_map(static fn(Node $variant): ?Node => $variant->child('variant'), $variantNodes)))), $soldOut);
+        $warnings = self::warnings($title, $variants, $soldOut);
         $weighed = array_filter($variantNodes, static fn(Node $variant): bool => !Decimal::isZero($variant->child('variant')?->optionalDecimal('weight') ?? $node->optionalDecimal('weight')));
         if ($weighed !== []) {
             $warnings[] = "\"{$title}\" has a weight, but Wix's V1 catalog doesn't say in which unit; its weight is meta.";
@@ -256,6 +258,7 @@ final class ProductMapper implements Mapper
             'backorders' => false,
             'image' => null,
             'options' => $simple ? [] : $options,
+            'catalog' => CatalogContract::flags(hidden: ($data?->raw()['visible'] ?? true) === false),
         ]);
     }
 
@@ -294,30 +297,21 @@ final class ProductMapper implements Mapper
     }
 
     /**
-     * Warnings shared by both catalogs: what WooCommerce Square can't sync, variants Wix hides (WooCommerce
-     * sells them) and untracked variants Wix marks out of stock (WooCommerce keeps them in stock).
+     * Warnings shared by both catalogs: what WooCommerce Square can't sync and untracked variants Wix marks out
+     * of stock (WooCommerce keeps them in stock).
      *
      * @param list<array<string, mixed>> $variants mapped
      *
      * @return list<string>
      */
-    private static function warnings(string $title, array $variants, int $hidden, int $soldOut): array
+    private static function warnings(string $title, array $variants, int $soldOut): array
     {
         $warnings = SquareLimits::warnings($title, $variants);
-        if ($hidden > 0) {
-            $warnings[] = "\"{$title}\" has {$hidden} variant(s) Wix hides; WooCommerce sells them (see their meta).";
-        }
         if ($soldOut > 0) {
             $warnings[] = "\"{$title}\" has {$soldOut} variant(s) Wix marks out of stock without tracking a quantity; WooCommerce keeps them in stock.";
         }
 
         return $warnings;
-    }
-
-    /** @param list<Node> $variants */
-    private static function hidden(array $variants): int
-    {
-        return count(array_filter($variants, static fn(Node $variant): bool => ($variant->raw()['visible'] ?? true) === false));
     }
 
     /**

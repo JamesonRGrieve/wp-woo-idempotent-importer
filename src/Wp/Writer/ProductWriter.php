@@ -11,6 +11,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Wp\Companion\CatalogMode;
 use IdempotentImporter\Wp\GlobalAttributes;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
@@ -41,10 +42,10 @@ final class ProductWriter implements Writer
     /** Mapped fields stored in native WooCommerce fields; the rest are mirrored as meta. */
     private const CONSUMED = [
         'title', 'slug', 'description_html', 'status', 'catalog_visibility', 'published_at', 'created_at',
-        'tags', 'collections', 'images', 'attributes', 'variants', 'simple', 'seo',
+        'tags', 'collections', 'images', 'attributes', 'variants', 'simple', 'seo', 'catalog',
     ];
 
-    public function __construct(private readonly Targets $targets) {}
+    public function __construct(private readonly Targets $targets, private readonly CatalogMode $catalogMode) {}
 
     public function kind(): Kind
     {
@@ -78,6 +79,7 @@ final class ProductWriter implements Writer
         if ($simple && isset($variants[0])) {
             $this->variantFields($product, $variants[0], $desired->gid);
         }
+        $this->catalogMode->apply($product, $desired->gid, self::catalog($f->record('catalog'), $simple ? ($variants[0] ?? null) : null));
         $meta = new WcDataMeta($product);
         MetaSync::mirror($meta, $desired->gid, $f, self::CONSUMED);
         Seo::write($meta, $f->seo());
@@ -151,6 +153,7 @@ final class ProductWriter implements Writer
             $image = $variant->nullableString('image');
             $variation->set_image_id($image === null ? '' : $this->targets->media->attachment($image, null, $productId));
             $this->variantFields($variation, $variant, $gid);
+            $this->catalogMode->apply($variation, $gid, $variant->record('catalog'));
             $id = $variation->save();
             $kept[] = $id;
             $this->targets->links->save(Kind::Variant, $gid, $id);
@@ -206,6 +209,28 @@ final class ProductWriter implements Writer
         if ($product instanceof WC_Product_Variation) {
             MetaSync::metafields($meta, $variant->metafields());
         }
+    }
+
+    /**
+     * A simple product is its one variant, so the variant's flags (BigCommerce: purchasing disabled on the base
+     * variant) join the product's: a hidden price or blocked purchase on either holds.
+     */
+    private static function catalog(?Values $product, ?Values $variant): ?Values
+    {
+        $own = $variant?->record('catalog');
+        if ($product === null || $own === null) {
+            return $product ?? $own;
+        }
+        $priceHidden = $product->bool('price_hidden') || $own->bool('price_hidden');
+        $purchasable = $product->bool('purchasable') && $own->bool('purchasable');
+
+        return new Values([
+            'price_hidden' => $priceHidden,
+            'price_label' => $priceHidden ? ($own->nullableString('price_label') ?? $product->nullableString('price_label')) : null,
+            'purchasable' => $purchasable,
+            'purchase_message' => $purchasable ? null : ($own->nullableString('purchase_message') ?? $product->nullableString('purchase_message')),
+            'hidden' => false,
+        ]);
     }
 
     /** Sets a field WooCommerce requires to be unique; a clash is reported (and the field left empty). */

@@ -155,6 +155,37 @@ final class WixMapperTest extends TestCase
         self::assertContains('"Speckled clay mug" has 1 variant(s) without a SKU; WooCommerce Square needs one on each.', $missing->warnings);
     }
 
+    public function testHiddenVariantsAreFlagged(): void
+    {
+        $node = $this->nodes('v1', Kind::Product)[0];
+        self::assertNull(Values::of((new ProductMapper(false))->map($node))->records('variants')[0]->raw('catalog'));
+        $raw = $node->raw();
+        $variants = $raw['variants'];
+        self::assertIsArray($variants);
+        self::assertIsArray($variants[0]);
+        $variants[0]['visible'] = false;
+
+        $variant = Values::of((new ProductMapper(false))->map(new Node([...$raw, 'variants' => $variants], $node->id())))->records('variants')[0];
+
+        self::assertSame(['price_hidden' => false, 'price_label' => null, 'purchasable' => true, 'purchase_message' => null, 'hidden' => true], $variant->raw('catalog'));
+    }
+
+    public function testHiddenV1CatalogVariantsAreFlagged(): void
+    {
+        $node = $this->nodes('catalog-v1', Kind::Product)[0];
+        $raw = $node->raw();
+        $variants = $raw['variants'];
+        self::assertIsArray($variants);
+        self::assertIsArray($variants[0]);
+        $data = $variants[0]['variant'] ?? [];
+        self::assertIsArray($data);
+        $variants[0]['variant'] = [...$data, 'visible' => false];
+
+        $variant = Values::of((new ProductMapper(false))->map(new Node([...$raw, 'variants' => $variants], $node->id())))->records('variants')[0];
+
+        self::assertTrue($variant->record('catalog')?->bool('hidden'));
+    }
+
     public function testV1CatalogProducts(): void
     {
         $desired = $this->desired('catalog-v1', Kind::Product, new ProductMapper(false));
@@ -396,9 +427,10 @@ final class WixMapperTest extends TestCase
 
     public function testMapperVersionsStartAtOne(): void
     {
-        foreach ([new SiteMapper(), new CategoryMapper(), new ProductMapper(false), new ContactMapper(), new CouponMapper(), new OrderMapper(), new BlogMapper(), new ArticleMapper(), new RedirectMapper(), new ReviewMapper()] as $mapper) {
+        foreach ([new SiteMapper(), new CategoryMapper(), new ContactMapper(), new CouponMapper(), new OrderMapper(), new BlogMapper(), new ArticleMapper(), new RedirectMapper(), new ReviewMapper()] as $mapper) {
             self::assertSame(1, $mapper->version(), $mapper::class);
         }
+        self::assertSame(2, (new ProductMapper(false))->version(), 'hidden variants became catalog flags');
     }
 
     /** @return list<Values> */

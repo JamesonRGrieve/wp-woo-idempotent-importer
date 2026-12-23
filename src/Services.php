@@ -27,6 +27,7 @@ use IdempotentImporter\Sync\Handler;
 use IdempotentImporter\Sync\ObjectSync;
 use IdempotentImporter\Sync\RunLock;
 use IdempotentImporter\Sync\Runner;
+use IdempotentImporter\Wp\Companion\CatalogMode;
 use IdempotentImporter\Wp\ContentHtml;
 use IdempotentImporter\Wp\Log;
 use IdempotentImporter\Wp\MediaLibrary;
@@ -226,7 +227,7 @@ final class Services
             new ShopWriter($targets, $this->redirects),
             new FileWriter($targets),
             new TermWriter(Kind::Collection, 'product_cat', $targets),
-            new ProductWriter($targets),
+            new ProductWriter($targets, new CatalogMode($this->log())),
             new CustomerWriter(),
             new CrmCompanyWriter(),
             new CrmGroupWriter(Kind::CrmList, Lists::class),

@@ -161,6 +161,36 @@ final class BigCommerceMapperTest extends TestCase
         self::assertContains('"Wool toque" tracks stock for the whole product; its variations are mirrored untracked (the product\'s stock is meta).', $desired->warnings);
     }
 
+    public function testCatalogFlags(): void
+    {
+        [$mug, $toque] = $this->nodes('v1', Kind::Product);
+        self::assertNull(Values::of((new ProductMapper(false))->map($toque))->raw('catalog'), 'no flag: no catalog field');
+
+        $hidden = Values::of((new ProductMapper(false))->map(new Node(
+            [...$mug->raw(), 'is_price_hidden' => true, 'price_hidden_label' => ' Call for price ', 'availability' => 'disabled'],
+            $mug->id(),
+        )));
+        self::assertSame(
+            ['price_hidden' => true, 'price_label' => 'Call for price', 'purchasable' => false, 'purchase_message' => null, 'hidden' => false],
+            $hidden->raw('catalog'),
+            'a hidden price with its label; an unavailable product is browsable, not buyable',
+        );
+
+        $raw = $toque->raw();
+        $variants = $raw['variants'];
+        self::assertIsArray($variants);
+        self::assertIsArray($variants[1]);
+        $variants[1] = [...$variants[1], 'purchasing_disabled' => true, 'purchasing_disabled_message' => 'Back in spring'];
+        $desired = (new ProductMapper(false))->map(new Node([...$raw, 'variants' => $variants], $toque->id()));
+        [$red, $navy] = Values::of($desired)->records('variants');
+        self::assertNull($red->raw('catalog'));
+        self::assertSame(
+            ['price_hidden' => false, 'price_label' => null, 'purchasable' => false, 'purchase_message' => 'Back in spring', 'hidden' => false],
+            $navy->raw('catalog'),
+        );
+        self::assertSame([], array_filter($desired->warnings, static fn(string $w): bool => str_contains($w, "doesn't sell")), 'enforced, not warned');
+    }
+
     public function testCustomers(): void
     {
         [$ingrid, $tomas] = $this->mapAll('v1', Kind::Customer, new CustomerMapper());
