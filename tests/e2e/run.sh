@@ -174,7 +174,8 @@ podman run --rm --user 33:33 -v "$WP_VOLUME:/var/www/html" -v "$ROOT:/src:ro" "$
 if [ "${E2E_COMPANIONS:-0}" = "1" ]; then
     COMPANIONS_DIR="$STATE_DIR/companions"
     mkdir -p "$COMPANIONS_DIR"
-    while read -r repo sha namespace; do
+    # Read on fd 3: wp() runs `podman run -i`, which would swallow the rest of the list from stdin.
+    while read -r -u 3 repo sha namespace; do
         case "$repo" in ''|'#'*) continue ;; esac
         echo "== companion $repo @ ${sha:0:7}"
         git init -q "$COMPANIONS_DIR/$repo"
@@ -185,8 +186,9 @@ if [ "${E2E_COMPANIONS:-0}" = "1" ]; then
         podman run --rm --user 33:33 -v "$WP_VOLUME:/var/www/html" -v "$COMPANIONS_DIR/$repo:/src:ro" "$WP_IMAGE" \
             sh -c "mkdir /var/www/html/wp-content/plugins/$repo && tar -C /src --exclude=.git -cf - . | tar -C /var/www/html/wp-content/plugins/$repo -xf -"
         wp plugin activate "$repo"
-    done < "$ROOT/tests/e2e/companions.txt"
+    done 3< "$ROOT/tests/e2e/companions.txt"
     wp plugin list --fields=name,status,version
+    wp eval 'foreach (["WooCatalogMode\\Wp\\Plugin", "WooReturns\\Wp\\Returns", "WooDiscountRules\\Wp\\Rules", "WooStockLocations\\Wp\\StockLocations", "WooBundles\\Wp\\Bundles", "WooB2bCompanies\\Wp\\Store", "WooPreOrders\\Wp\\Plugin"] as $c) { if (!class_exists($c)) { fwrite(STDERR, "companion class $c did not load\n"); exit(1); } }'
 fi
 wp plugin activate "$PLUGIN_SLUG"
 
