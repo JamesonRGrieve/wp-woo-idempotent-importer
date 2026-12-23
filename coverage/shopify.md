@@ -54,6 +54,7 @@ pauses and the credential hold).
 | Customer default address | Billing + shipping address | Extra addresses kept as meta (see Gaps). |
 | Code discounts — basic (percentage/fixed, all/products/collections, once per customer, usage limit, dates, minimum subtotal, specific customers) | Coupons: percent / fixed_cart / fixed_product, product + category restrictions, usage limits, expiry, minimum spend, email restrictions | Every redeem code becomes its own coupon. |
 | Code discounts — free shipping (minimum subtotal, usage, dates) | Coupons with free shipping | Max shipping price and destination selection → meta. |
+| Automatic discounts — basic (percentage off all items, some products, variants or collections; an amount off each item or off the order; minimum subtotal or quantity; dates; whether it combines with other discounts) and free shipping (to every country, on any rate, minimum subtotal or quantity); code basic discounts with one code and a minimum quantity | wp-woo-discount-rules: one rule per discount, keyed `<discount gid>#rule-0` (product, order or shipping effect; percent or amount off; minimum quantity or spend; start and end; a code's usage limit and once per customer; exclusive when it combines with nothing) | Without the companion the rules wait in the `idempotent_importer_pending_discount_rules` option and the run warns. Rules apply to every customer. |
 | Orders | WooCommerce orders (HPOS-safe): number (Shopify name kept as order number), dates, status, currency, customer or guest, billing/shipping, line items (product/variation link, SKU, quantities, prices, line taxes, discounts), shipping lines with taxes, fees (additional fees, duties, tips), tax lines, discount codes as coupon lines, totals as Shopify computed them, payment gateway, transactions → transaction id + notes, custom attributes → meta, note → customer note, tags → meta, cancel reason, risk level, source | No emails sent; no stock or coupon-usage side effects. |
 | Refunds | Woo refunds (amount, reason, refunded line items + quantities, date) | No money moves. |
 | Fulfillments (status, tracking company/number/URL) | Order meta + one order note per fulfillment | Customer-facing tracking needs a plugin (see Gaps). |
@@ -85,7 +86,7 @@ off by default). Keep Square's system of record on WooCommerce while the importe
 | Saved customer payment methods | Not exportable (PCI). |
 | Additional customer addresses (beyond the default) | Kept as meta; an address-book plugin to use them at checkout. |
 | Marketing consent acting on newsletters | Kept as meta; a newsletter plugin (MailPoet etc.) to import it. |
-| Automatic discounts, Buy X Get Y, app discounts, minimum-quantity requirements, segment/market-targeted discounts | A dynamic-pricing / BOGO plugin. |
+| Buy X Get Y, app discounts, discounts for some customers, segments or markets, free shipping to some countries or below a rate price, code discounts with several codes and a minimum quantity | A dynamic-pricing / BOGO plugin. |
 | Product bundles / components, combined listings | WooCommerce Product Bundles / Composite Products. |
 | Selling plans, subscription contracts, billing attempts | WooCommerce Subscriptions. |
 | Multi-location inventory, locations, transfers, purchase orders, shipments | A multi-inventory plugin (WooCommerce Square syncs one Square location). |

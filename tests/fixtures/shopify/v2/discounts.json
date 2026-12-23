@@ -52,6 +52,44 @@
             "title": "Buy one get one",
             "updatedAt": "2026-09-01T12:00:00Z"
           }
+        },
+        {
+          "id": "gid://shopify/DiscountAutomaticNode/704",
+          "discount": {
+            "__typename": "DiscountAutomaticBasic",
+            "title": "Two mugs, 10% off",
+            "status": "ACTIVE",
+            "startsAt": "2026-09-01T00:00:00Z",
+            "endsAt": null,
+            "updatedAt": "2026-09-01T12:00:00Z",
+            "combinesWith": {"orderDiscounts": false, "productDiscounts": false, "shippingDiscounts": false},
+            "context": {"__typename": "DiscountBuyerSelectionAll"},
+            "minimumRequirement": {"__typename": "DiscountMinimumQuantity", "greaterThanOrEqualToQuantity": "2"},
+            "customerGets": {
+              "value": {"__typename": "DiscountPercentage", "percentage": 0.1},
+              "items": {
+                "__typename": "DiscountProducts",
+                "products": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": [{"id": "gid://shopify/Product/301"}]},
+                "productVariants": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []}
+              }
+            }
+          }
+        },
+        {
+          "id": "gid://shopify/DiscountAutomaticNode/705",
+          "discount": {
+            "__typename": "DiscountAutomaticFreeShipping",
+            "title": "Free shipping over $75",
+            "status": "ACTIVE",
+            "startsAt": "2026-09-01T00:00:00Z",
+            "endsAt": "2026-12-31T23:59:59Z",
+            "updatedAt": "2026-09-01T12:00:00Z",
+            "combinesWith": {"orderDiscounts": false, "productDiscounts": true, "shippingDiscounts": false},
+            "context": {"__typename": "DiscountBuyerSelectionAll"},
+            "minimumRequirement": {"__typename": "DiscountMinimumSubtotal", "greaterThanOrEqualToSubtotal": {"amount": "75.0"}},
+            "maximumShippingPrice": null,
+            "destinationSelection": {"__typename": "DiscountCountryAll"}
+          }
         }
       ]
     }

@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Tests\Unit;
 
 use IdempotentImporter\Mapping\Desired;
+use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
@@ -154,6 +155,58 @@ final class MapperTest extends TestCase
 
         $this->expectException(Unsupported::class);
         $mapper->map($nodes[2]);
+    }
+
+    public function testAutomaticDiscountsAreDiscountRules(): void
+    {
+        $nodes = $this->nodes(Kind::Discount);
+        $mapper = new DiscountMapper();
+
+        $mugs = Values::of($mapper->map($nodes[3]));
+        self::assertSame([], $mugs->strings('codes'), 'no coupon');
+        self::assertSame([DiscountRuleContract::rule(
+            'Two mugs, 10% off',
+            DiscountRuleContract::PRODUCT,
+            DiscountRuleContract::PERCENT,
+            10.0,
+            startsAt: '2026-09-01T00:00:00Z',
+            productGids: ['gid://shopify/Product/301'],
+            minQuantity: 2,
+            exclusive: true,
+        )], array_map(static fn(Values $rule): array => $rule->all(), $mugs->records('rules')));
+
+        $shipping = Values::of($mapper->map($nodes[4]));
+        self::assertSame([DiscountRuleContract::rule(
+            'Free shipping over $75',
+            DiscountRuleContract::SHIPPING,
+            DiscountRuleContract::PERCENT,
+            100.0,
+            startsAt: '2026-09-01T00:00:00Z',
+            endsAt: '2026-12-31T23:59:59Z',
+            minSubtotal: 75.0,
+        )], array_map(static fn(Values $rule): array => $rule->all(), $shipping->records('rules')), 'combines with product discounts: not exclusive');
+    }
+
+    public function testACodeDiscountNeedingAMinimumQuantityIsARuleRedeemedByItsCode(): void
+    {
+        $fall = $this->nodes(Kind::Discount)[0];
+        $raw = $fall->raw();
+        $discount = $raw['discount'];
+        self::assertIsArray($discount);
+        $quantity = ['__typename' => 'DiscountMinimumQuantity', 'greaterThanOrEqualToQuantity' => '3'];
+        $codes = ['pageInfo' => ['hasNextPage' => false, 'endCursor' => null], 'nodes' => [['code' => 'FALL15']]];
+        $mapped = Values::of((new DiscountMapper())->map(new Node([...$raw, 'discount' => [...$discount, 'minimumRequirement' => $quantity, 'codes' => $codes]], $fall->id())));
+
+        self::assertSame([], $mapped->strings('codes'));
+        $rule = $mapped->records('rules')[0];
+        self::assertSame('FALL15', $rule->nullableString('code'));
+        self::assertSame(3, $rule->int('min_quantity'));
+        self::assertSame(100, $rule->int('usage_limit'));
+        self::assertSame(1, $rule->int('customer_limit'), 'once per customer');
+        self::assertSame(['gid://shopify/Collection/201'], $rule->strings('collection_gids'));
+
+        $this->expectException(Unsupported::class);
+        (new DiscountMapper())->map(new Node([...$raw, 'discount' => [...$discount, 'minimumRequirement' => $quantity]], $fall->id()));
     }
 
     public function testOrders(): void

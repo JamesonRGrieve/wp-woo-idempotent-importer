@@ -76,6 +76,18 @@ return [
         $fall = new WC_Coupon('FALL15');
         expect(money($fall->get_amount()) === '15.00' && $fall->get_discount_type() === 'percent' && money($fall->get_minimum_amount()) === '50.00', 'coupon value and minimum');
         expect((new WC_Coupon('SHIPFREE'))->get_free_shipping(), 'free-shipping coupon');
+        // Automatic discounts have no code: wp-woo-discount-rules rules, else they wait in the pending option.
+        $automatic = ['gid://shopify/DiscountAutomaticNode/704', 'gid://shopify/DiscountAutomaticNode/705'];
+        if (class_exists(WooDiscountRules\Wp\Rules::class)) {
+            $mugsId = WooDiscountRules\Wp\Rules::find($automatic[0] . '#rule-0');
+            $mugs = $mugsId === null ? null : WooDiscountRules\Wp\Rules::get($mugsId);
+            expect($mugs !== null && $mugs->value === 10.0 && $mugs->code === null, 'an automatic discount is a discount rule with no code');
+            $shippingId = WooDiscountRules\Wp\Rules::find($automatic[1] . '#rule-0');
+            expect($shippingId !== null && WooDiscountRules\Wp\Rules::get($shippingId)?->name === 'Free shipping over $75', 'automatic free shipping is a shipping rule');
+        } else {
+            $pending = get_option(IdempotentImporter\Wp\Companion\DiscountRules::PENDING_OPTION, []);
+            expect(is_array($pending) && isset($pending[$automatic[0]], $pending[$automatic[1]]), 'without wp-woo-discount-rules automatic discounts wait in the pending option');
+        }
 
         expect(get_post_status(target(Kind::Page, 'gid://shopify/Page/1001')) === 'publish', 'published page');
         expect(get_post_status(target(Kind::Page, 'gid://shopify/Page/1002')) === 'draft', 'unpublished page is a draft');
