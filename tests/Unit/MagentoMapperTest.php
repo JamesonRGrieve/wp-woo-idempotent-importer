@@ -8,6 +8,7 @@ namespace IdempotentImporter\Tests\Unit;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
@@ -230,15 +231,42 @@ final class MagentoMapperTest extends TestCase
         self::assertTrue($shipping->bool('free_shipping'), 'free shipping for the whole cart');
         self::assertSame('0', $shipping->string('amount'));
 
-        foreach ([3 => 'without a coupon', 4 => 'only to some items'] as $index => $why) {
-            try {
-                $mapper->map($rules[$index]);
-                self::fail("a rule that applies {$why}");
-            } catch (Unsupported $e) {
-                self::assertStringContainsString($why, $e->getMessage());
-            }
+        try {
+            $mapper->map($rules[4]);
+            self::fail('a rule that applies only to some items');
+        } catch (Unsupported $e) {
+            self::assertStringContainsString('only to some items', $e->getMessage());
         }
         self::assertNull($mapper->map($rules[5]), 'an inactive rule retires its coupons');
+    }
+
+    public function testARuleWithoutACouponIsADiscountRule(): void
+    {
+        $outerwear = Values::of((new DiscountMapper())->map($this->nodes('v1', Kind::Discount)[3]) ?? self::fail('mapped'));
+
+        self::assertSame([], $outerwear->strings('codes'), 'no coupon');
+        self::assertSame(
+            [DiscountRuleContract::rule('Outerwear autumn sale', DiscountRuleContract::PRODUCT, DiscountRuleContract::PERCENT, 10.0)],
+            array_map(static fn(Values $rule): array => $rule->all(), $outerwear->records('rules')),
+            '10% off every item, for everyone, with no dates',
+        );
+    }
+
+    public function testACouponUsableSeveralTimesPerCustomerIsARuleRedeemedByItsCode(): void
+    {
+        $raw = $this->nodes('v1', Kind::Discount)[2]->raw();
+        $coupons = $raw['coupons'];
+        self::assertIsArray($coupons);
+        self::assertIsArray($coupons[0]);
+        $coupon = [...$coupons[0], 'usage_per_customer' => 3];
+        $rules = Values::of((new DiscountMapper())->map(new Node([...$raw, 'uses_per_customer' => 3, 'stop_rules_processing' => true, 'coupons' => [$coupon]])) ?? self::fail('mapped'))->records('rules');
+
+        self::assertCount(2, $rules, 'its discount, and free shipping for the cart');
+        self::assertSame('MAG-SHIPFREE', $rules[0]->nullableString('code'));
+        self::assertSame(3, $rules[0]->int('customer_limit'));
+        self::assertTrue($rules[0]->bool('exclusive'), 'discard subsequent rules');
+        self::assertSame(DiscountRuleContract::SHIPPING, $rules[1]->string('effect'));
+        self::assertSame(100.0, $rules[1]->raw('value'));
     }
 
     public function testDiscountsWooCommerceCannotApply(): void
@@ -246,7 +274,7 @@ final class MagentoMapperTest extends TestCase
         $raw = $this->nodes('v1', Kind::Discount)[0]->raw();
         $cases = [
             'customer groups' => ['customer_group_ids' => [1]],
-            'times per customer' => ['uses_per_customer' => 3],
+            'times per customer, so it is a discount rule' => ['uses_per_customer' => 3, 'coupons' => []],
             'caps or steps' => ['discount_qty' => 2],
             'discounts shipping' => ['apply_to_shipping' => true],
             'ships some items free' => ['simple_free_shipping' => '1'],

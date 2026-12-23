@@ -69,6 +69,16 @@ return [
         expect($fall->get_discount_type() === 'percent' && money($fall->get_amount()) === '15.00' && $fall->get_usage_limit() === 100, 'percentage per item, uses per coupon');
         expect((new WC_Coupon('MAG-SHIPFREE'))->get_free_shipping(), 'free shipping for the whole cart');
         expect(wc_get_coupon_id_by_code('MAG-JACKET20') === 0 && wc_get_coupon_id_by_code('MAG-SUMMER') === 0, 'an item-conditioned rule and an inactive rule are not mirrored');
+        // A cart price rule without a coupon: a wp-woo-discount-rules rule, else it waits in the pending option.
+        $outerwear = 'gid://magento/SalesRule/64';
+        if (class_exists(WooDiscountRules\Wp\Rules::class)) {
+            $ruleId = WooDiscountRules\Wp\Rules::find($outerwear . '#rule-0');
+            $rule = $ruleId === null ? null : WooDiscountRules\Wp\Rules::get($ruleId);
+            expect($rule !== null && $rule->name === 'Outerwear autumn sale' && $rule->value === 10.0 && $rule->code === null, 'a cart price rule without a coupon is a discount rule');
+        } else {
+            $pending = get_option(IdempotentImporter\Wp\Companion\DiscountRules::PENDING_OPTION, []);
+            expect(is_array($pending) && isset($pending[$outerwear]), 'without wp-woo-discount-rules a cart price rule without a coupon waits in the pending option');
+        }
 
         expect(get_post_status(target(Kind::Page, 'gid://magento/CmsPage/2')) === 'publish', 'CMS page');
         expect(get_post_status(target(Kind::Page, 'gid://magento/CmsPage/3')) === 'draft', 'inactive CMS page → draft');
