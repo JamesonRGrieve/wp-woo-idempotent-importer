@@ -8,6 +8,7 @@ namespace IdempotentImporter\Tests\Unit;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\SellingPlanContract;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
@@ -20,6 +21,7 @@ use IdempotentImporter\Source\Pipedrive\Mapping\FilterMapper;
 use IdempotentImporter\Source\Pipedrive\Mapping\LabelMapper;
 use IdempotentImporter\Source\Pipedrive\Mapping\OrganizationMapper;
 use IdempotentImporter\Source\Pipedrive\Mapping\PersonMapper;
+use IdempotentImporter\Source\Pipedrive\Mapping\PlanMapper;
 use IdempotentImporter\Source\Pipedrive\Mapping\ProductMapper;
 use IdempotentImporter\Source\Pipedrive\Mapping\TaskMapper;
 use IdempotentImporter\Source\Pipedrive\PipedriveReader;
@@ -108,7 +110,10 @@ final class PipedriveMapperTest extends TestCase
         [$evenings, $weekends] = $class->records('variants');
         self::assertSame(['gid://pipedrive/Variation/3021', ['Variation' => 'Evenings'], '160'], [$evenings->string('gid'), $evenings->stringMap('options'), $evenings->string('regular_price')]);
         self::assertSame('180', $weekends->string('regular_price'), "a variation's own price");
-        self::assertNotEmpty($desired[1]->warnings, 'billed monthly');
+        self::assertSame([false, true], [$desired[0]->fields['plan_only'], $desired[1]->fields['plan_only']], 'one billed monthly is sold on its plan only');
+        $plans = $this->desired('v1', Kind::SellingPlan, new PlanMapper());
+        self::assertSame(['gid://pipedrive/SellingPlan/302'], array_column($plans, 'gid'));
+        self::assertSame(SellingPlanContract::plan('Every month', 'month', 1, ['gid://pipedrive/Product/302'], [], maxCycles: 4), $plans[0]->fields);
     }
 
     public function testBoards(): void

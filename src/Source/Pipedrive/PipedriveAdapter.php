@@ -25,6 +25,7 @@ use IdempotentImporter\Source\Pipedrive\Mapping\FilterMapper;
 use IdempotentImporter\Source\Pipedrive\Mapping\LabelMapper;
 use IdempotentImporter\Source\Pipedrive\Mapping\OrganizationMapper;
 use IdempotentImporter\Source\Pipedrive\Mapping\PersonMapper;
+use IdempotentImporter\Source\Pipedrive\Mapping\PlanMapper;
 use IdempotentImporter\Source\Pipedrive\Mapping\ProductMapper;
 use IdempotentImporter\Source\Pipedrive\Mapping\TaskMapper;
 use IdempotentImporter\Source\SourceError;
@@ -65,7 +66,7 @@ final class PipedriveAdapter implements Adapter, ConnectsByOAuth
 
     public function kinds(): array
     {
-        return [Kind::Collection, Kind::Product, Kind::CrmCompany, Kind::CrmList, Kind::CrmTag, Kind::Contact, Kind::CrmNote, Kind::CrmPipeline, Kind::CrmDeal, Kind::CrmTask];
+        return [Kind::Collection, Kind::Product, Kind::SellingPlan, Kind::CrmCompany, Kind::CrmList, Kind::CrmTag, Kind::Contact, Kind::CrmNote, Kind::CrmPipeline, Kind::CrmDeal, Kind::CrmTask];
     }
 
     public function mappers(Settings $settings): array
@@ -73,6 +74,7 @@ final class PipedriveAdapter implements Adapter, ConnectsByOAuth
         return [
             new CategoryMapper(),
             new ProductMapper($settings->generateMissingSkus),
+            new PlanMapper(),
             new OrganizationMapper(),
             new FilterMapper(),
             new LabelMapper(),

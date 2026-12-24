@@ -30,6 +30,10 @@ return [
         expect(wp_get_post_terms($clay->get_id(), 'product_cat', ['fields' => 'names']) === ['Clay'], 'its category');
         $class = product('gid://pipedrive/Product/302');
         expect($class instanceof WC_Product_Variable && count($class->get_children()) === 2, 'a product with variations is variable');
+        if (class_exists(WooSellingPlans\Wp\Plans::class)) {
+            $plan = WooSellingPlans\Wp\Plans::get(target(Kind::SellingPlan, 'gid://pipedrive/SellingPlan/302'));
+            expect($plan !== null && $plan->maxCycles === 4 && $plan->productIds === [$class->get_id()] && WooSellingPlans\Wp\Plans::only($class), 'a product billed monthly is sold on its plan only');
+        }
 
         $wholesale = board('gid://pipedrive/Pipeline/1');
         expect(stageTitles($wholesale) === ['Qualified', 'Proposal made', 'Negotiations'], 'a pipeline is a FluentBoards board with its stages');

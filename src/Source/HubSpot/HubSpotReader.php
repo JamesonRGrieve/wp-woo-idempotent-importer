@@ -12,6 +12,7 @@ use IdempotentImporter\Http\RateLimit;
 use IdempotentImporter\Http\Sleeper;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\HubSpot\Mapping\Fields;
+use IdempotentImporter\Source\HubSpot\Mapping\PlanMapper;
 use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\Page;
@@ -114,6 +115,7 @@ final class HubSpotReader implements SourceReader
             Kind::Contact => $this->objects('contacts', $cursor, ['companies']),
             Kind::CrmNote => $this->engagements($cursor),
             Kind::Product => $this->objects('products', $cursor, []),
+            Kind::SellingPlan => $this->plans($cursor),
             Kind::Customer => $this->customers($cursor),
             Kind::Order => $this->objects('orders', $cursor, ['contacts', 'line_items']),
             Kind::CrmPipeline => new Page($this->boards(), false, null),
@@ -158,6 +160,18 @@ final class HubSpotReader implements SourceReader
         $after = $response->child('paging')?->child('next')?->optionalString('after');
 
         return new Page(array_map(fn(Node $object): Node => $this->assemble($type, $object), $response->list('results')), $after !== null, $after);
+    }
+
+    /** One page of library products, as the billing plan of each that is billed again and again. */
+    private function plans(?string $cursor): Page
+    {
+        $page = $this->objects('products', $cursor, []);
+        $plans = array_map(
+            static fn(Node $product): Node => new Node($product->raw(), Fields::id('SellingPlan', Fields::sourceId($product))),
+            array_values(array_filter($page->nodes, PlanMapper::recurs(...))),
+        );
+
+        return new Page($plans, $page->hasNextPage, $page->endCursor);
     }
 
     /**

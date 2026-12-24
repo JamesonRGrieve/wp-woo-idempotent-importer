@@ -15,6 +15,7 @@ use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\Page;
 use IdempotentImporter\Source\Pipedrive\Mapping\Fields;
+use IdempotentImporter\Source\Pipedrive\Mapping\PlanMapper;
 use IdempotentImporter\Source\Rest\RequestAuthorizer;
 use IdempotentImporter\Source\Rest\RestClient;
 use IdempotentImporter\Source\SourceError;
@@ -106,6 +107,7 @@ final class PipedriveReader implements SourceReader
             Kind::Contact => $this->v2('/persons', $cursor, [...$updated, 'include_fields' => 'marketing_status'], $this->person(...)),
             Kind::CrmNote => $this->notes($cursor),
             Kind::Product => $this->v2('/products', $cursor, $updated, $this->product(...)),
+            Kind::SellingPlan => $this->plans($cursor),
             Kind::CrmPipeline => new Page($this->boards(), false, null),
             Kind::CrmDeal => $this->v2('/deals', $cursor, $updated, fn(Node $deal): Node => $this->owned('Deal', $deal)),
             Kind::CrmTask => $this->activities($cursor, $updated),
@@ -217,6 +219,14 @@ final class PipedriveReader implements SourceReader
             'currency' => $this->currency(),
             'field_definitions' => self::raw($this->customDefinitions('productFields')),
         ]);
+    }
+
+    /** One page of products, as the billing plan of each that is billed again and again. */
+    private function plans(?string $cursor): Page
+    {
+        $page = $this->v2('/products', $cursor, [], static fn(Node $product): Node => self::identified('SellingPlan', $product->int('id'), $product->raw()));
+
+        return new Page(array_values(array_filter($page->nodes, PlanMapper::recurs(...))), $page->hasNextPage, $page->endCursor);
     }
 
     /** Notes, then done activities: the cursor is `<0 for notes, 1 for activities>:<their own cursor>`. */

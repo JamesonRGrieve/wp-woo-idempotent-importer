@@ -21,6 +21,7 @@ use IdempotentImporter\Source\HubSpot\Mapping\EngagementMapper;
 use IdempotentImporter\Source\HubSpot\Mapping\ListMapper;
 use IdempotentImporter\Source\HubSpot\Mapping\OrderMapper;
 use IdempotentImporter\Source\HubSpot\Mapping\PipelineMapper;
+use IdempotentImporter\Source\HubSpot\Mapping\PlanMapper;
 use IdempotentImporter\Source\HubSpot\Mapping\ProductMapper;
 use IdempotentImporter\Source\HubSpot\Mapping\TaskMapper;
 use IdempotentImporter\Source\OAuth2\BearerAuthorizer;
@@ -71,13 +72,14 @@ final class HubSpotAdapter implements Adapter, ConnectsByOAuth
 
     public function kinds(): array
     {
-        return [Kind::Product, Kind::Customer, Kind::CrmCompany, Kind::CrmList, Kind::Contact, Kind::CrmNote, Kind::CrmPipeline, Kind::CrmDeal, Kind::CrmTask, Kind::Order];
+        return [Kind::Product, Kind::SellingPlan, Kind::Customer, Kind::CrmCompany, Kind::CrmList, Kind::Contact, Kind::CrmNote, Kind::CrmPipeline, Kind::CrmDeal, Kind::CrmTask, Kind::Order];
     }
 
     public function mappers(Settings $settings): array
     {
         return [
             new ProductMapper($settings->generateMissingSkus),
+            new PlanMapper(),
             new CustomerMapper(),
             new CompanyMapper(),
             new ListMapper(),

@@ -23,15 +23,14 @@ use IdempotentImporter\Support\Decimal;
  * product with a variation per Pipedrive variation (its name as the value of a "Variation" attribute, its own price
  * in that currency, else the product's); without them, a simple product. Pipedrive keeps no stock, so stock is
  * unmanaged. Its prices in other currencies, unit, tax percentage, billing frequency, owner and the account's own
- * product fields are meta; recurring billing is warned about (the selling-plans companion is planned).
+ * product fields are meta; one billed again and again is sold on its plan only (PlanMapper).
  */
 final class ProductMapper implements Mapper
 {
     public const GENERATED_SKU_PREFIX = 'pipedrive-';
     public const VARIATION_ATTRIBUTE = 'Variation';
 
-    private const VERSION = 1;
-    private const ONE_TIME = 'one-time';
+    private const VERSION = 2;
     private const DETAILS = ['unit', 'tax', 'prices', 'billing_frequency', 'billing_frequency_cycles', 'owner_id', 'visible_to', 'is_linkable', 'custom_fields'];
 
     public function __construct(private readonly bool $generateMissingSkus) {}
@@ -66,7 +65,6 @@ final class ProductMapper implements Mapper
                 null,
                 [self::VARIATION_ATTRIBUTE => $variation->string('name')],
             ), $variations, array_keys($variations));
-        $frequency = $node->optionalString('billing_frequency');
         $category = $node->optionalString('category');
 
         return new Desired(Kind::Product, $node->id(), [
@@ -83,13 +81,11 @@ final class ProductMapper implements Mapper
             'attributes' => $simple ? [] : VariantAttributes::fromVariants($variants),
             'variants' => $variants,
             'simple' => $simple,
+            'plan_only' => PlanMapper::recurs($node),
             'seo' => ['title' => null, 'description' => null],
             'brand' => null,
             'product' => array_filter($node->only(self::DETAILS), static fn(mixed $value): bool => $value !== null && $value !== []),
-        ], [], [
-            ...SquareLimits::warnings($title, $variants),
-            ...($frequency !== null && $frequency !== self::ONE_TIME ? ["\"{$title}\" is billed {$frequency}; it is meta until the selling-plans companion (wp-woo-selling-plans) holds it."] : []),
-        ]);
+        ], [], SquareLimits::warnings($title, $variants));
     }
 
     /**

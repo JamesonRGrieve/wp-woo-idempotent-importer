@@ -9,6 +9,8 @@ namespace IdempotentImporter\Tests\Unit;
 use IdempotentImporter\Mapping\BoardContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\SellingPlanContract;
+use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\HubSpot\HubSpotReader;
@@ -20,6 +22,7 @@ use IdempotentImporter\Source\HubSpot\Mapping\EngagementMapper;
 use IdempotentImporter\Source\HubSpot\Mapping\ListMapper;
 use IdempotentImporter\Source\HubSpot\Mapping\OrderMapper;
 use IdempotentImporter\Source\HubSpot\Mapping\PipelineMapper;
+use IdempotentImporter\Source\HubSpot\Mapping\PlanMapper;
 use IdempotentImporter\Source\HubSpot\Mapping\ProductMapper;
 use IdempotentImporter\Source\HubSpot\Mapping\TaskMapper;
 use IdempotentImporter\Source\Node;
@@ -131,8 +134,29 @@ final class HubSpotMapperTest extends TestCase
         self::assertFalse($variant->bool('manage_stock'), 'HubSpot keeps no stock');
         self::assertSame([], $desired[0]->warnings);
         self::assertSame(['hs_recurring_billing_period' => 'P12M'], $class->raw('product'));
-        self::assertNotEmpty($desired[1]->warnings, 'recurring billing has no home yet');
+        self::assertFalse($class->raw('plan_only'), 'HubSpot does not say how often it bills, so it can still be bought');
         self::assertSame('hubspot-7002', Values::of((new ProductMapper(true))->map($this->reader('v1')->page(Kind::Product, null, null, '')->nodes[1]))->records('variants')[0]->nullableString('sku'));
+    }
+
+    public function testBillingPlans(): void
+    {
+        [$class] = $this->reader('v1')->page(Kind::SellingPlan, null, null, '')->nodes;
+        self::assertSame('gid://hubspot/SellingPlan/7002', $class->id(), 'only the product billed again and again');
+        $properties = $class->raw()['properties'];
+        self::assertIsArray($properties);
+        $billed = static fn(string $frequency, string $term): Node => new Node([...$class->raw(), 'properties' => [...$properties, 'recurringbillingfrequency' => $frequency, 'hs_recurring_billing_period' => $term]], $class->id());
+
+        $quarterly = (new PlanMapper())->map($billed('quarterly', 'P1Y'));
+        self::assertSame(SellingPlanContract::plan('Every 3 months', 'month', 3, ['gid://hubspot/Product/7002'], [], maxCycles: 4), $quarterly->fields);
+        self::assertSame([], $quarterly->warnings);
+        self::assertTrue((new ProductMapper(false))->map($billed('quarterly', 'P1Y'))->fields['plan_only']);
+        self::assertSame(6, (new PlanMapper())->map($billed('biweekly', 'P12W'))->fields['max_cycles']);
+        $uneven = (new PlanMapper())->map($billed('quarterly', 'P10M'));
+        self::assertNull($uneven->fields['max_cycles']);
+        self::assertCount(1, $uneven->warnings);
+
+        $this->expectException(Unsupported::class);
+        (new PlanMapper())->map($class);
     }
 
     public function testCustomers(): void

@@ -17,15 +17,14 @@ use IdempotentImporter\Support\Decimal;
 /**
  * A product of the product library → a simple WooCommerce product: name, description, unit price, SKU and
  * cost of goods. HubSpot keeps no stock, images or shipping data for its products, so stock is unmanaged.
- * Recurring billing (`hs_recurring_billing_period`) and tiered pricing (`hs_pricing_model`, its tiers) have no
- * WooCommerce home yet: they are meta, the product is warned about, and the selling-plans companion and tiered
- * prices are planned. Every other property the account can set is meta.
+ * One billed again and again is sold on its plan only (PlanMapper). Tiered pricing (`hs_pricing_model`, its tiers) has
+ * no WooCommerce home yet: it is meta and the product is warned about. Every other property the account can set is meta.
  */
 final class ProductMapper implements Mapper
 {
     public const GENERATED_SKU_PREFIX = 'hubspot-';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const NATIVE = ['name', 'description', 'price', 'hs_sku', 'hs_cost_of_goods_sold', 'createdate'];
 
     public function __construct(private readonly bool $generateMissingSkus) {}
@@ -51,9 +50,6 @@ final class ProductMapper implements Mapper
         $price = Fields::property($node, 'price');
         $cost = Fields::property($node, 'hs_cost_of_goods_sold');
         $warnings = [];
-        if (Fields::property($node, 'hs_recurring_billing_period') !== null) {
-            $warnings[] = "\"{$title}\" bills on a recurring period; it is meta until the selling-plans companion (wp-woo-selling-plans) holds it.";
-        }
         if (Fields::property($node, 'hs_pricing_model') !== null) {
             $warnings[] = "\"{$title}\" has tiered prices; the tiers are meta until tiered prices have a home.";
         }
@@ -93,6 +89,7 @@ final class ProductMapper implements Mapper
                 'meta' => [],
             ]],
             'simple' => true,
+            'plan_only' => PlanMapper::sellable($node),
             'seo' => ['title' => null, 'description' => null],
             'brand' => null,
             'product' => Fields::details($node, self::NATIVE),
