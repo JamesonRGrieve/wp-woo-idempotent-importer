@@ -36,11 +36,89 @@ namespace WooSellingPlans {
             public ?string $externalId = null,
         ) {}
     }
+
+    enum ContractStatus: string
+    {
+        case Active = 'active';
+        case Paused = 'paused';
+        case PastDue = 'past_due';
+        case Cancelled = 'cancelled';
+        case Expired = 'expired';
+    }
+
+    final readonly class ContractLine
+    {
+        /** @throws \InvalidArgumentException */
+        public function __construct(
+            public int $productId,
+            public int $quantity,
+            public float $unitPrice,
+        ) {}
+    }
+
+    final readonly class Contract
+    {
+        /**
+         * @param list<ContractLine> $lines
+         *
+         * @throws \InvalidArgumentException
+         */
+        public function __construct(
+            public int $customerId,
+            public array $lines,
+            public Interval $interval,
+            public int $count,
+            public \DateTimeImmutable $nextBillingAt,
+            public ContractStatus $status = ContractStatus::Active,
+            public int $planId = 0,
+            public ?int $maxCycles = null,
+            public int $cycles = 0,
+            public int $failedAttempts = 0,
+            public ?int $anchorDay = null,
+            public string $currency = '',
+            public string $paymentMethod = '',
+            public string $paymentToken = '',
+            public ?string $externalId = null,
+            public ?\DateTimeImmutable $startedAt = null,
+            public ?\DateTimeImmutable $endedAt = null,
+            public bool $held = false,
+        ) {}
+
+        public function cancel(\DateTimeImmutable $now): self
+        {
+            return $this;
+        }
+    }
 }
 
 namespace WooSellingPlans\Wp {
     use WC_Product;
+    use WooSellingPlans\Contract;
     use WooSellingPlans\Plan;
+
+    final class Contracts
+    {
+        public static function get(int $id): ?Contract
+        {
+            return null;
+        }
+
+        public static function find(string $externalId): ?int
+        {
+            return null;
+        }
+
+        public static function save(Contract $contract, ?int $id = null): int
+        {
+            return 0;
+        }
+
+        /** @throws \InvalidArgumentException */
+        public static function upsert(string $externalId, Contract $contract): int
+        {
+            return 0;
+        }
+    }
 
     final class Plans
     {

@@ -22,6 +22,8 @@ enum Kind: string
     /** A way to buy products every so often: a plan of wp-woo-selling-plans. */
     case SellingPlan = 'selling_plan';
     case Customer = 'customer';
+    /** A customer's subscription: a contract of wp-woo-selling-plans, on hold while its source bills it. */
+    case Subscription = 'subscription';
     case Discount = 'discount';
     case DiscountCode = 'discount_code';
     case Order = 'order';
@@ -73,6 +75,7 @@ enum Kind: string
         self::Product,
         self::SellingPlan,
         self::Customer,
+        self::Subscription,
         self::CrmCompany,
         self::CrmList,
         self::CrmTag,

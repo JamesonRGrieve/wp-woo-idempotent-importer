@@ -63,8 +63,7 @@ final class PlanMapper implements Mapper
         if ($items === []) {
             throw new Unsupported("\"{$name}\" is not offered on any item that is a product; a selling plan is a way to buy one.");
         }
-        $phases = $data->list('phases');
-        usort($phases, static fn(Node $a, Node $b): int => ($a->optionalInt('ordinal') ?? 0) <=> ($b->optionalInt('ordinal') ?? 0));
+        $phases = self::phases($data);
         $last = array_pop($phases) ?? throw new Unsupported("\"{$name}\" has no phases, so nothing says how often it bills.");
         $warnings = [];
         $trialDays = 0;
@@ -99,8 +98,17 @@ final class PlanMapper implements Mapper
         ), warnings: $warnings);
     }
 
+    /** @return list<Node> a plan variation's (or a subscription's) phases, in their order */
+    public static function phases(Node $data): array
+    {
+        $phases = $data->list('phases');
+        usort($phases, static fn(Node $a, Node $b): int => ($a->optionalInt('ordinal') ?? 0) <=> ($b->optionalInt('ordinal') ?? 0));
+
+        return $phases;
+    }
+
     /** @return array{0: string, 1: int} the interval and how many of them */
-    private static function cadence(string $name, Node $phase): array
+    public static function cadence(string $name, Node $phase): array
     {
         $cadence = $phase->string('cadence');
 
@@ -108,7 +116,7 @@ final class PlanMapper implements Mapper
     }
 
     /** A phase's own price; null when it charges the items' prices. */
-    private static function price(Node $phase): ?string
+    public static function price(Node $phase): ?string
     {
         $pricing = $phase->child('pricing');
 
@@ -118,7 +126,7 @@ final class PlanMapper implements Mapper
     }
 
     /** The percentage a phase takes off the items' prices. */
-    private static function discount(string $name, Node $node, Node $phase): float
+    public static function discount(string $name, Node $node, Node $phase): float
     {
         $ids = $phase->child('pricing')?->strings('discount_ids') ?? [];
         if ($ids === []) {

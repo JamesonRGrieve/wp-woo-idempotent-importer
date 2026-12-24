@@ -22,7 +22,7 @@ final readonly class Settings
         'source' => Adapters::DEFAULT,
         'store_domain' => '',
         'kinds' => [
-            'shop', 'file', 'collection', 'product', 'customer', 'discount', 'order', 'draft_order', 'quote',
+            'shop', 'file', 'collection', 'product', 'customer', 'subscription', 'discount', 'order', 'draft_order', 'quote',
             'page', 'blog', 'article', 'comment', 'menu', 'url_redirect', 'review',
             'crm_company', 'crm_list', 'crm_tag', 'crm_contact', 'crm_note', 'crm_pipeline', 'crm_deal', 'crm_task', 'content_type', 'content_item',
         ],

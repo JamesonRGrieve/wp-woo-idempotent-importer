@@ -12,6 +12,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\SellingPlanContract;
+use IdempotentImporter\Mapping\SubscriptionContract;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
@@ -25,6 +26,7 @@ use IdempotentImporter\Source\SquareOnline\Mapping\OrderMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\PlanMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\ReturnMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\ShopMapper;
+use IdempotentImporter\Source\SquareOnline\Mapping\SubscriptionMapper;
 use IdempotentImporter\Source\SquareOnline\SquareOnlineReader;
 use IdempotentImporter\Tests\Support\FixtureResponder;
 use IdempotentImporter\Tests\Support\RecordingSleeper;
@@ -494,6 +496,61 @@ final class SquareOnlineMapperTest extends TestCase
                 self::assertStringContainsString($why, $e->getMessage());
             }
         }
+    }
+
+    public function testSubscriptions(): void
+    {
+        [$ada, $old] = array_map(static fn(Node $node): Desired => (new SubscriptionMapper())->map($node), $this->nodes('v1', Kind::Subscription));
+        // Edmonton's offset comes from the zone database (Alberta's rules may change), so the test asks it too.
+        $utc = static fn(string $day): string => (new DateTimeImmutable($day, new DateTimeZone('America/Edmonton')))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+
+        self::assertSame('gid://square_online/Subscription/SUB_ADA', $ada->gid);
+        self::assertSame(SubscriptionContract::contract(
+            SubscriptionContract::OPEN,
+            Fields::id('Customer', 'CUST_ADA'),
+            Fields::id('SubscriptionPlanVariation', 'PLANVAR_MONTH'),
+            'month',
+            1,
+            null,
+            1,
+            $utc('2026-10-01'),
+            31,
+            $utc('2026-08-31'),
+            null,
+            'CAD',
+            [SubscriptionContract::line(Fields::variationId('VAR_MUG'), 2, '27.2')],
+        ), $ada->fields, "the items' price less the plan's 15%, billed next the day after it is charged through");
+        self::assertSame(SubscriptionContract::CANCELLED, $old->fields['state']);
+        self::assertSame($utc('2025-12-14'), $old->fields['ended_at']);
+        self::assertSame([SubscriptionContract::line(Fields::variationId('VAR_APRON_NAT'), 1, '20')], $old->fields['lines'], "the subscription's own price, not the plan's");
+        self::assertSame([3, 4, 2], [$old->fields['count'], $old->fields['max_cycles'], $old->fields['cycles']]);
+    }
+
+    public function testSubscriptionsWithoutAProductAreUnsupported(): void
+    {
+        [$ada, $old] = $this->nodes('v1', Kind::Subscription);
+        $template = $old->raw()['template'];
+        self::assertIsArray($template);
+        self::assertIsArray($template['line_items']);
+        $cases = [
+            'names no item' => ['template' => null],
+            'no longer has the plan' => ['plan' => null],
+            'one price for several items' => ['template' => [...$template, 'line_items' => [...$template['line_items'], ...$template['line_items']]]],
+            'custom amount' => ['template' => [...$template, 'line_items' => [['quantity' => '1', 'base_price_money' => ['amount' => 100, 'currency' => 'CAD']]]]],
+        ];
+        foreach ($cases as $why => $change) {
+            try {
+                (new SubscriptionMapper())->map(new Node([...$old->raw(), ...$change], $old->id()));
+                self::fail($why);
+            } catch (Unsupported $e) {
+                self::assertStringContainsString($why, $e->getMessage());
+            }
+        }
+
+        $unbilled = $ada->raw();
+        unset($unbilled['charged_through_date']);
+        $pending = (new SubscriptionMapper())->map(new Node([...$unbilled, 'status' => 'PENDING'], $ada->id()));
+        self::assertSame($pending->fields['started_at'], $pending->fields['next_billing_at'], 'one not billed yet starts on its start date');
     }
 
     /** @return list<Values> */

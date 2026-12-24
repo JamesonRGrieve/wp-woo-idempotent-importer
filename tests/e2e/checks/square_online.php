@@ -90,6 +90,11 @@ return [
             expect($plan !== null && $plan->enabled && $plan->discount === 15.0 && in_array($mug->get_id(), $plan->productIds, true) && count($plan->productIds) === 2, "a plan variation is a selling plan on its items and its categories' items");
             $quarter = WooSellingPlans\Wp\Plans::get(target(Kind::SellingPlan, 'gid://square_online/SubscriptionPlanVariation/PLANVAR_QUARTER'));
             expect($quarter !== null && !$quarter->enabled && $quarter->trialDays === 14 && $quarter->maxCycles === 4 && $quarter->fixedPrice === 25.0, 'a plan disabled at the main location is kept, not offered');
+            $contract = WooSellingPlans\Wp\Contracts::get(target(Kind::Subscription, 'gid://square_online/Subscription/SUB_ADA'));
+            expect($contract !== null && $contract->held && $contract->customerId === $ada->ID && $contract->total() === 54.4, 'a subscription Square still bills is on hold here');
+            expect($contract !== null && !$contract->due(new DateTimeImmutable('+10 years')), 'and never bills while it is');
+            $old = WooSellingPlans\Wp\Contracts::get(target(Kind::Subscription, 'gid://square_online/Subscription/SUB_OLD'));
+            expect($old !== null && $old->status === WooSellingPlans\ContractStatus::Cancelled, 'a cancelled subscription is history');
         }
     },
     'v2' => static function (): void {

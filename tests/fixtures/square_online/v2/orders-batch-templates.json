@@ -1,0 +1,84 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/v2/orders/batch-retrieve",
+    "body": {
+      "order_ids": [
+        "TPL_ADA",
+        "TPL_OLD"
+      ]
+    }
+  },
+  "response": {
+    "orders": [
+      {
+        "id": "TPL_ADA",
+        "location_id": "LOCMAIN1",
+        "state": "DRAFT",
+        "version": 1,
+        "created_at": "2026-08-31T15:00:00Z",
+        "updated_at": "2026-08-31T15:00:00Z",
+        "line_items": [
+          {
+            "uid": "L1",
+            "catalog_object_id": "VAR_MUG",
+            "catalog_version": 1,
+            "name": "Ocean mug",
+            "quantity": "2",
+            "item_type": "ITEM",
+            "base_price_money": {
+              "amount": 3200,
+              "currency": "CAD"
+            },
+            "gross_sales_money": {
+              "amount": 6400,
+              "currency": "CAD"
+            },
+            "total_discount_money": {
+              "amount": 0,
+              "currency": "CAD"
+            },
+            "total_money": {
+              "amount": 6400,
+              "currency": "CAD"
+            }
+          }
+        ]
+      },
+      {
+        "id": "TPL_OLD",
+        "location_id": "LOCMARKET2",
+        "state": "DRAFT",
+        "version": 1,
+        "created_at": "2026-08-31T15:00:00Z",
+        "updated_at": "2026-08-31T15:00:00Z",
+        "line_items": [
+          {
+            "uid": "L2",
+            "catalog_object_id": "VAR_APRON_NAT",
+            "catalog_version": 1,
+            "name": "Linen apron",
+            "quantity": "1",
+            "item_type": "ITEM",
+            "base_price_money": {
+              "amount": 4500,
+              "currency": "CAD"
+            },
+            "gross_sales_money": {
+              "amount": 4500,
+              "currency": "CAD"
+            },
+            "total_discount_money": {
+              "amount": 0,
+              "currency": "CAD"
+            },
+            "total_money": {
+              "amount": 4500,
+              "currency": "CAD"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/v2/catalog/batch-retrieve",
+    "body": {
+      "object_ids": [
+        "DISC_CLUB"
+      ]
+    }
+  },
+  "response": {
+    "objects": [
+      {
+        "type": "DISCOUNT",
+        "id": "DISC_CLUB",
+        "updated_at": "2026-09-01T10:00:00.000Z",
+        "version": 1,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "discount_data": {
+          "name": "Club 15%",
+          "discount_type": "FIXED_PERCENTAGE",
+          "percentage": "15.0"
+        }
+      }
+    ]
+  }
+}

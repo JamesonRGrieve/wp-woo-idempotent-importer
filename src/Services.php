@@ -67,6 +67,7 @@ use IdempotentImporter\Wp\Writer\ReturnWriter;
 use IdempotentImporter\Wp\Writer\ReviewWriter;
 use IdempotentImporter\Wp\Writer\SellingPlanWriter;
 use IdempotentImporter\Wp\Writer\ShopWriter;
+use IdempotentImporter\Wp\Writer\SubscriptionWriter;
 use IdempotentImporter\Wp\Writer\Targets;
 use IdempotentImporter\Wp\Writer\TermWriter;
 use IdempotentImporter\Wp\Writer\UrlRedirectWriter;
@@ -240,6 +241,7 @@ final class Services
             new TermWriter(Kind::Collection, 'product_cat', $targets),
             new ProductWriter($targets, new CatalogMode($this->log()), new PreOrders($this->log()), new Bundles($targets, $this->log()), new Composites($this->log()), new StockLocations($this->log()), new ProductOptions($this->log()), new PlanOnly($this->log())),
             new SellingPlanWriter($targets),
+            new SubscriptionWriter($targets),
             new CustomerWriter(new B2bCompanies($targets, $this->log())),
             new CrmCompanyWriter(),
             new CrmGroupWriter(Kind::CrmList, Lists::class),

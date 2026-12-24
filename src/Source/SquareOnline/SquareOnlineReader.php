@@ -18,6 +18,7 @@ use IdempotentImporter\Source\Rest\RestClient;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Source\SourceReader;
 use IdempotentImporter\Source\SquareOnline\Mapping\ItemMapper;
+use IdempotentImporter\Source\SquareOnline\Mapping\PlanMapper;
 
 /**
  * Reads the seller's account from the Square API (cursor paging everywhere). Every node carries its
@@ -40,6 +41,8 @@ final class SquareOnlineReader implements SourceReader
     public const CUSTOMER_PAGE_SIZE = 100;
     /** SearchOrders takes up to 1000 (default 500). */
     public const ORDER_PAGE_SIZE = 100;
+    /** Each page's order templates are read in one request, which takes up to 100. */
+    public const SUBSCRIPTION_PAGE_SIZE = 100;
     /** SearchOrders takes at most ten location ids. */
     public const LOCATIONS_PER_ORDER_SEARCH = 10;
     /** Draft orders are unsubmitted carts and API drafts, never part of the store's history. */
@@ -86,6 +89,7 @@ final class SquareOnlineReader implements SourceReader
             Kind::Customer => $this->customers($cursor, $since),
             Kind::Order => $this->orders($cursor, $since, false),
             Kind::Return => $this->orders($cursor, $since, true),
+            Kind::Subscription => $this->subscriptions($cursor),
             Kind::Discount => $this->pricingRules($cursor, $since),
             default => throw new SourceError("Square Online has no {$kind->value}."),
         };
@@ -455,6 +459,47 @@ final class SquareOnlineReader implements SourceReader
         $next = $search->optionalString('cursor');
 
         return new Page($nodes, $next !== null, $next);
+    }
+
+    /**
+     * One page of subscriptions at every location, each with its plan variation (`plan`, with the discounts its phases
+     * name) and the order its billings copy (`template`), which names the items. Square can't list only the changed ones.
+     */
+    private function subscriptions(?string $cursor): Page
+    {
+        $search = $this->required('/v2/subscriptions/search', ['limit' => self::SUBSCRIPTION_PAGE_SIZE, ...self::cursor($cursor)]);
+        $subscriptions = $search->list('subscriptions');
+        $plans = $this->withMissing([], self::unique(array_map(static fn(Node $subscription): ?string => $subscription->optionalString('plan_variation_id'), $subscriptions)));
+        $discountIds = [];
+        foreach ($plans as $plan) {
+            foreach ($plan->child('subscription_plan_variation_data')?->list('phases') ?? [] as $phase) {
+                array_push($discountIds, ...($phase->child('pricing')?->strings('discount_ids') ?? []));
+            }
+        }
+        $discounts = array_values(array_map(static fn(Node $discount): array => $discount->raw(), array_filter($this->withMissing([], self::unique($discountIds)), static fn(Node $discount): bool => !self::isDeleted($discount))));
+        $templateIds = self::unique(array_map(self::templateId(...), $subscriptions));
+        $templates = $templateIds === [] ? [] : self::byId($this->required('/v2/orders/batch-retrieve', ['order_ids' => $templateIds])->list('orders'));
+        $nodes = [];
+        foreach ($subscriptions as $subscription) {
+            $plan = $plans[$subscription->optionalString('plan_variation_id') ?? ''] ?? null;
+            $nodes[] = self::identified('Subscription', $subscription->string('id'), [
+                ...$subscription->raw(),
+                'plan' => $plan === null ? null : [...$plan->raw(), 'discount_objects' => $discounts],
+                'template' => ($templates[self::templateId($subscription) ?? ''] ?? null)?->raw(),
+            ]);
+        }
+        $next = $search->optionalString('cursor');
+
+        return new Page($nodes, $next !== null, $next);
+    }
+
+    /** The order the billings of a subscription's last phase copy. */
+    private static function templateId(Node $subscription): ?string
+    {
+        $phases = PlanMapper::phases($subscription);
+        $last = array_pop($phases);
+
+        return $last?->optionalString('order_template_id');
     }
 
     /**

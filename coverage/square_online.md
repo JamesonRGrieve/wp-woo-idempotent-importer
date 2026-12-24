@@ -10,7 +10,7 @@ means WordPress + WooCommerce (+ WooCommerce Square) have no schema for it, or S
 Gaps are decisions for the operator, tracked on the Deck card.
 
 Access: a Square personal access token (or an OAuth access token the seller issued) with the read
-scopes `MERCHANT_PROFILE_READ ITEMS_READ INVENTORY_READ CUSTOMERS_READ ORDERS_READ ONLINE_STORE_SITE_READ`,
+scopes `MERCHANT_PROFILE_READ ITEMS_READ INVENTORY_READ CUSTOMERS_READ ORDERS_READ SUBSCRIPTIONS_READ ONLINE_STORE_SITE_READ`,
 sent as a bearer token with `Square-Version: 2026-09-16`. Square webhooks (signed with the subscription's
 signature key over the notification URL and body, checked in constant time) re-read the order a
 `order.*`, `payment.*` or `refund.*` event names, as an order and as a return, and the customer a
@@ -50,6 +50,7 @@ whose prices, stock and presence the products mirror.
 | Order discounts (catalog or ad hoc) | Discount total; each discount as order meta | Square discounts aren't codes, so no WooCommerce coupon. |
 | Pricing rules (automatic discounts): a fixed-percentage discount on the items, variations or categories of a product set, or on every item | wp-woo-discount-rules: one rule keyed `<rule gid>#rule-0` (percent off those items; the set's minimum quantity; the rule's minimum order subtotal; the discount's maximum amount as a cap; valid from and until in the main location's timezone) | Without the companion the rule waits in the `idempotent_importer_pending_discount_rules` option and the run warns. A deleted rule's discount rule is trashed. |
 | Subscription plans | wp-woo-selling-plans: one plan per plan variation | Offered on the plan's items, the items of its categories, or every item, read again each run. Its last phase gives how often it bills, for how many billings, and the price: one of its own, or the items' less one percentage discount. A free phase before it is the free trial (months count as 30 days, years as 365, with a warning). A plan disabled at the main location is kept but not offered. |
+| Subscriptions | wp-woo-selling-plans: contracts, on hold | Customer, plan, items and prices of the order template, schedule, billings so far and next billing date. Square goes on billing them, so an open one is on hold: it never bills here and only the shop can resume it, once it is cancelled in Square. From then on it is WooCommerce's: later changes in Square don't touch it. Square's card isn't readable, so the first renewal here is an invoice the customer pays. Ended ones are kept as history. One that names no item, or has one price for several, is reported as not mirrored. |
 | Shipping and delivery service charges | Shipping lines (with their taxes) | A service charge named for shipping or delivery, or for the shipment's shipping type, on an order with a shipment or delivery. |
 | Other service charges, tips, cash rounding | Fees | |
 | Refunds on the order (approved or pending) | WooCommerce refunds (no money moves, nothing restocked) | |
@@ -75,7 +76,7 @@ whose prices, stock and presence the products mirror.
 | Orders mixing inclusive and additive taxes; service charges apportioned into line items | WooCommerce prices either include tax or don't; apportioned charges are already inside line totals (reported as unsupported) | — |
 | Draft orders | Unsubmitted carts and API drafts, not store history | — |
 | Square Online site pages, blog, navigation, redirects, reviews | No public API | Manual migration |
-| Loyalty, gift card balances, subscriptions, invoices, bookings, payouts, disputes | Square business programs and accounting, not catalog or order data | Dedicated WooCommerce extensions or an accounting integration |
+| Loyalty, gift card balances, invoices, bookings, payouts, disputes | Square business programs and accounting, not catalog or order data | Dedicated WooCommerce extensions or an accounting integration |
 
 ## Not yet proven against Square
 

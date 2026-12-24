@@ -21,11 +21,13 @@ use IdempotentImporter\Source\SquareOnline\Mapping\OrderMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\PlanMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\ReturnMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\ShopMapper;
+use IdempotentImporter\Source\SquareOnline\Mapping\SubscriptionMapper;
 use IdempotentImporter\Source\WebhookReceiver;
 
 /**
  * Square Online, through the Square API: the seller and its main location (with its return policy), catalog
- * categories, items with their variations, options, images and stock at the main location, subscription plans, customers, and
+ * categories, items with their variations, options, images and stock at the main location, subscription plans, customers and their
+ * subscriptions, and
  * orders at every location with their refunds and fulfillments, and return and exchange orders as refunds on
  * the sales they return. Square Online's site pages and blog have no public API. The operator enters a
  * personal access token (or an OAuth access token) with read scopes, and the signature key of a Square
@@ -52,7 +54,7 @@ final class SquareOnlineAdapter implements Adapter
 
     public function kinds(): array
     {
-        return [Kind::Shop, Kind::Collection, Kind::Product, Kind::SellingPlan, Kind::Customer, Kind::Discount, Kind::Order, Kind::Return];
+        return [Kind::Shop, Kind::Collection, Kind::Product, Kind::SellingPlan, Kind::Customer, Kind::Subscription, Kind::Discount, Kind::Order, Kind::Return];
     }
 
     public function mappers(Settings $settings): array
@@ -63,6 +65,7 @@ final class SquareOnlineAdapter implements Adapter
             new ItemMapper($settings->generateMissingSkus),
             new PlanMapper(),
             new CustomerMapper(),
+            new SubscriptionMapper(),
             new OrderMapper(),
             new ReturnMapper(),
             new DiscountMapper(),
