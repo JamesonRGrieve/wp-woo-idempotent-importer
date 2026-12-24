@@ -84,6 +84,16 @@ namespace WooSellingPlans {
             public bool $held = false,
         ) {}
 
+        public function total(): float
+        {
+            return 0.0;
+        }
+
+        public function due(\DateTimeImmutable $now): bool
+        {
+            return false;
+        }
+
         public function cancel(\DateTimeImmutable $now): self
         {
             return $this;
