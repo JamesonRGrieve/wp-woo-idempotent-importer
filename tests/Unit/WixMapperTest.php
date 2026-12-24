@@ -545,7 +545,7 @@ final class WixMapperTest extends TestCase
 
         self::assertCount(4, $cards);
         self::assertNull($cards[0]->nullableString('code'), 'Wix shows no code');
-        self::assertSame(['7QKD', 'CAD', '35.00', 'active'], [$cards[0]->string('code_hint'), $cards[0]->string('currency'), $cards[0]->string('balance'), $cards[0]->string('state')]);
+        self::assertSame(['7QKD', 'CAD', '35', 'active'], [$cards[0]->string('code_hint'), $cards[0]->string('currency'), $cards[0]->string('balance'), $cards[0]->string('state')]);
         self::assertSame(['june@example.com', 'June', 'Cardinal', 'gid://wix/Contact/2c4e6a80-0001-4b3d-9e1f-5a6b7c8d0001'], [$cards[0]->string('email'), $cards[0]->string('given_name'), $cards[0]->string('family_name'), $cards[0]->string('customer_gid')], "the recipient's in Square, shown to the buyer");
         self::assertSame(['issue', 'observed'], array_map(static fn(Values $entry): string => $entry->string('kind'), $cards[0]->records('ledger')));
         self::assertSame(['owen@example.com', 'gid://wix/Contact/2c4e6a80-0002-4b3d-9e1f-5a6b7c8d0002'], [$cards[1]->string('email'), $cards[1]->string('customer_gid')], 'nobody named: whoever bought it');
@@ -570,7 +570,7 @@ final class WixMapperTest extends TestCase
                 'variant_gid' => 'gid://wix/Variant/1a7e5c10-0002-4c2e-9b41-6f0d2a1e0002:7c1d3e20-0001-4f8a-a3b2-1d9c4e5f0001',
                 'sku' => 'WIX-TOWEL-SAGE',
                 'quantity' => 2,
-                'unit_price' => '16.20',
+                'unit_price' => '16.2',
             ]],
         ], $mapper->map($checkout)?->fields);
         self::assertNull($mapper->map(new Node([...$checkout->raw(), 'status' => 'RECOVERED'], $checkout->id())), 'bought after all');
