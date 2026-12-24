@@ -14,7 +14,7 @@ namespace IdempotentImporter\Mapping;
 final class TranslationContract
 {
     /** What of a product's variants changes without its translations changing: the companion keeps these in step. */
-    private const SHARED = ['stock_quantity' => null, 'regular_price' => null, 'sale_price' => null];
+    private const SHARED = ['manage_stock' => null, 'stock_quantity' => null, 'backorders' => null, 'regular_price' => null, 'sale_price' => null];
 
     /**
      * @param string $of the gid of the category or product it translates
