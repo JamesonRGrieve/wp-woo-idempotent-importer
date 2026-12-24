@@ -42,7 +42,31 @@
         "updateTimestamp": 1788861600,
         "productClassId": 0,
         "enabled": true,
-        "options": [],
+        "options": [
+          {
+            "type": "RADIO",
+            "name": "Wick",
+            "choices": [
+              {
+                "text": "Cotton",
+                "priceModifier": 0,
+                "priceModifierType": "ABSOLUTE"
+              },
+              {
+                "text": "Wood",
+                "priceModifier": 2.5,
+                "priceModifierType": "ABSOLUTE"
+              }
+            ],
+            "defaultChoice": 0,
+            "required": true
+          },
+          {
+            "type": "TEXTFIELD",
+            "name": "Engraving",
+            "required": false
+          }
+        ],
         "warningLimit": 2,
         "shipping": {
           "type": "GLOBAL_METHODS",

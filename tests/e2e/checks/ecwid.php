@@ -31,6 +31,12 @@ return [
         expect($candle->get_image_id() > 0 && count($candle->get_gallery_image_ids()) === 1, 'main image featured, the other in the gallery');
         expect(wp_get_post_terms($candle->get_id(), 'product_cat', ['fields' => 'names']) === ['Candles'], 'category → product category');
         expect(wp_get_post_terms($candle->get_id(), 'product_brand', ['fields' => 'names']) === ['Cedarwick'], 'brand attribute → WooCommerce brand');
+        if (class_exists(WooProductOptions\Wp\ProductOptions::class)) {
+            $options = WooProductOptions\Wp\ProductOptions::get($candle);
+            expect($options !== null && array_column($options->options, 'label') === ['Wick', 'Engraving'] && $options->options[0]->required && $options->options[0]->choices[1]->price === 2.5, 'its options are asked for, with their prices');
+        } else {
+            expect($candle->get_meta('_mirror_product_options') !== '', 'without wp-woo-product-options its options are kept as meta');
+        }
 
         $melts = product('gid://ecwid/Product/9202');
         expect($melts instanceof WC_Product_Variable && count($melts->get_children()) === 2, 'the sampler is variable with 2 variations');

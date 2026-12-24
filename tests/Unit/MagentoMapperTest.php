@@ -182,6 +182,46 @@ final class MagentoMapperTest extends TestCase
         self::assertSame('94.99', Values::of((new ProductMapper(false))->map($v2[0]) ?? self::fail('mapped'))->records('variants')[0]->string('regular_price'));
     }
 
+    public function testCustomOptions(): void
+    {
+        $option = static fn(int $id, string $type, string $title, mixed ...$more): array => ['product_sku' => 'KETTLE', 'option_id' => $id, 'type' => $type, 'title' => $title, 'sort_order' => $id, 'is_require' => false, ...$more];
+        $kettle = $this->nodes('v1', Kind::Product)[0];
+        $mapped = (new ProductMapper(false))->map(new Node([...$kettle->raw(), 'options' => [
+            $option(2, 'area', 'Card', price: 0, price_type: 'fixed', max_characters: 0),
+            $option(1, 'field', 'Engraving', is_require: true, price: 5, price_type: 'percent', max_characters: 20),
+            $option(3, 'multiple', 'Extras', values: [
+                ['title' => 'Trivet', 'sort_order' => 2, 'price' => 8, 'price_type' => 'fixed'],
+                ['title' => 'Polish', 'sort_order' => 1, 'price' => 3.5, 'price_type' => 'percent'],
+            ]),
+            $option(4, 'date_time', 'Deliver at', price: 1, price_type: 'fixed'),
+            $option(5, 'time', 'Call at'),
+        ]], $kettle->id()));
+        self::assertNotNull($mapped);
+
+        self::assertSame([
+            ['Engraving', 'text', true, '5', 'percent', 20, []],
+            ['Card', 'textarea', false, '0', 'flat', null, []],
+            ['Extras', 'checkboxes', false, '0', 'flat', null, ['Polish 3.5 percent', 'Trivet 8 flat']],
+            ['Deliver at', 'date', false, '1', 'flat', null, []],
+        ], self::options($mapped));
+        self::assertSame('option-1', Values::of($mapped)->records('product_options')[0]->string('key'));
+        self::assertCount(2, array_filter($mapped->warnings, static fn(string $warning): bool => str_contains($warning, 'Deliver at') || str_contains($warning, 'Call at')));
+    }
+
+    /** @return list<array{string, string, bool, string, string, ?int, list<string>}> each option: label, type, required, price, price type, longest text, choices */
+    private static function options(Desired $product): array
+    {
+        return array_map(static fn(Values $option): array => [
+            $option->string('label'),
+            $option->string('type'),
+            $option->bool('required'),
+            $option->string('price'),
+            $option->string('price_type'),
+            $option->nullableInt('max_length'),
+            array_map(static fn(Values $choice): string => "{$choice->string('label')} {$choice->string('price')} {$choice->string('price_type')}", $option->records('choices')),
+        ], Values::of($product)->records('product_options'));
+    }
+
     public function testCustomers(): void
     {
         [$maeve, $oskar] = $this->mapAll('v1', Kind::Customer, new CustomerMapper());

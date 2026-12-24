@@ -188,7 +188,7 @@ if [ "${E2E_COMPANIONS:-0}" = "1" ]; then
         wp plugin activate "$repo"
     done 3< "$ROOT/tests/e2e/companions.txt"
     wp plugin list --fields=name,status,version
-    wp eval 'foreach (["WooCatalogMode\\Wp\\Plugin", "WooReturns\\Wp\\Returns", "WooDiscountRules\\Wp\\Rules", "WooStockLocations\\Wp\\StockLocations", "WooBundles\\Wp\\Bundles", "WooB2bCompanies\\Wp\\Store", "WooPreOrders\\Wp\\Plugin"] as $c) { if (!class_exists($c)) { fwrite(STDERR, "companion class $c did not load\n"); exit(1); } }'
+    wp eval 'foreach (["WooCatalogMode\\Wp\\Plugin", "WooReturns\\Wp\\Returns", "WooDiscountRules\\Wp\\Rules", "WooStockLocations\\Wp\\StockLocations", "WooBundles\\Wp\\Bundles", "WooB2bCompanies\\Wp\\Store", "WooPreOrders\\Wp\\Plugin", "WooProductOptions\\Wp\\ProductOptions"] as $c) { if (!class_exists($c)) { fwrite(STDERR, "companion class $c did not load\n"); exit(1); } }'
 fi
 wp plugin activate "$PLUGIN_SLUG"
 

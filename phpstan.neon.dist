@@ -30,6 +30,7 @@ parameters:
         - stubs/wp-woo-discount-rules.php
         - stubs/wp-woo-returns.php
         - stubs/wp-woo-quotes.php
+        - stubs/wp-woo-product-options.php
     bootstrapFiles:
         - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
         - vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php

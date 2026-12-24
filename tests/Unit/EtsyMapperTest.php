@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Tests\Unit;
 
+use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
@@ -93,6 +94,40 @@ final class EtsyMapperTest extends TestCase
 
         self::assertSame(['"Glaze sample" has 1 variant(s) without a SKU; WooCommerce Square needs one on each.'], (new ListingMapper(false))->map($sample)->warnings);
         self::assertSame('etsy-603', Values::of((new ListingMapper(true))->map($sample))->records('variants')[0]->nullableString('sku'));
+    }
+
+    public function testPersonalization(): void
+    {
+        $question = static fn(int $id, string $type, string $text, mixed ...$more): array => ['question_id' => $id, 'question_type' => $type, 'question_text' => $text, 'required' => false, ...$more];
+        $listing = $this->nodes('v1', Kind::Product)[0];
+        $mapped = (new ListingMapper(false))->map(new Node([...$listing->raw(), 'personalization' => ['personalization_questions' => [
+            $question(1, 'text_input', 'Name on the mug', max_allowed_characters: 12, add_on_price: ['amount' => 450, 'divisor' => 100, 'currency_code' => 'CAD']),
+            $question(2, 'dropdown', 'Glaze', required: true, options: [['option_id' => 1, 'label' => 'Blue'], ['option_id' => 2, 'label' => 'Green']]),
+            $question(3, 'unlabeled_upload', 'Your drawing', max_allowed_files: 1),
+            $question(4, 'unlabeled_upload', 'More drawings', max_allowed_files: 3),
+            $question(5, 'labeled_upload', 'Front and back'),
+        ]]], $listing->id()));
+
+        self::assertSame([
+            ['Name on the mug', 'text', false, '4.5', 'flat', 12, []],
+            ['Glaze', 'choice', true, '0', 'flat', null, ['Blue 0 flat', 'Green 0 flat']],
+            ['Your drawing', 'file', false, '0', 'flat', null, []],
+        ], self::options($mapped));
+        self::assertCount(2, array_filter($mapped->warnings, static fn(string $warning): bool => str_contains($warning, 'has no field for')));
+    }
+
+    /** @return list<array{string, string, bool, string, string, ?int, list<string>}> each option: label, type, required, price, price type, longest text, choices */
+    private static function options(Desired $product): array
+    {
+        return array_map(static fn(Values $option): array => [
+            $option->string('label'),
+            $option->string('type'),
+            $option->bool('required'),
+            $option->string('price'),
+            $option->string('price_type'),
+            $option->nullableInt('max_length'),
+            array_map(static fn(Values $choice): string => "{$choice->string('label')} {$choice->string('price')} {$choice->string('price_type')}", $option->records('choices')),
+        ], Values::of($product)->records('product_options'));
     }
 
     public function testReceipts(): void

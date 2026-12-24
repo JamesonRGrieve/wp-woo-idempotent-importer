@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\Etsy\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\ProductOptionsContract;
 use IdempotentImporter\Mapping\SquareLimits;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
@@ -23,7 +24,13 @@ final class ListingMapper implements Mapper
 {
     public const GENERATED_SKU_PREFIX = 'etsy-';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
+    /** Etsy's personalization question types; `labeled_upload`, a file per label, has no field in the companion. */
+    private const QUESTION_TYPES = [
+        'text_input' => ProductOptionsContract::TEXT,
+        'dropdown' => ProductOptionsContract::CHOICE,
+        'unlabeled_upload' => ProductOptionsContract::FILE,
+    ];
     /** Etsy listing state → WooCommerce status; inactive and expired listings stay, hidden. */
     private const STATUS = ['active' => 'publish', 'sold_out' => 'publish', 'draft' => 'draft', 'inactive' => 'private', 'expired' => 'private'];
     private const DOWNLOAD_ONLY = 'download';
@@ -54,6 +61,8 @@ final class ListingMapper implements Mapper
             $variants[] = $this->variant($node, $product, $position + 1, $simple);
         }
         $sectionId = $node->optionalInt('shop_section_id');
+
+        [$options, $optionWarnings] = self::productOptions($node, $title);
 
         return new Desired(Kind::Product, $node->id(), [
             'title' => $title,
@@ -91,8 +100,43 @@ final class ListingMapper implements Mapper
             'shipping_profile_id' => $node->optionalInt('shipping_profile_id'),
             'return_policy_id' => $node->optionalInt('return_policy_id'),
             'personalization' => $node->raw()['personalization'] ?? null,
+            'product_options' => $options,
             'translations' => $node->raw()['translations'] ?? null,
-        ], [], SquareLimits::warnings($title, $variants));
+        ], [], [...SquareLimits::warnings($title, $variants), ...$optionWarnings]);
+    }
+
+    /**
+     * The listing's personalization questions. A question for several files, which the companion's field doesn't take, is
+     * one of the types it has no field for.
+     *
+     * @return array{0: list<array{key: string, label: string, type: string, required: bool, choices: list<array{label: string, price: string, price_type: string}>, price: string, price_type: string, max_length: ?int}>|null, 1: list<string>}
+     */
+    private static function productOptions(Node $listing, string $title): array
+    {
+        $personalization = $listing->child('personalization');
+        $options = [];
+        $unknown = [];
+        foreach (is_array($personalization?->raw()['personalization_questions'] ?? null) ? $personalization->list('personalization_questions') : [] as $question) {
+            $label = (string) Fields::text($question->string('question_text'));
+            $type = self::QUESTION_TYPES[$question->string('question_type')] ?? null;
+            if ($type === null || $type === ProductOptionsContract::FILE && ($question->optionalInt('max_allowed_files') ?? 1) > 1) {
+                $unknown[] = $label;
+                continue;
+            }
+            $id = $question->optionalInt('question_id');
+            $options[] = ProductOptionsContract::option(
+                $id === null ? $label : "question-{$id}",
+                $label,
+                $type,
+                ($question->raw()['required'] ?? false) === true,
+                $type === ProductOptionsContract::CHOICE && is_array($question->raw()['options'] ?? null)
+                    ? array_map(static fn(Node $option): array => ProductOptionsContract::choice((string) Fields::text($option->string('label'))), $question->list('options')) : [],
+                Fields::moneyOrZero($question, 'add_on_price'),
+                maxLength: $type === ProductOptionsContract::TEXT ? $question->optionalInt('max_allowed_characters') : null,
+            );
+        }
+
+        return ProductOptionsContract::fit($title, $options, $unknown);
     }
 
     /** @return array<string, mixed> */

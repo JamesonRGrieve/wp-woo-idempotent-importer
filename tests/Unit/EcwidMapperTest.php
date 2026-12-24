@@ -169,7 +169,6 @@ final class EcwidMapperTest extends TestCase
 
         self::assertSame([
             '"Cedar candle" is weighed in CARAT, which WooCommerce has no unit for; its weight is meta.',
-            '"Cedar candle" has options without variations (Wick); WooCommerce has no product options without an add-on plugin, so they are meta.',
             '"Cedar candle" has wholesale price tiers; WooCommerce has no tiered prices without a plugin, so they are meta.',
         ], $mapped->warnings);
         $variant = Values::of($mapped)->records('variants')[0];
@@ -180,6 +179,53 @@ final class EcwidMapperTest extends TestCase
         $this->expectException(Unsupported::class);
         $this->expectExceptionMessage('gift card');
         (new ProductMapper(false))->map(new Node([...$candle->raw(), 'isGiftCard' => true], $candle->id()));
+    }
+
+    public function testOptionsThatMakeNoVariation(): void
+    {
+        $option = static fn(string $type, string $name, mixed ...$more): array => ['type' => $type, 'name' => $name, ...$more];
+        $options = [
+            $option('RADIO', 'Wick', required: true, choices: [['text' => 'Cotton', 'priceModifier' => 0], ['text' => 'Wood', 'priceModifier' => 2.5, 'priceModifierType' => 'ABSOLUTE']]),
+            $option('CHECKBOX', 'Extras', choices: [['text' => 'Lid', 'priceModifier' => 10, 'priceModifierType' => 'PERCENT']]),
+            $option('TEXTFIELD', 'Engraving'),
+            $option('TEXTAREA', 'Card'),
+            $option('DATE', 'Deliver on'),
+            $option('FILES', 'Logo'),
+            $option('HOLOGRAM', 'Seal'),
+        ];
+        [$candle, $scented] = $this->nodes('v1', Kind::Product);
+        $mapped = (new ProductMapper(false))->map(new Node([...$candle->raw(), 'options' => $options], $candle->id()));
+
+        self::assertSame([
+            ['Wick', 'choice', true, '0', 'flat', null, ['Cotton 0 flat', 'Wood 2.5 flat']],
+            ['Extras', 'checkboxes', false, '0', 'flat', null, ['Lid 10 percent']],
+            ['Engraving', 'text', false, '0', 'flat', null, []],
+            ['Card', 'textarea', false, '0', 'flat', null, []],
+            ['Deliver on', 'date', false, '0', 'flat', null, []],
+            ['Logo', 'file', false, '0', 'flat', null, []],
+        ], self::options($mapped));
+        self::assertSame([
+            '"Cedar candle": Ecwid asks for a date and a time for its option "Deliver on"; WooCommerce asks for the date only.',
+            '"Cedar candle": its option "Seal" has a type wp-woo-product-options has no field for, so buyers aren\'t asked for it (it is meta).',
+        ], array_slice($mapped->warnings, -2));
+
+        self::assertSame([], self::options((new ProductMapper(false))->map($scented)), 'its only option makes the variations');
+        $more = (new ProductMapper(false))->map(new Node([...$scented->raw(), 'options' => [['type' => 'SELECT', 'name' => 'Scent', 'choices' => [['text' => 'Fir']]], $options[2]]], $scented->id()));
+        self::assertSame(['Engraving'], array_column(self::options($more), 0), 'one beside the variations');
+    }
+
+    /** @return list<array{string, string, bool, string, string, ?int, list<string>}> each option: label, type, required, price, price type, longest text, choices */
+    private static function options(Desired $product): array
+    {
+        return array_map(static fn(Values $option): array => [
+            $option->string('label'),
+            $option->string('type'),
+            $option->bool('required'),
+            $option->string('price'),
+            $option->string('price_type'),
+            $option->nullableInt('max_length'),
+            array_map(static fn(Values $choice): string => "{$choice->string('label')} {$choice->string('price')} {$choice->string('price_type')}", $option->records('choices')),
+        ], Values::of($product)->records('product_options'));
     }
 
     public function testCustomers(): void

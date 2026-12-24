@@ -10,6 +10,7 @@ use IdempotentImporter\Mapping\CatalogContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\PreorderContract;
+use IdempotentImporter\Mapping\ProductOptionsContract;
 use IdempotentImporter\Mapping\SquareLimits;
 use IdempotentImporter\Mapping\VariantAttributes;
 use IdempotentImporter\Model\Kind;
@@ -37,7 +38,7 @@ final class ProductMapper implements Mapper
     public const GENERATED_SKU_PREFIX = 'wix-';
     public const PRODUCT_PAGE_PATH = '/product-page/';
 
-    private const VERSION = 3;
+    private const VERSION = 4;
     private const DIGITAL_V3 = 'DIGITAL';
     private const DIGITAL_V1 = 'digital';
     private const IMAGE_V3 = 'IMAGE';
@@ -105,9 +106,7 @@ final class ProductMapper implements Mapper
             }
         }
         $warnings = self::warnings($title, $variants, $soldOut);
-        if ($node->list('modifiers') !== []) {
-            $warnings[] = "\"{$title}\" asks customers for modifiers; WooCommerce products can't (they are meta).";
-        }
+        [$options, $optionWarnings] = self::modifiers($node, $title);
         if ($unit === null && array_filter($variantNodes, static fn(Node $variant): bool => !Decimal::isZero($variant->child('physicalProperties')?->optionalDecimal('weight'))) !== []) {
             $warnings[] = "\"{$title}\" has a weight in a unit WooCommerce has no equivalent of; its weight is meta.";
         }
@@ -132,8 +131,9 @@ final class ProductMapper implements Mapper
             'seo' => Fields::seo($node->child('seoData')),
             'brand' => $node->child('brand')?->optionalString('name'),
             'product' => $node->only(self::V3_DETAILS),
+            'product_options' => $options,
             'variant_details' => $details,
-        ], [self::productPage($node->child('url')?->optionalString('relativePath'), $slug)], $warnings);
+        ], [self::productPage($node->child('url')?->optionalString('relativePath'), $slug)], [...$warnings, ...$optionWarnings]);
     }
 
     /**
@@ -204,6 +204,7 @@ final class ProductMapper implements Mapper
         if ($weighed !== []) {
             $warnings[] = "\"{$title}\" has a weight, but Wix's V1 catalog doesn't say in which unit; its weight is meta.";
         }
+        [$options, $optionWarnings] = self::textFields($node, $title);
 
         return new Desired(Kind::Product, $node->id(), [
             'title' => $title,
@@ -222,8 +223,9 @@ final class ProductMapper implements Mapper
             'seo' => Fields::seo($node->child('seoData')),
             'brand' => $node->optionalString('brand'),
             'product' => $node->only(self::V1_DETAILS),
+            'product_options' => $options,
             'variant_details' => $details,
-        ], [self::productPage($node->child('productPageUrl')?->optionalString('path'), $slug)], $warnings);
+        ], [self::productPage($node->child('productPageUrl')?->optionalString('path'), $slug)], [...$warnings, ...$optionWarnings]);
     }
 
     /** @return array<string, mixed> */
@@ -296,6 +298,44 @@ final class ProductMapper implements Mapper
         }
 
         return $options;
+    }
+
+    /** @return array{0: list<array{key: string, label: string, type: string, required: bool, choices: list<array{label: string, price: string, price_type: string}>, price: string, price_type: string, max_length: ?int}>|null, 1: list<string>} a V3 product's modifiers, and a warning for each that can't be asked for */
+    private static function modifiers(Node $product, string $title): array
+    {
+        $options = [];
+        $unknown = [];
+        foreach ($product->list('modifiers') as $modifier) {
+            $name = $modifier->optionalString('name') ?? '';
+            $id = $modifier->optionalString('id') ?? $name;
+            $required = ($modifier->raw()['mandatory'] ?? false) === true;
+            $text = $modifier->child('freeTextSettings');
+            $choices = $modifier->child('choicesSettings');
+            if ($text !== null) {
+                $options[] = ProductOptionsContract::option($id, $text->optionalString('title') ?? $name, ProductOptionsContract::TEXT, $required, price: $text->optionalDecimal('defaultAddedPrice') ?? '0', maxLength: $text->optionalInt('maxCharCount'));
+            } elseif ($choices !== null) {
+                $options[] = ProductOptionsContract::option($id, $name, ProductOptionsContract::CHOICE, $required, array_map(
+                    static fn(Node $choice): array => ProductOptionsContract::choice($choice->optionalString('name') ?? '', $choice->optionalDecimal('addedPrice') ?? '0'),
+                    $choices->list('choices'),
+                ));
+            } else {
+                $unknown[] = $name;
+            }
+        }
+
+        return ProductOptionsContract::fit($title, $options, $unknown);
+    }
+
+    /** @return array{0: list<array{key: string, label: string, type: string, required: bool, choices: list<array{label: string, price: string, price_type: string}>, price: string, price_type: string, max_length: ?int}>|null, 1: list<string>} a V1 product's custom text fields, told apart by their titles, and a warning for each that can't be asked for */
+    private static function textFields(Node $product, string $title): array
+    {
+        $options = [];
+        foreach (is_array($product->raw()['customTextFields'] ?? null) ? $product->list('customTextFields') : [] as $field) {
+            $label = $field->optionalString('title') ?? '';
+            $options[] = ProductOptionsContract::option($label, $label, ProductOptionsContract::TEXT, ($field->raw()['mandatory'] ?? false) === true, maxLength: $field->optionalInt('maxLength'));
+        }
+
+        return ProductOptionsContract::fit($title, $options);
     }
 
     /**

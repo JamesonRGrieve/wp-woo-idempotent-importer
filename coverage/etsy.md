@@ -29,6 +29,7 @@ Etsy says to retry (README, "How it stays idempotent", for pauses and the creden
 | Listing tags | `product_tag` terms | |
 | Listing weight | Product weight in WooCommerce units | |
 | Listing materials, styles, who/when made, supply, type, taxonomy id, processing days, dimensions, shipping profile id, return policy id, personalization, translations, videos, URL | Product meta | No native WooCommerce field. |
+| Personalization questions | Product options (wp-woo-product-options) | Asked for on the product page and priced in the cart through the wp-woo-product-options companion; without it they are `_mirror_product_options` meta and the run warns. Text with its longest length and add-on price, a drop-down, one uploaded file; required or not. A question for several files or for labelled files is meta (warned). The instructions are meta. |
 | Buyers | WooCommerce customers (`etsy-<user id>`, email) | Etsy exposes only the buyer's id and email; a receipt's name and address are the recipient's. Passwords are never available; customers reset theirs at cutover. |
 | Receipts | WooCommerce orders (HPOS-safe), Etsy's totals | Status from Etsy's status and shipping; order number shown as `#<receipt id>`. |
 | Receipt transactions | Order line items | Linked to the product and variation; variation choices and personalization answers as item meta. |

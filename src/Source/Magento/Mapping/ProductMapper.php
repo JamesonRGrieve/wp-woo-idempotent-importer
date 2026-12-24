@@ -9,6 +9,7 @@ namespace IdempotentImporter\Source\Magento\Mapping;
 use IdempotentImporter\Mapping\BundleContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\ProductOptionsContract;
 use IdempotentImporter\Mapping\Slugs;
 use IdempotentImporter\Mapping\SquareLimits;
 use IdempotentImporter\Mapping\Unsupported;
@@ -37,8 +38,22 @@ final class ProductMapper implements Mapper
 {
     public const GENERATED_SKU_PREFIX = 'magento-';
 
-    private const VERSION = 2;
+    private const VERSION = 3;
     private const BUNDLE = 'bundle';
+    /** Magento's custom option types; a time alone has no field in the companion. */
+    private const OPTION_TYPES = [
+        'field' => ProductOptionsContract::TEXT,
+        'area' => ProductOptionsContract::TEXTAREA,
+        'file' => ProductOptionsContract::FILE,
+        'drop_down' => ProductOptionsContract::CHOICE,
+        'radio' => ProductOptionsContract::CHOICE,
+        'checkbox' => ProductOptionsContract::CHECKBOXES,
+        'multiple' => ProductOptionsContract::CHECKBOXES,
+        'date' => ProductOptionsContract::DATE,
+        'date_time' => ProductOptionsContract::DATE,
+    ];
+    private const DATE_TIME = 'date_time';
+    private const PERCENT = 'percent';
     /** A bundle's price_type attribute for a fixed price (otherwise its price is its items'). */
     private const FIXED_PRICE = '1';
     private const SIMPLE_TYPES = ['simple', 'virtual', 'downloadable'];
@@ -95,6 +110,7 @@ final class ProductMapper implements Mapper
         $attributes = Fields::customAttributes($node);
         $urlKey = Fields::attribute($attributes, 'url_key');
         $extension = $node->child('extension_attributes');
+        [$options, $optionWarnings] = self::productOptions($node, $title);
 
         return new Desired(Kind::Product, $node->id(), [
             'title' => $title,
@@ -118,7 +134,8 @@ final class ProductMapper implements Mapper
             'product' => [...Fields::details($node, self::DETAILS), ...($extension === null ? [] : Fields::details($extension, self::EXTENSION_DETAILS))],
             'variant_details' => $simple ? [] : self::childDetails($node),
             'bundle' => $bundle,
-        ], Fields::legacyPaths($urlKey), self::warnings($node, $title, $variants, $weightUnit));
+            'product_options' => $options,
+        ], Fields::legacyPaths($urlKey), [...self::warnings($node, $title, $variants, $weightUnit), ...$optionWarnings]);
     }
 
     /**
@@ -287,6 +304,45 @@ final class ProductMapper implements Mapper
         ], $entries);
     }
 
+    /** @return array{0: list<array{key: string, label: string, type: string, required: bool, choices: list<array{label: string, price: string, price_type: string}>, price: string, price_type: string, max_length: ?int}>|null, 1: list<string>} its custom options, in their order, and a warning for each that can't be asked for */
+    private static function productOptions(Node $product, string $title): array
+    {
+        $order = static fn(Node $a, Node $b): int => ($a->optionalInt('sort_order') ?? 0) <=> ($b->optionalInt('sort_order') ?? 0);
+        $priceType = static fn(Node $priced): string => $priced->optionalString('price_type') === self::PERCENT ? ProductOptionsContract::PERCENT : ProductOptionsContract::FLAT;
+        $sources = $product->list('options');
+        usort($sources, $order);
+        $options = [];
+        $unknown = [];
+        $warnings = [];
+        foreach ($sources as $source) {
+            $label = $source->string('title');
+            $type = self::OPTION_TYPES[$source->string('type')] ?? null;
+            if ($type === null) {
+                $unknown[] = $label;
+                continue;
+            }
+            if ($source->string('type') === self::DATE_TIME) {
+                $warnings[] = "\"{$title}\": Magento asks for a date and a time for its option \"{$label}\"; WooCommerce asks for the date only.";
+            }
+            $values = is_array($source->raw()['values'] ?? null) ? $source->list('values') : [];
+            usort($values, $order);
+            $id = $source->optionalInt('option_id');
+            $options[] = ProductOptionsContract::option(
+                $id === null ? $label : "option-{$id}",
+                $label,
+                $type,
+                ($source->raw()['is_require'] ?? false) === true,
+                array_map(static fn(Node $value): array => ProductOptionsContract::choice($value->string('title'), $value->optionalDecimal('price') ?? '0', $priceType($value)), $values),
+                $values === [] ? $source->optionalDecimal('price') ?? '0' : '0',
+                $values === [] ? $priceType($source) : ProductOptionsContract::FLAT,
+                $source->optionalInt('max_characters'),
+            );
+        }
+        [$options, $refused] = ProductOptionsContract::fit($title, $options, $unknown);
+
+        return [$options, [...$warnings, ...$refused]];
+    }
+
     /** @return array<int, array<array-key, mixed>> child product id → its SKU, status, attributes and stock */
     private static function childDetails(Node $product): array
     {
@@ -310,9 +366,6 @@ final class ProductMapper implements Mapper
     private static function warnings(Node $product, string $title, array $variants, ?string $weightUnit): array
     {
         $warnings = SquareLimits::warnings($title, $variants);
-        if ($product->list('options') !== []) {
-            $warnings[] = "\"{$title}\" has custom options; WooCommerce has no equivalent, so they are meta.";
-        }
         if ($product->list('tier_prices') !== []) {
             $warnings[] = "\"{$title}\" has tier or customer-group prices; WooCommerce has one price, so they are meta.";
         }

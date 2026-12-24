@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\Ecwid\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\ProductOptionsContract;
 use IdempotentImporter\Mapping\SquareLimits;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\VariantAttributes;
@@ -33,7 +34,7 @@ final class ProductMapper implements Mapper
 {
     public const GENERATED_SKU_PREFIX = 'ecwid-';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const UPC = 'UPC';
     private const BRAND = 'BRAND';
     private const PREORDER = 'ALLOW_PREORDER';
@@ -47,8 +48,20 @@ final class ProductMapper implements Mapper
         'combinationNumber', 'attributes', 'wholesalePrices', 'dimensions', 'volume', 'warningLimit',
         'minPurchaseQuantity', 'maxPurchaseQuantity', 'outOfStockVisibilityBehaviour', 'weight',
     ];
-    /** Option types whose choices a customer picks from (others take text, a date or files). */
-    private const CHOICE_TYPES = ['SELECT', 'RADIO', 'CHECKBOX', 'SIZE', 'SWATCHES'];
+    /** Ecwid's option types. Its date field also asks for a time, which the companion's doesn't. */
+    private const OPTION_TYPES = [
+        'SELECT' => ProductOptionsContract::CHOICE,
+        'RADIO' => ProductOptionsContract::CHOICE,
+        'SIZE' => ProductOptionsContract::CHOICE,
+        'SWATCHES' => ProductOptionsContract::CHOICE,
+        'CHECKBOX' => ProductOptionsContract::CHECKBOXES,
+        'TEXTFIELD' => ProductOptionsContract::TEXT,
+        'TEXTAREA' => ProductOptionsContract::TEXTAREA,
+        'DATE' => ProductOptionsContract::DATE,
+        'FILES' => ProductOptionsContract::FILE,
+    ];
+    private const DATE_TYPE = 'DATE';
+    private const PERCENT = 'PERCENT';
 
     public function __construct(private readonly bool $generateMissingSkus) {}
 
@@ -77,6 +90,8 @@ final class ProductMapper implements Mapper
             ? [$this->variant($node, $node, $productId, null, $title, $unit)]
             : array_map(fn(Node $combination): array => $this->variant($node, $combination, $productId, $combination->int('id'), $title, $unit), $combinations);
 
+        [$options, $optionWarnings] = self::productOptions($node, $title, $combinations);
+
         return new Desired(Kind::Product, $node->id(), [
             'title' => $title,
             'slug' => Fields::slug($node, $title),
@@ -93,12 +108,13 @@ final class ProductMapper implements Mapper
             'simple' => $simple,
             'seo' => ['title' => $node->optionalString('seoTitle'), 'description' => $node->optionalString('seoDescription')],
             'brand' => Fields::attribute($node, self::BRAND),
+            'product_options' => $options,
             'product' => [...$node->only(self::DETAILS), 'weight_unit' => $node->optionalString('weight_unit')],
             'variation_details' => array_combine(
                 array_map(static fn(Node $combination): string => (string) $combination->int('id'), $combinations),
                 array_map(static fn(Node $combination): array => $combination->only(self::VARIATION_DETAILS), $combinations),
             ),
-        ], Fields::legacyPaths($node->optionalString('url')), self::warnings($node, $title, $variants, $simple, $unit));
+        ], Fields::legacyPaths($node->optionalString('url')), [...self::warnings($node, $title, $variants, $unit), ...$optionWarnings]);
     }
 
     /**
@@ -169,24 +185,65 @@ final class ProductMapper implements Mapper
     }
 
     /**
+     * The options that make no variation: all of a product without variations, else those its variations don't name. Ecwid
+     * gives options no id, so an option is told apart by its name.
+     *
+     * @param list<Node> $combinations
+     *
+     * @return array{0: list<array{key: string, label: string, type: string, required: bool, choices: list<array{label: string, price: string, price_type: string}>, price: string, price_type: string, max_length: ?int}>|null, 1: list<string>}
+     */
+    private static function productOptions(Node $product, string $title, array $combinations): array
+    {
+        $varying = [];
+        foreach ($combinations as $combination) {
+            foreach ($combination->list('options') as $option) {
+                $varying[$option->string('name')] = true;
+            }
+        }
+        $options = [];
+        $unknown = [];
+        $warnings = [];
+        foreach (is_array($product->raw()['options'] ?? null) ? $product->list('options') : [] as $option) {
+            $name = $option->string('name');
+            if (isset($varying[$name])) {
+                continue;
+            }
+            $source = $option->optionalString('type') ?? '';
+            $type = self::OPTION_TYPES[$source] ?? null;
+            if ($type === null) {
+                $unknown[] = $name;
+                continue;
+            }
+            if ($source === self::DATE_TYPE) {
+                $warnings[] = "\"{$title}\": Ecwid asks for a date and a time for its option \"{$name}\"; WooCommerce asks for the date only.";
+            }
+            $choices = in_array($type, [ProductOptionsContract::CHOICE, ProductOptionsContract::CHECKBOXES], true) && is_array($option->raw()['choices'] ?? null) ? $option->list('choices') : [];
+            $options[] = ProductOptionsContract::option($name, $name, $type, ($option->raw()['required'] ?? false) === true, array_map(
+                static fn(Node $choice): array => ProductOptionsContract::choice(
+                    $choice->string('text'),
+                    $choice->optionalDecimal('priceModifier') ?? '0',
+                    $choice->optionalString('priceModifierType') === self::PERCENT ? ProductOptionsContract::PERCENT : ProductOptionsContract::FLAT,
+                ),
+                $choices,
+            ));
+        }
+        [$options, $refused] = ProductOptionsContract::fit($title, $options, $unknown);
+
+        return [$options, [...$warnings, ...$refused]];
+    }
+
+    /**
      * What WooCommerce can't hold of the product.
      *
      * @param list<array<string, mixed>> $variants
      *
      * @return list<string>
      */
-    private static function warnings(Node $product, string $title, array $variants, bool $simple, ?string $unit): array
+    private static function warnings(Node $product, string $title, array $variants, ?string $unit): array
     {
         $warnings = SquareLimits::warnings($title, $variants);
         if ($unit === null && Fields::setAmount($product, 'weight') !== null) {
             $warnings[] = "\"{$title}\" is weighed in " . ($product->optionalString('weight_unit') ?? 'no unit') . ', which WooCommerce has no unit for; its weight is meta.';
-        }
-        $choices = array_filter(
-            $simple && is_array($product->raw()['options'] ?? null) ? $product->list('options') : [],
-            static fn(Node $option): bool => in_array($option->optionalString('type'), self::CHOICE_TYPES, true),
-        );
-        if ($choices !== []) {
-            $warnings[] = "\"{$title}\" has options without variations (" . implode(', ', array_map(static fn(Node $option): string => $option->string('name'), $choices)) . '); WooCommerce has no product options without an add-on plugin, so they are meta.';
         }
         if (is_array($product->raw()['wholesalePrices'] ?? null) && $product->raw()['wholesalePrices'] !== []) {
             $warnings[] = "\"{$title}\" has wholesale price tiers; WooCommerce has no tiered prices without a plugin, so they are meta.";

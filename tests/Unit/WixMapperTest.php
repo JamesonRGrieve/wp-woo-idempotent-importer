@@ -236,6 +236,39 @@ final class WixMapperTest extends TestCase
         self::assertContains('"Glazed tumbler" has 1 variant(s) Wix marks out of stock without tracking a quantity; WooCommerce keeps them in stock.', $desired[1]->warnings);
     }
 
+    public function testModifiersAndTextFields(): void
+    {
+        $mug = $this->nodes('v1', Kind::Product)[0];
+        $mapped = (new ProductMapper(false))->map(new Node([...$mug->raw(), 'modifiers' => [
+            ['id' => '7a1e0000-0000-4000-8000-000000000001', 'name' => 'Engraving', 'modifierRenderType' => 'FREE_TEXT', 'mandatory' => true, 'freeTextSettings' => ['title' => 'Your text', 'maxCharCount' => 30, 'defaultAddedPrice' => '6.50']],
+            ['id' => '7a1e0000-0000-4000-8000-000000000002', 'name' => 'Box', 'modifierRenderType' => 'TEXT_CHOICES', 'choicesSettings' => ['choices' => [['name' => 'Plain'], ['name' => 'Gift', 'addedPrice' => '4']]]],
+            ['id' => '7a1e0000-0000-4000-8000-000000000003', 'name' => 'Something new'],
+        ]], $mug->id()));
+        self::assertSame([
+            ['Your text', 'text', true, '6.5', 'flat', 30, []],
+            ['Box', 'choice', false, '0', 'flat', null, ['Plain 0 flat', 'Gift 4 flat']],
+        ], self::options($mapped));
+        self::assertStringContainsString('"Something new" has a type', implode("\n", $mapped->warnings));
+
+        $planter = $this->nodes('catalog-v1', Kind::Product)[0];
+        $mapped = (new ProductMapper(false))->map(new Node([...$planter->raw(), 'customTextFields' => [['title' => 'Plant name', 'maxLength' => 25, 'mandatory' => true]]], $planter->id()));
+        self::assertSame([['Plant name', 'text', true, '0', 'flat', 25, []]], self::options($mapped));
+    }
+
+    /** @return list<array{string, string, bool, string, string, ?int, list<string>}> each option: label, type, required, price, price type, longest text, choices */
+    private static function options(Desired $product): array
+    {
+        return array_map(static fn(Values $option): array => [
+            $option->string('label'),
+            $option->string('type'),
+            $option->bool('required'),
+            $option->string('price'),
+            $option->string('price_type'),
+            $option->nullableInt('max_length'),
+            array_map(static fn(Values $choice): string => "{$choice->string('label')} {$choice->string('price')} {$choice->string('price_type')}", $option->records('choices')),
+        ], Values::of($product)->records('product_options'));
+    }
+
     public function testContacts(): void
     {
         [$maya, $owen] = $this->mapAll('v1', Kind::Customer, new ContactMapper());
@@ -448,7 +481,7 @@ final class WixMapperTest extends TestCase
         foreach ([new SiteMapper(), new CategoryMapper(), new ContactMapper(), new CouponMapper(), new OrderMapper(), new BlogMapper(), new ArticleMapper(), new RedirectMapper(), new ReviewMapper()] as $mapper) {
             self::assertSame(1, $mapper->version(), $mapper::class);
         }
-        self::assertSame(3, (new ProductMapper(false))->version(), 'hidden variants became catalog flags, then pre-orders their own settings');
+        self::assertSame(4, (new ProductMapper(false))->version(), 'hidden variants became catalog flags, then pre-orders their own settings, then modifiers product options');
     }
 
     /** @return list<Values> */
