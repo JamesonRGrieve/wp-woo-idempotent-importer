@@ -92,6 +92,13 @@ return [
         expect(product('gid://magento/Product/11')->get_regular_price() === '94.99', 'price updated');
         expect(services()->links()->targetId(Kind::Product, 'gid://magento/Product/13') === null, 'deleted product unlinked');
         expect(trashedProducts() === 7, 'deleted product trashed beside the earlier deletions');
+        $set = product('gid://magento/Product/15');
+        $composite = class_exists(WooCompositeProducts\Wp\Composites::class) ? WooCompositeProducts\Wp\Composites::get($set) : null;
+        expect(
+            $composite !== null ? count($composite->components) === 2 && count($composite->components[0]->options) === 2 && $composite->components[1]->optional : $set->get_meta('_mirror_composite') !== '',
+            'a bundle that now offers a choice is a composite (in wp-woo-composite-products when active, else as meta)',
+        );
+        expect(!class_exists(WooBundles\Wp\Bundles::class) || WooBundles\Wp\Bundles::get($set) === null, 'and no longer a bundle');
         $refunded = order(Kind::Order, 'gid://magento/Order/501');
         expect($refunded->get_status() === 'completed' && count($refunded->get_refunds()) === 1 && money($refunded->get_total_refunded()) === '10.00', 'credit memo → partial refund');
         $new = order(Kind::Order, 'gid://magento/Order/503');

@@ -13,6 +13,7 @@ use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
 use IdempotentImporter\Wp\Companion\Bundles;
 use IdempotentImporter\Wp\Companion\CatalogMode;
+use IdempotentImporter\Wp\Companion\Composites;
 use IdempotentImporter\Wp\Companion\PreOrders;
 use IdempotentImporter\Wp\Companion\ProductOptions;
 use IdempotentImporter\Wp\Companion\StockLocations;
@@ -47,7 +48,7 @@ final class ProductWriter implements Writer
     private const CONSUMED = [
         'title', 'slug', 'description_html', 'status', 'catalog_visibility', 'published_at', 'created_at',
         'tags', 'collections', 'images', 'attributes', 'variants', 'simple', 'seo', 'catalog', 'preorder', 'bundle',
-        'product_options',
+        'composite', 'product_options',
     ];
 
     public function __construct(
@@ -55,6 +56,7 @@ final class ProductWriter implements Writer
         private readonly CatalogMode $catalogMode,
         private readonly PreOrders $preOrders,
         private readonly Bundles $bundles,
+        private readonly Composites $composites,
         private readonly StockLocations $stockLocations,
         private readonly ProductOptions $productOptions,
     ) {}
@@ -94,6 +96,7 @@ final class ProductWriter implements Writer
         $this->catalogMode->apply($product, $desired->gid, self::catalog($f->record('catalog'), $simple ? ($variants[0] ?? null) : null));
         $this->preOrders->apply($product, $desired->gid, $f->record('preorder') ?? ($simple ? ($variants[0] ?? null)?->record('preorder') : null));
         $this->bundles->apply($product, $desired->gid, $f->record('bundle'));
+        $this->composites->apply($product, $desired->gid, $f->record('composite'));
         $this->productOptions->apply($product, $desired->gid, $f->records('product_options'));
         if ($simple) {
             $this->stockLocations->apply($product, $desired->gid, $variants[0] ?? null);

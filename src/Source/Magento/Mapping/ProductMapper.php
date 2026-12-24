@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Source\Magento\Mapping;
 
 use IdempotentImporter\Mapping\BundleContract;
+use IdempotentImporter\Mapping\CompositeContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\ProductOptionsContract;
@@ -29,8 +30,9 @@ use IdempotentImporter\Support\Decimal;
  * managed and no backorders, where it uses the configuration). A disabled product is kept private; Magento's
  * visibility (catalog, search, both) is WooCommerce's catalog visibility. Images are the enabled gallery images,
  * the base image first. Its url key is the slug and its old URL (url key + .html) redirects to it. A bundle
- * is a simple product with its items as `bundle` (BundleContract), sold by wp-woo-bundles; a bundle offering a
- * choice of products, and grouped and gift card products, have no exact equivalent (Unsupported); a product not on the
+ * is a simple product with its items as `bundle` (BundleContract), sold by wp-woo-bundles, or, when it offers a
+ * choice of products, as `composite` (CompositeContract), sold by wp-woo-composite-products. Grouped and gift
+ * card products have no exact equivalent (Unsupported); a product not on the
  * store's website maps to nothing. Custom options, tier prices, downloadable links, videos, the other
  * attributes and stock settings are mirrored as meta.
  */
@@ -38,7 +40,10 @@ final class ProductMapper implements Mapper
 {
     public const GENERATED_SKU_PREFIX = 'magento-';
 
-    private const VERSION = 3;
+    private const VERSION = 4;
+    private const WHOLE_PERCENT = '100';
+    /** Bundle option types a buyer can pick several products of. */
+    private const SEVERAL_CHOICES = ['checkbox', 'multi'];
     private const BUNDLE = 'bundle';
     /** Magento's custom option types; a time alone has no field in the companion. */
     private const OPTION_TYPES = [
@@ -91,8 +96,8 @@ final class ProductMapper implements Mapper
         if (!self::onWebsite($node, $store)) {
             return null;
         }
-        $bundle = $type === self::BUNDLE ? self::bundle($node, $title) : null;
-        $simple = in_array($type, self::SIMPLE_TYPES, true) || $bundle !== null;
+        $contents = $type === self::BUNDLE ? self::contents($node, $title) : null;
+        $simple = in_array($type, self::SIMPLE_TYPES, true) || $contents !== null;
         if (!$simple && $type !== MagentoReader::CONFIGURABLE) {
             throw new Unsupported("\"{$title}\" is a Magento {$type} product, which has no exact WooCommerce equivalent.");
         }
@@ -100,9 +105,9 @@ final class ProductMapper implements Mapper
         $variants = $simple
             ? [$this->variant($node, $node, (int) Fields::sourceId($node), $title, 1, $weightUnit, [])]
             : $this->children($node, $title, $weightUnit);
-        if ($bundle !== null) {
+        if ($contents !== null) {
             // A bundle's stock is its items'; Magento keeps none of its own.
-            $variants[0] = [...$variants[0], 'manage_stock' => false, 'stock_quantity' => null, 'backorders' => false];
+            $variants[0] = [...$variants[0], ...self::bundlePrice($node), 'manage_stock' => false, 'stock_quantity' => null, 'backorders' => false];
         }
         if ($variants === []) {
             throw new Unsupported("\"{$title}\" is a configurable product with no enabled child products, so nothing of it can be sold.");
@@ -133,9 +138,10 @@ final class ProductMapper implements Mapper
             'custom_attributes' => array_diff_key($attributes, array_flip(self::MAPPED_ATTRIBUTES)),
             'product' => [...Fields::details($node, self::DETAILS), ...($extension === null ? [] : Fields::details($extension, self::EXTENSION_DETAILS))],
             'variant_details' => $simple ? [] : self::childDetails($node),
-            'bundle' => $bundle,
+            'bundle' => $contents['bundle'] ?? null,
+            'composite' => $contents['composite'] ?? null,
             'product_options' => $options,
-        ], Fields::legacyPaths($urlKey), [...self::warnings($node, $title, $variants, $weightUnit), ...$optionWarnings]);
+        ], Fields::legacyPaths($urlKey), [...self::warnings($node, $title, $variants, $weightUnit), ...($contents['warnings'] ?? []), ...$optionWarnings]);
     }
 
     /**
@@ -215,32 +221,127 @@ final class ProductMapper implements Mapper
     }
 
     /**
-     * A bundle product's contents: each option offering one product is an item (optional unless the option is
-     * required), by SKU, priced by its items unless the bundle has a fixed price. An option offering a choice of
-     * products is a composite product, which a bundle can't hold (Unsupported).
+     * A bundle product's contents, by SKU. When each option offers one product they are a bundle's items, optional unless
+     * the option is required; when any offers a choice, every option is a slot of a composite. Priced by the products
+     * unless the bundle has a fixed price; a special price is a percentage of either.
      *
-     * @return array<string, mixed>
+     * @return array{bundle: array<string, mixed>|null, composite: array<string, mixed>|null, warnings: list<string>}
      */
-    private static function bundle(Node $product, string $title): array
+    private static function contents(Node $product, string $title): array
     {
+        $attributes = Fields::customAttributes($product);
+        $fixed = Fields::attribute($attributes, 'price_type') === self::FIXED_PRICE;
+        $special = self::bundleSpecial($attributes);
+        $discount = $fixed || $special === null ? 0.0 : (float) Decimal::subtract(self::WHOLE_PERCENT, $special);
+        $position = static fn(Node $a, Node $b): int => ($a->optionalInt('position') ?? 0) <=> ($b->optionalInt('position') ?? 0);
+        $options = $product->child('extension_attributes')?->list('bundle_product_options') ?? [];
+        usort($options, $position);
+        $warnings = [];
         $items = [];
-        foreach ($product->child('extension_attributes')?->list('bundle_product_options') ?? [] as $option) {
+        $slots = [];
+        $choice = false;
+        foreach ($options as $option) {
+            $name = $option->optionalString('title') ?? '';
+            $required = ($option->raw()['required'] ?? false) === true;
             $links = $option->list('product_links');
-            if (count($links) !== 1) {
-                throw new Unsupported("\"{$title}\" is a Magento bundle whose option \"{$option->optionalString('title')}\" offers a choice of products; that is a composite product, not a bundle.");
+            usort($links, $position);
+            if ($links === [] && $required) {
+                throw new Unsupported("\"{$title}\" is a Magento bundle whose required option \"{$name}\" has no products, so it can't be bought.");
             }
-            $qty = $links[0]->optionalDecimal('qty');
-            $items[] = BundleContract::item(
-                null,
-                $links[0]->string('sku'),
-                $qty === null ? 1 : max(1, (int) round((float) $qty)),
-                ($option->raw()['required'] ?? false) !== true,
-            );
+            foreach ($links as $link) {
+                if ($fixed && !Decimal::isZero($link->optionalDecimal('price'))) {
+                    throw new Unsupported("\"{$title}\" is a Magento bundle with a fixed price that charges extra for products of its option \"{$name}\"; WooCommerce would sell it without the extra.");
+                }
+                if (($link->optionalInt('can_change_quantity') ?? 0) !== 0) {
+                    $warnings["quantity {$name}"] = "\"{$title}\": Magento lets buyers change how many of its option \"{$name}\" they take; WooCommerce sells the default quantity.";
+                }
+                $items[] = BundleContract::item(null, $link->string('sku'), self::linkQuantity($link), !$required);
+            }
+            $choice = $choice || count($links) > 1;
+            if (count($links) > 1 && in_array($option->optionalString('type'), self::SEVERAL_CHOICES, true)) {
+                foreach ($links as $index => $link) {
+                    $slots[] = self::slot($option, "{$name}: {$link->string('sku')}", [$link], true, $discount, "-{$index}");
+                }
+                if ($required) {
+                    $warnings["several {$name}"] = "\"{$title}\": Magento asks for at least one product of its option \"{$name}\"; WooCommerce doesn't insist on one.";
+                }
+            } elseif ($links !== []) {
+                if (count(array_unique(array_map(self::linkQuantity(...), $links))) > 1) {
+                    throw new Unsupported("\"{$title}\" is a Magento bundle whose option \"{$name}\" offers its products in different quantities; a WooCommerce composite has one quantity per choice.");
+                }
+                $slots[] = self::slot($option, $name, $links, !$required, $discount);
+            }
         }
-        $fixed = Fields::attribute(Fields::customAttributes($product), 'price_type') === self::FIXED_PRICE;
+        if ($items === []) {
+            throw new Unsupported("\"{$title}\" is a Magento bundle with no items.");
+        }
 
-        return BundleContract::bundle($items, $fixed ? BundleContract::FIXED : BundleContract::SUM)
-            ?? throw new Unsupported("\"{$title}\" is a Magento bundle with no items.");
+        return [
+            'bundle' => $choice ? null : BundleContract::bundle($items, $fixed ? BundleContract::FIXED : BundleContract::SUM, $discount),
+            'composite' => $choice ? CompositeContract::composite($slots, $fixed ? CompositeContract::FIXED : CompositeContract::PER_ITEM) : null,
+            'warnings' => array_values($warnings),
+        ];
+    }
+
+    /**
+     * @param list<Node> $links
+     *
+     * @return array{key: string, title: string, skus: list<string>, default: ?string, quantity: int, optional: bool, discount: float}
+     */
+    private static function slot(Node $option, string $title, array $links, bool $optional, float $discount, string $suffix = ''): array
+    {
+        $default = null;
+        foreach ($links as $link) {
+            $default ??= ($link->raw()['is_default'] ?? false) === true ? $link->string('sku') : null;
+        }
+
+        return CompositeContract::component(
+            "option-{$option->int('option_id')}{$suffix}",
+            $title === '' ? "Option {$option->int('option_id')}" : $title,
+            array_map(static fn(Node $link): string => $link->string('sku'), $links),
+            $default,
+            self::linkQuantity($links[0]),
+            $optional,
+            $discount,
+        );
+    }
+
+    private static function linkQuantity(Node $link): int
+    {
+        return max(1, (int) round((float) ($link->optionalDecimal('qty') ?? '1')));
+    }
+
+    /**
+     * A bundle's special price, which Magento keeps as a percentage of its price (80 sells it at 80%); null for none.
+     *
+     * @param array<string, mixed> $attributes
+     */
+    private static function bundleSpecial(array $attributes): ?string
+    {
+        $special = Fields::attribute($attributes, 'special_price');
+        if ($special === null || !is_numeric($special)) {
+            return null;
+        }
+        $percent = Decimal::of($special);
+
+        return Decimal::isZero($percent) || Decimal::compare($percent, self::WHOLE_PERCENT) >= 0 ? null : $percent;
+    }
+
+    /**
+     * A bundle's own price: a fixed price with its special percentage taken, or none when its products price it.
+     *
+     * @return array{regular_price: string, sale_price: ?string}
+     */
+    private static function bundlePrice(Node $product): array
+    {
+        $attributes = Fields::customAttributes($product);
+        if (Fields::attribute($attributes, 'price_type') !== self::FIXED_PRICE) {
+            return ['regular_price' => '0', 'sale_price' => null];
+        }
+        $price = $product->optionalDecimal('price') ?? '0';
+        $special = self::bundleSpecial($attributes);
+
+        return ['regular_price' => $price, 'sale_price' => $special === null ? null : Decimal::shift(Decimal::product($price, $special), -2)];
     }
 
     /** The label of the option a child product has for an attribute (the child stores the option's value id). */

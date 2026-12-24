@@ -10,3 +10,4 @@ wp-woo-b2b-companies b80111d5253289e7a40f372cebed8666968f3b69 WooB2bCompanies
 wp-woo-discount-rules 1c69eb69ddbb1fc5af97adef75057821c44da9b1 WooDiscountRules
 wp-woo-returns 1b4411bd1b816bccb05d6eb054ceabd1b47d854e WooReturns
 wp-woo-product-options 916c85b446fa09e0dde3f81f429c819b99cf32c6 WooProductOptions
+wp-woo-composite-products 592d4a218b00a22cba2d002fcf54cbf39e6b89ec WooCompositeProducts

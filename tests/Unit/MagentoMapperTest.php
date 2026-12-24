@@ -153,19 +153,71 @@ final class MagentoMapperTest extends TestCase
 
     public function testBundlesWithAChoiceOfProductsAreComposites(): void
     {
-        $raw = $this->nodes('v1', Kind::Product)[4]->raw();
-        $extension = $raw['extension_attributes'];
-        self::assertIsArray($extension);
-        $options = $extension['bundle_product_options'];
-        self::assertIsArray($options);
-        self::assertIsArray($options[0]);
-        $links = $options[0]['product_links'];
-        self::assertIsArray($links);
-        $options[0]['product_links'] = [...$links, ['sku' => 'MAG-PRINT-1', 'qty' => 1]];
+        $link = static fn(string $sku, int $position, mixed ...$more): array => ['sku' => $sku, 'qty' => 1, 'position' => $position, 'is_default' => false, 'price' => 0, 'price_type' => 0, 'can_change_quantity' => 0, ...$more];
+        $option = static fn(int $id, string $type, string $title, bool $required, mixed ...$links): array => ['option_id' => $id, 'title' => $title, 'required' => $required, 'type' => $type, 'position' => $id, 'product_links' => array_values($links)];
+        /** @param list<string> $skus */
+        $slot = static fn(string $key, string $title, array $skus, ?string $default, int $quantity, bool $optional): array => ['key' => $key, 'title' => $title, 'skus' => $skus, 'default' => $default, 'quantity' => $quantity, 'optional' => $optional, 'discount' => 20.0];
 
-        $this->expectException(Unsupported::class);
-        $this->expectExceptionMessage('composite product');
-        (new ProductMapper(false))->map(new Node([...$raw, 'extension_attributes' => [...$extension, 'bundle_product_options' => $options]]));
+        $mapped = $this->bundle([
+            $option(2, 'checkbox', 'Extras', true, $link('CUP', 1, can_change_quantity: 1), $link('TIN', 2, is_default: true)),
+            $option(1, 'select', 'Kettle', true, $link('KETTLE-B', 2, qty: 2, is_default: true), $link('KETTLE-A', 1, qty: 2)),
+            $option(3, 'radio', 'Blanket', false, $link('BLANKET', 1)),
+        ], ['special_price' => '80']);
+        $product = Values::of($mapped);
+
+        self::assertNull($product->raw('bundle'));
+        self::assertSame(['components' => [
+            $slot('option-1', 'Kettle', ['KETTLE-A', 'KETTLE-B'], 'KETTLE-B', 2, false),
+            $slot('option-2-0', 'Extras: CUP', ['CUP'], null, 1, true),
+            $slot('option-2-1', 'Extras: TIN', ['TIN'], 'TIN', 1, true),
+            $slot('option-3', 'Blanket', ['BLANKET'], null, 1, true),
+        ], 'pricing' => 'per_item'], $product->raw('composite'));
+        self::assertSame('0', $product->records('variants')[0]->string('regular_price'), 'its products price it');
+        self::assertNull($product->records('variants')[0]->nullableString('sale_price'), 'its special price is a percentage off them');
+        self::assertCount(2, array_filter($mapped->warnings, static fn(string $warning): bool => str_contains($warning, '"Extras"')));
+
+        $fixed = Values::of($this->bundle([$option(1, 'select', 'Kettle', true, $link('KETTLE-A', 1), $link('KETTLE-B', 2))], ['price_type' => '1', 'special_price' => '80'], 160));
+        self::assertSame('fixed', $fixed->record('composite')?->string('pricing'));
+        self::assertSame('160', $fixed->records('variants')[0]->string('regular_price'));
+        self::assertSame('128', $fixed->records('variants')[0]->nullableString('sale_price'), '80% of its price, not 80');
+    }
+
+    public function testBundlesWooCommerceWouldSellWrongAreUnsupported(): void
+    {
+        /** @param array<string, mixed> ...$links */
+        $option = static fn(array ...$links): array => ['option_id' => 1, 'title' => 'Kettle', 'required' => true, 'type' => 'select', 'position' => 1, 'product_links' => array_values($links)];
+        foreach ([
+            'charges extra' => [$option(['sku' => 'A', 'qty' => 1, 'price' => 5]), ['price_type' => '1']],
+            'different quantities' => [$option(['sku' => 'A', 'qty' => 1], ['sku' => 'B', 'qty' => 2]), []],
+            'has no products' => [$option(), []],
+        ] as $message => [$options, $attributes]) {
+            try {
+                $this->bundle([$options], $attributes);
+                self::fail($message);
+            } catch (Unsupported $e) {
+                self::assertStringContainsString($message, $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * The fixture's bundle with these options, attributes and price.
+     *
+     * @param list<array<string, mixed>> $options
+     * @param array<string, string> $attributes
+     */
+    private function bundle(array $options, array $attributes, int $price = 0): Desired
+    {
+        $raw = $this->nodes('v1', Kind::Product)[4]->raw();
+        self::assertIsArray($raw['extension_attributes']);
+        $custom = array_map(static fn(string $code, string $value): array => ['attribute_code' => $code, 'value' => $value], array_keys($attributes), $attributes);
+
+        return (new ProductMapper(false))->map(new Node([
+            ...$raw,
+            'price' => $price,
+            'custom_attributes' => $custom,
+            'extension_attributes' => [...$raw['extension_attributes'], 'bundle_product_options' => $options],
+        ])) ?? self::fail('the bundle is mapped');
     }
 
     public function testProductsElsewhereAndChangedProducts(): void
