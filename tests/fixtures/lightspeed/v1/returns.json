@@ -1,0 +1,33 @@
+{
+  "request": {
+    "path": "/en/returns.json"
+  },
+  "response": {
+    "returns": [
+      {
+        "id": 1201,
+        "createdAt": "2026-09-04T15:00:00+00:00",
+        "updatedAt": "2026-09-04T15:00:00+00:00",
+        "customerId": 801,
+        "orderId": 701,
+        "status": "authorized",
+        "numProducts": 1,
+        "priceExcl": "22.50",
+        "priceIncl": "23.63",
+        "isStockAdjusted": false,
+        "returnReason": "Arrived chipped",
+        "returnAction": "",
+        "customerComment": "",
+        "staffNote": "",
+        "mailMessage": "",
+        "notifyStatus": false,
+        "orderProducts": [
+          {
+            "id": 7011,
+            "quantity": 1
+          }
+        ]
+      }
+    ]
+  }
+}

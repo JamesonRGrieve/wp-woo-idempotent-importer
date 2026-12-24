@@ -10,6 +10,7 @@ use DateTimeImmutable;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
@@ -23,6 +24,7 @@ use IdempotentImporter\Source\Lightspeed\Mapping\Fields;
 use IdempotentImporter\Source\Lightspeed\Mapping\OrderMapper;
 use IdempotentImporter\Source\Lightspeed\Mapping\PageMapper;
 use IdempotentImporter\Source\Lightspeed\Mapping\ProductMapper;
+use IdempotentImporter\Source\Lightspeed\Mapping\ReturnMapper;
 use IdempotentImporter\Source\Lightspeed\Mapping\ReviewMapper;
 use IdempotentImporter\Source\Lightspeed\Mapping\ShopMapper;
 use IdempotentImporter\Source\Lightspeed\Mapping\UrlRedirectMapper;
@@ -371,6 +373,41 @@ final class LightspeedMapperTest extends TestCase
 
         self::assertSame([['name' => 'Cash on delivery', 'total' => '2.5', 'taxes' => [['title' => 'GST', 'rate' => '0.05', 'amount' => '0.13']]]], $mapped->raw('fees'));
         self::assertSame([['title' => 'Tax', 'rate' => null, 'order_amount' => '1']], $mapped->raw('tax_lines'));
+    }
+
+    public function testReturns(): void
+    {
+        [$return] = $this->nodes('v1', Kind::Return);
+        $request = Values::of((new ReturnMapper())->map($return))->record('request');
+
+        self::assertSame([
+            'order_gid' => 'gid://lightspeed/Order/701',
+            'status' => 'approved',
+            'items' => [['line_item_gid' => 'gid://lightspeed/OrderProduct/7011', 'quantity' => 1]],
+            'created_at' => '2026-09-04T15:00:00Z',
+            'reason' => 'Arrived chipped',
+            'note' => null,
+        ], $request?->all());
+
+        $this->expectException(Unsupported::class);
+        (new ReturnMapper())->map(new Node([...$return->raw(), 'orderProducts' => []], $return->id()));
+    }
+
+    public function testTranslations(): void
+    {
+        $category = $this->nodes('v1', Kind::CollectionTranslation)[0];
+        $fields = (new PairTranslationMapper(Kind::CollectionTranslation, new CategoryMapper()))->map($category)?->fields;
+        self::assertSame(['gid://lightspeed/Category/401', 'en_GB', 'fr_CA', 'Arts de la table', 'arts-de-la-table-fr-ca'], [$fields['of'] ?? null, $fields['from'] ?? null, $fields['language'] ?? null, $fields['name'] ?? null, $fields['slug'] ?? null]);
+
+        $mapper = new PairTranslationMapper(Kind::ProductTranslation, new ProductMapper(false));
+        $products = [];
+        foreach ($this->nodes('v1', Kind::ProductTranslation) as $node) {
+            $products[$node->id()] = $mapper->map($node);
+        }
+        self::assertSame(['gid://lightspeed/Product/501@fr_CA', 'gid://lightspeed/Product/502@fr_CA', 'gid://lightspeed/Product/503@fr_CA'], array_keys($products), 'none in a language the shop has switched off');
+        self::assertSame(['Tasse en grès', 'tasse-en-gres'], [$products['gid://lightspeed/Product/501@fr_CA']?->fields['name'], $products['gid://lightspeed/Product/501@fr_CA']?->fields['slug']]);
+        self::assertContains('Ardoise', array_merge(...array_map(array_values(...), array_values((array) $products['gid://lightspeed/Product/502@fr_CA']?->fields['options']))));
+        self::assertNull($products['gid://lightspeed/Product/503@fr_CA'], 'a product with no words in the language has no translation');
     }
 
     public function testPages(): void

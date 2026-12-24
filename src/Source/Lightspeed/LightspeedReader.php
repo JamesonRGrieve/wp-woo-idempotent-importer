@@ -12,9 +12,11 @@ use DateTimeZone;
 use IdempotentImporter\Http\HttpTransport;
 use IdempotentImporter\Http\RateLimit;
 use IdempotentImporter\Http\Sleeper;
+use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Lightspeed\Mapping\Fields;
+use IdempotentImporter\Source\Lightspeed\Mapping\ProductMapper;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\Page;
 use IdempotentImporter\Source\Rest\RestClient;
@@ -76,7 +78,9 @@ final class LightspeedReader implements SourceReader
     private const PHASE_RULES = 'rules';
     private const CURSOR_SEPARATOR = ':';
     private const FIRST_PAGE = 1;
-    private const INCREMENTAL = [Kind::Product, Kind::Customer, Kind::Order];
+    /** What Lightspeed keeps of a category or product per language. */
+    private const WORDS = ['url', 'title', 'fulltitle', 'description', 'content'];
+    private const INCREMENTAL = [Kind::Product, Kind::ProductTranslation, Kind::Customer, Kind::Order, Kind::Return];
     /** Kinds read as Lightspeed sends them: kind → [resource path, single envelope, list envelope, identity type]. */
     private const PLAIN = [
         'collection' => ['/categories', 'category', 'categories', 'Category'],
@@ -84,6 +88,7 @@ final class LightspeedReader implements SourceReader
         'discount' => ['/discounts', 'discount', 'discounts', 'Discount'],
         'page' => ['/textpages', 'textpage', 'textpages', 'Textpage'],
         'blog' => ['/blogs', 'blog', 'blogs', 'Blog'],
+        'return' => ['/returns', 'return', 'returns', 'Return'],
         'review' => ['/reviews', 'review', 'reviews', 'Review'],
     ];
 
@@ -93,7 +98,13 @@ final class LightspeedReader implements SourceReader
     /** @var array<int, string>|null blog id → URL */
     private ?array $blogUrls = null;
 
-    public function __construct(private readonly RestClient $client) {}
+    /** @var list<Node>|null the shop's active languages */
+    private ?array $languages = null;
+    /** @var array<string, self>|null locale → a reader of the shop in it */
+    private ?array $translations = null;
+
+    /** The languages share a client: Lightspeed's limits are the key's, whatever the language. */
+    public function __construct(private readonly RestClient $client, private readonly string $language) {}
 
     public static function connect(string $apiBase, string $language, #[\SensitiveParameter] string $apiKey, #[\SensitiveParameter] string $apiSecret, HttpTransport $transport, Sleeper $sleeper): self
     {
@@ -104,7 +115,7 @@ final class LightspeedReader implements SourceReader
 
         $rateLimit = new RateLimit(requestsPerSecond: RateLimit::perPeriod(self::REQUESTS_PER_HOUR, self::SECONDS_PER_HOUR));
 
-        return new self(new RestClient('Lightspeed eCom', rtrim($apiBase, '/') . '/' . $language, $authorizer, $transport, $sleeper, $rateLimit));
+        return new self(new RestClient('Lightspeed eCom', rtrim($apiBase, '/'), $authorizer, $transport, $sleeper, $rateLimit), $language);
     }
 
     public function shop(): Node
@@ -120,6 +131,8 @@ final class LightspeedReader implements SourceReader
         return match ($kind) {
             Kind::Product => $this->products($cursor, $since),
             Kind::Order => $this->orders($cursor, $since),
+            Kind::CollectionTranslation => $this->translatedCategories($cursor),
+            Kind::ProductTranslation => $this->translatedProducts($cursor, $since),
             Kind::Article => $this->articles($cursor),
             Kind::UrlRedirect => $this->redirects($cursor),
             Kind::Discount => $this->discounts($cursor),
@@ -153,6 +166,104 @@ final class LightspeedReader implements SourceReader
         [$items, $next] = $this->listPage("{$path}.json", $listKey, $query, self::pageNumber($cursor), self::PAGE_SIZE);
 
         return self::paged(array_map(static fn(Node $item): Node => self::identified($type, $item->int('id'), $item->raw()), $items), $next);
+    }
+
+    /** @return array<string, self> the shop's other active languages, by locale */
+    private function translations(): array
+    {
+        if ($this->translations !== null) {
+            return $this->translations;
+        }
+        $readers = [];
+        foreach ($this->languages() as $language) {
+            if ($language->string('code') !== $this->language) {
+                $readers[$language->string('locale')] = new self($this->client, $language->string('code'));
+            }
+        }
+
+        return $this->translations = $readers;
+    }
+
+    /** @return list<Node> */
+    private function languages(): array
+    {
+        return $this->languages ??= array_values(array_filter($this->all('/languages.json', 'languages', []), static fn(Node $language): bool => ($language->raw()['isActive'] ?? false) === true));
+    }
+
+    /** The locale of the language the shop is read in. */
+    private function locale(): string
+    {
+        foreach ($this->languages() as $language) {
+            if ($language->string('code') === $this->language) {
+                return $language->string('locale');
+            }
+        }
+
+        throw new SourceError("Lightspeed eCom doesn't have \"{$this->language}\" among the shop's active languages; enter the code of one that is.");
+    }
+
+    private function translatedCategories(?string $cursor): Page
+    {
+        if ($this->translations() === []) {
+            return new Page([], false, null);
+        }
+        $originals = $this->plain(Kind::Collection, $cursor, null);
+        $nodes = [];
+        foreach ($this->translations() as $locale => $reader) {
+            $translated = [];
+            foreach ($reader->plain(Kind::Collection, $cursor, null)->nodes as $category) {
+                $translated[$category->id()] = $category;
+            }
+            foreach ($originals->nodes as $original) {
+                if (isset($translated[$original->id()])) {
+                    $nodes[] = PairTranslationMapper::node($original, $this->locale(), self::inWords($original, $translated[$original->id()], []), $locale);
+                }
+            }
+        }
+
+        return new Page($nodes, $originals->hasNextPage, $originals->endCursor);
+    }
+
+    /** The products a run reads, each beside its words in every other language of the shop. */
+    private function translatedProducts(?string $cursor, ?DateTimeImmutable $since): Page
+    {
+        if ($this->translations() === []) {
+            return new Page([], false, null);
+        }
+        $originals = $this->products($cursor, $since);
+        $nodes = [];
+        foreach ($originals->nodes as $original) {
+            $id = self::numericId($original->id());
+            $variants = $original->list('variants');
+            $named = count($variants) > 1 || ($variants !== [] && ProductMapper::options($variants[0]) !== []);
+            foreach ($this->translations() as $locale => $reader) {
+                $translated = $reader->one("/products/{$id}.json", 'product');
+                if ($translated !== null) {
+                    $words = $named ? ['variants' => self::raws($reader->all('/variants.json', 'variants', ['product' => $id]))] : [];
+                    $nodes[] = PairTranslationMapper::node($original, $this->locale(), self::inWords($original, $translated, $words), $locale);
+                }
+            }
+        }
+
+        return new Page($nodes, $originals->hasNextPage, $originals->endCursor);
+    }
+
+    /**
+     * An object with its words in another language; what has none there keeps the original's.
+     *
+     * @param array<string, mixed> $more
+     */
+    private static function inWords(Node $original, Node $translated, array $more): Node
+    {
+        $words = [];
+        foreach (self::WORDS as $field) {
+            $text = Fields::text($translated, $field);
+            if ($text !== null) {
+                $words[$field] = $text;
+            }
+        }
+
+        return new Node([...$original->raw(), ...$words, ...$more], $original->id());
     }
 
     /** Discount codes, then the automatic discount rules. */
@@ -437,13 +548,13 @@ final class LightspeedReader implements SourceReader
     /** One object by its path, unwrapped from its envelope; null when Lightspeed has no such object. */
     private function one(string $path, string $key): ?Node
     {
-        return $this->client->get($path)?->requiredChild($key);
+        return $this->client->get("/{$this->language}{$path}")?->requiredChild($key);
     }
 
     /** @param array<string, scalar> $query */
     private function required(string $path, array $query = []): Node
     {
-        return $this->client->get($path, $query) ?? throw new SourceError("Lightspeed eCom has no {$path} for this shop.");
+        return $this->client->get("/{$this->language}{$path}", $query) ?? throw new SourceError("Lightspeed eCom has no {$path} for this shop.");
     }
 
     /** @return array<string, string> the change filter, from SINCE_MARGIN before $since */

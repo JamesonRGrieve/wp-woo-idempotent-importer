@@ -116,6 +116,8 @@ final class Returns
                 $order->get_id(),
                 $items,
                 ReturnStatus::from($request->string('status')),
+                $request->nullableString('reason') ?? '',
+                $request->nullableString('note') ?? '',
                 externalId: $gid,
                 requestedAt: $createdAt === null ? null : new DateTimeImmutable($createdAt),
             ));

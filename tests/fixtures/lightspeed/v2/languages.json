@@ -1,0 +1,33 @@
+{
+  "request": {
+    "path": "/en/languages.json"
+  },
+  "response": {
+    "languages": [
+      {
+        "id": 19,
+        "isActive": true,
+        "isDefault": false,
+        "code": "fc",
+        "locale": "fr_CA",
+        "title": "Français (CA)"
+      },
+      {
+        "id": 18,
+        "isActive": true,
+        "isDefault": true,
+        "code": "en",
+        "locale": "en_GB",
+        "title": "English"
+      },
+      {
+        "id": 20,
+        "isActive": false,
+        "isDefault": false,
+        "code": "de",
+        "locale": "de_DE",
+        "title": "Deutsch"
+      }
+    ]
+  }
+}

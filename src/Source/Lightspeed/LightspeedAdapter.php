@@ -10,6 +10,7 @@ use IdempotentImporter\Config\Credentials;
 use IdempotentImporter\Config\Settings;
 use IdempotentImporter\Http\HttpTransport;
 use IdempotentImporter\Http\SystemSleeper;
+use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Adapter;
 use IdempotentImporter\Source\Lightspeed\Mapping\ArticleMapper;
@@ -20,6 +21,7 @@ use IdempotentImporter\Source\Lightspeed\Mapping\DiscountMapper;
 use IdempotentImporter\Source\Lightspeed\Mapping\OrderMapper;
 use IdempotentImporter\Source\Lightspeed\Mapping\PageMapper;
 use IdempotentImporter\Source\Lightspeed\Mapping\ProductMapper;
+use IdempotentImporter\Source\Lightspeed\Mapping\ReturnMapper;
 use IdempotentImporter\Source\Lightspeed\Mapping\ReviewMapper;
 use IdempotentImporter\Source\Lightspeed\Mapping\ShopMapper;
 use IdempotentImporter\Source\Lightspeed\Mapping\UrlRedirectMapper;
@@ -60,7 +62,8 @@ final class LightspeedAdapter implements Adapter
     public function kinds(): array
     {
         return [
-            Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order, Kind::Page,
+            Kind::Shop, Kind::Collection, Kind::CollectionTranslation, Kind::Product, Kind::ProductTranslation,
+            Kind::Customer, Kind::Discount, Kind::Order, Kind::Return, Kind::Page,
             Kind::Blog, Kind::Article, Kind::UrlRedirect, Kind::Review,
         ];
     }
@@ -70,10 +73,13 @@ final class LightspeedAdapter implements Adapter
         return [
             new ShopMapper(),
             new CategoryMapper(),
+            new PairTranslationMapper(Kind::CollectionTranslation, new CategoryMapper()),
             new ProductMapper($settings->generateMissingSkus),
+            new PairTranslationMapper(Kind::ProductTranslation, new ProductMapper($settings->generateMissingSkus)),
             new CustomerMapper(),
             new DiscountMapper(),
             new OrderMapper(),
+            new ReturnMapper(),
             new PageMapper(),
             new BlogMapper(),
             new ArticleMapper(),

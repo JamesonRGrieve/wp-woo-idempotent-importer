@@ -12,10 +12,10 @@ WordPress / WooCommerce home; fields with no native home are kept on the object 
 read it. Gaps are decisions for the operator, tracked on the Deck card.
 
 Access: an API key created in the eCom back office (Settings → Developers / API keys) with read permissions
-for the shop, catalog (products, variants, categories, brands), customers, orders, invoices and shipments,
+for the shop, catalog (products, variants, categories, brands), customers, orders, returns, invoices and shipments,
 discounts, content (text pages, blogs) and reviews. The operator enters the key and its secret (sent as HTTP
 Basic authentication), the shop's cluster (`eu1` → `https://api.webshopapp.com`, `us1` →
-`https://api.shoplightspeed.com`) and the language code whose content is mirrored (one of bg, fc, da, nl,
+`https://api.shoplightspeed.com`) and the language code whose content is the original (one of bg, fc, da, nl,
 en, us, fr, de, el, it, no, pl, pt, ru, es, sv, tr; requests go to `<cluster>/<language>/`). Webhooks
 exist but the plugin's webhook endpoint is Shopify's; scheduled runs keep the mirror current.
 
@@ -29,7 +29,7 @@ alone and a 429 is retried with backoff
 requests per product (variants, images, category links) and four per order (lines, shipments, invoices,
 and the items of each credit note), plus one per page of each list.
 
-Products, customers and orders are incremental (`updated_at_min`). A product is also re-read when one of its
+Products (and their translations), customers, orders and returns are incremental (`updated_at_min`). A product is also re-read when one of its
 variants changed, and an order when one of its shipments or invoices changed (credit notes are invoices).
 The filter takes a time without a zone, so runs ask from a day before the last run. The other kinds are
 read in full (unchanged objects are skipped by hash). Full runs retire the copies of anything Lightspeed no
@@ -48,6 +48,8 @@ without tax: a retail shop shows prices with tax, a B2B shop (`isB2b`) without, 
 | Categories | `product_cat` terms | Title, the slug its URL ends in, content (else the short description) as the description, image, parent. Long title, short description, visibility, depth, path, page type, sort order and sorting are meta. The old category URL (`/<category url>`, the whole tree path) 301s to the term. |
 | Products | Products | Visible → publish, hidden → private. Content HTML, URL as slug, creation time. Long title, short description, template data fields, option set, supplier id and delivery-date id are meta. The old product URL (`/<url>.html`) 301s to the product. |
 | Variants | Simple product (one variant without matrix options) or variable product with global attributes and variations | A variant is identified by its Lightspeed id (stable across edits), the id an order line links to. Matrix options → attributes (option name → chosen value); several variants without matrix options get one "Variant" attribute valued by each variant's title. Price with or without tax (see above); an old price above the price makes the old price the regular price and the price the sale price. Cost, SKU (optional generated `lightspeed-<variant id>`), EAN as GTIN, HS code, variant image, weight in its own unit (g, kg, oz, lb → lbs). Article code, unit price, the prices on the other side of tax, stock alert and buy limits, volume, dimensions, tax settings and withdrawal flag are meta. |
+| Categories and products in the shop's other active languages | Translations (wp-woo-polylang, with Polylang) | Title, URL, content and option values, if the site has that language and the words differ from the original's; everything else is the original's. The reference doesn't say what an untranslated text reads as: an empty one and one equal to the original both count as none. Costs the product's reads again, plus one or two requests per product and language. |
+| Returns | Returns on their orders (wp-woo-returns) | Lines, quantities, status, reason and staff note. New and pending are requested, authorized is approved, repaired and refunded are completed. No money moves (a credit note is the refund) and nothing is restocked. Without the companion returns are not mirrored. |
 | Stock | Stock quantity per variant | Tracking `disabled` → unmanaged; `enabled` → managed, no backorders; `indicator` → managed, backorders allowed. Stock sold is volatile and not mirrored. |
 | Product images | Media library, featured image + gallery (by sort order) | Full-size `src`; the product's main image when it has no image list. |
 | Brand | WooCommerce brand | The brand's title (read once per brand). |
@@ -79,11 +81,11 @@ without tax: a retail shop shows prices with tax, a B2B shop (`isB2b`) without, 
 | Product tags, blog article tags | Kept in separate tag-link resources (two more requests per object); not read | Reading `tags/products` and `blogs/articles/tags` |
 | Product attributes, filters and filter values, relations, metafields, quantity discounts, suppliers and delivery dates as objects | No WooCommerce schema; supplier and delivery-date ids are meta | Product add-ons / tiered-pricing plugins |
 | Customer groups, customer metafields, logins | No WooCommerce schema | A customer-groups plugin |
-| Order custom fields (`customFields` on a line), order events, order metafields, returns, tickets | No WooCommerce schema; not read | — |
+| Order custom fields (`customFields` on a line), order events, order metafields, tickets | No WooCommerce schema; not read | — |
 | Shipping methods, payment methods, taxes and tax overrides as configuration | Store configuration, not history; each order keeps its titles and amounts | Tax class mapping |
 | State and province on customers and the shop | Customers and the shop carry the region by name ("Nova Scotia"), kept as text; orders carry the code Lightspeed resolved | A name → code lookup on the WordPress side |
 | Category hierarchy and visibility | The writer doesn't set term parents; parent and visibility are meta | Parent support in the term writer |
-| Content in other shop languages | One language per import (requests are per language) | One WordPress site, or a translation plugin, per language |
+| Pages, blogs and articles in other shop languages | Only categories and products are read in every language | The page and post writers for translations |
 | Multi-currency orders | Orders name no currency; every order is mirrored in the shop's currency | — |
 | Blog comments | Not read | The comment writer for Lightspeed comments |
 | Reviewer email, verified purchase | Lightspeed sends neither | — |

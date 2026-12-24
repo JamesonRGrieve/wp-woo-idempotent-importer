@@ -138,7 +138,7 @@ final class LightspeedReaderTest extends TestCase
         self::assertContains(self::SHOP . '/products/501.json', array_column($transport->requests, 'url'));
         self::assertContains(self::SHOP . '/orders/701.json', array_column($transport->requests, 'url'));
         foreach (Kind::SYNC_ORDER as $kind) {
-            self::assertSame(in_array($kind, [Kind::Product, Kind::Customer, Kind::Order], true), $reader->isIncremental($kind), $kind->value);
+            self::assertSame(in_array($kind, [Kind::Product, Kind::ProductTranslation, Kind::Customer, Kind::Order, Kind::Return], true), $reader->isIncremental($kind), $kind->value);
         }
     }
 
@@ -176,6 +176,15 @@ final class LightspeedReaderTest extends TestCase
         self::assertSame(['gid://lightspeed/Textpage/1101', 'gid://lightspeed/Textpage/1102'], self::gids($this->all($reader, Kind::Page)));
         self::assertSame(['gid://lightspeed/Blog/1201'], self::gids($this->all($reader, Kind::Blog)));
         self::assertSame(['gid://lightspeed/Review/1501', 'gid://lightspeed/Review/1502'], self::gids($this->all($reader, Kind::Review)));
+    }
+
+    public function testCategoriesAreReadOnceMoreInEachActiveLanguage(): void
+    {
+        $transport = self::transport('v1');
+        $reader = $this->reader($transport);
+        $this->all($reader, Kind::CollectionTranslation);
+
+        self::assertSame([self::SHOP . '/languages.json?page=1&limit=250', self::SHOP . '/categories.json?page=1&limit=250', self::API_BASE . '/fc/categories.json?page=1&limit=250'], array_column($transport->requests, 'url'), 'one more list per language');
     }
 
     public function testOneObjectByItsIdentity(): void

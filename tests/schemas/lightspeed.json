@@ -621,6 +621,44 @@
           }
         }
       }
+    },
+    "/languages.json": {
+      "get": {
+        "externalDocs": {
+          "url": "https://developers.lightspeedhq.com/ecom/endpoints/language/"
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopLanguageListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/returns.json": {
+      "get": {
+        "externalDocs": {
+          "url": "https://developers.lightspeedhq.com/ecom/endpoints/return/"
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3376,6 +3414,167 @@
         },
         "required": [
           "discount_rule"
+        ]
+      },
+      "ShopLanguage": {
+        "type": "object",
+        "description": "Transcribed from https://developers.lightspeedhq.com/ecom/endpoints/language/",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "isActive",
+          "code",
+          "locale"
+        ]
+      },
+      "Return": {
+        "type": "object",
+        "description": "Transcribed from https://developers.lightspeedhq.com/ecom/endpoints/return/",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "integer"
+          },
+          "orderId": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "pending",
+              "authorized",
+              "repaired",
+              "refunded",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "numProducts": {
+            "type": "integer"
+          },
+          "priceExcl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "priceIncl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "isStockAdjusted": {
+            "type": "boolean"
+          },
+          "returnReason": {
+            "type": "string"
+          },
+          "returnAction": {
+            "type": "string"
+          },
+          "customerComment": {
+            "type": "string"
+          },
+          "staffNote": {
+            "type": "string"
+          },
+          "mailMessage": {
+            "type": "string"
+          },
+          "notifyStatus": {
+            "type": "boolean"
+          },
+          "orderProducts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "quantity": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "status",
+          "orderProducts"
+        ]
+      },
+      "ShopLanguageListResponse": {
+        "type": "object",
+        "description": "Transcribed from https://developers.lightspeedhq.com/ecom/endpoints/language/",
+        "properties": {
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopLanguage"
+            }
+          }
+        },
+        "required": [
+          "languages"
+        ]
+      },
+      "ReturnListResponse": {
+        "type": "object",
+        "description": "Transcribed from https://developers.lightspeedhq.com/ecom/endpoints/return/",
+        "properties": {
+          "returns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Return"
+            }
+          }
+        },
+        "required": [
+          "returns"
         ]
       }
     }
