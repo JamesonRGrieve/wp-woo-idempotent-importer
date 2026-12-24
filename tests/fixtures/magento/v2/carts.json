@@ -38,9 +38,18 @@
         "billing_address": {
           "id": 721,
           "region": "",
+          "region_id": 0,
+          "region_code": "",
+          "country_id": "",
           "street": [
             ""
-          ]
+          ],
+          "telephone": "",
+          "postcode": "",
+          "city": "",
+          "firstname": "",
+          "lastname": "",
+          "email": ""
         },
         "currency": {
           "global_currency_code": "CAD",

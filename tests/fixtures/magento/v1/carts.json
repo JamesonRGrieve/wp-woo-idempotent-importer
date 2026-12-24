@@ -47,9 +47,19 @@
         },
         "billing_address": {
           "id": 711,
+          "region": "British Columbia",
+          "region_id": 67,
+          "region_code": "BC",
+          "country_id": "CA",
+          "street": [
+            "18 Wharf Street"
+          ],
           "telephone": "+1 250-555-0141",
+          "postcode": "V8W 1T3",
+          "city": "Victoria",
           "firstname": "Maeve",
-          "lastname": "Doucet"
+          "lastname": "Doucet",
+          "email": "maeve@example.com"
         },
         "currency": {
           "global_currency_code": "CAD",
@@ -89,9 +99,18 @@
         "billing_address": {
           "id": 721,
           "region": "",
+          "region_id": 0,
+          "region_code": "",
+          "country_id": "",
           "street": [
             ""
-          ]
+          ],
+          "telephone": "",
+          "postcode": "",
+          "city": "",
+          "firstname": "",
+          "lastname": "",
+          "email": ""
         },
         "currency": {
           "global_currency_code": "CAD",
