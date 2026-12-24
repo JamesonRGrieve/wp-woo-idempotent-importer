@@ -113,10 +113,10 @@ final class ListingMapper implements Mapper
      */
     private static function productOptions(Node $listing, string $title): array
     {
-        $personalization = $listing->child('personalization');
+        $personalization = $listing->child('personalization') ?? new Node([]);
         $options = [];
         $unknown = [];
-        foreach (is_array($personalization?->raw()['personalization_questions'] ?? null) ? $personalization->list('personalization_questions') : [] as $question) {
+        foreach (is_array($personalization->raw()['personalization_questions'] ?? null) ? $personalization->list('personalization_questions') : [] as $question) {
             $label = (string) Fields::text($question->string('question_text'));
             $type = self::QUESTION_TYPES[$question->string('question_type')] ?? null;
             if ($type === null || $type === ProductOptionsContract::FILE && ($question->optionalInt('max_allowed_files') ?? 1) > 1) {
