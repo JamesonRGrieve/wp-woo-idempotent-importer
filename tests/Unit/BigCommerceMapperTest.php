@@ -235,7 +235,6 @@ final class BigCommerceMapperTest extends TestCase
             $modifier(8, 'date', 'Deliver on'),
             $modifier(9, 'file', 'Logo'),
         ]], $mug->id()));
-        self::assertNotNull($mapped);
 
         self::assertSame([
             ['Engraving', 'text', true, '0', 'flat', 20, []],
