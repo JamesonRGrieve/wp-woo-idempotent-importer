@@ -93,7 +93,7 @@ final class Operations
             self::ESTIMATES => 'query Estimates($businessId: ID!, $page: Int!, $pageSize: Int!, $modifiedAtAfter: DateTime) {
   business(id: $businessId) {
     id
-    estimates(page: $page, pageSize: $pageSize, sort: [CREATED_AT_ASC], modifiedAtAfter: $modifiedAtAfter) {
+    estimates(page: $page, pageSize: $pageSize, sort: CREATED_AT_ASC, modifiedAtAfter: $modifiedAtAfter) {
       ' . self::PAGE_INFO . '
       edges { node {
         id createdAt modifiedAt status estimateNumber estimateDate dueDate memo
