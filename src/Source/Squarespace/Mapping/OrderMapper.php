@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\Squarespace\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\TrackingContract;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\SourceError;
@@ -28,7 +29,7 @@ final class OrderMapper implements Mapper
 {
     public const SOURCE = 'squarespace';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const INCLUSIVE = 'INCLUSIVE';
     private const GIFT_CARD = 'GIFT_CARD';
     private const PERCENT_PLACES = 2;
@@ -93,6 +94,7 @@ final class OrderMapper implements Mapper
             'fees' => [],
             'refunds' => self::refunds($payments),
             'notes' => self::notes($node, $orderId),
+            'tracking' => self::tracking($node, $orderId),
             'order' => $node->only(self::DETAILS),
         ]);
     }
@@ -292,5 +294,22 @@ final class OrderMapper implements Mapper
         }
 
         return $notes;
+    }
+
+    /** @return list<array{gid: string, number: string, carrier: ?string, url: ?string, shipped_at: string}> */
+    private static function tracking(Node $order, string $orderId): array
+    {
+        $parcels = [];
+        foreach ($order->list('fulfillments') as $index => $fulfillment) {
+            $parcels[] = TrackingContract::parcel(
+                Fields::id('Fulfillment', "{$orderId}-{$index}"),
+                $fulfillment->optionalString('trackingNumber'),
+                $fulfillment->optionalString('carrierName'),
+                $fulfillment->optionalString('trackingUrl'),
+                Fields::time($fulfillment, 'shipDate') ?? Fields::requiredTime($order, 'createdOn'),
+            );
+        }
+
+        return TrackingContract::parcels($parcels);
     }
 }

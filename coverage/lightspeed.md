@@ -64,6 +64,7 @@ without tax: a retail shop shows prices with tax, a B2B shop (`isB2b`) without, 
 | Coupon code on the order | Coupon line; line discounts in the discount total | |
 | Credit notes (invoices with `isCreditNote`) | WooCommerce refunds (no money moves, nothing restocked) | Amount with tax, credited product lines with their quantities and amounts. |
 | Shipments | A private order note each, once | Number, state, tracking code. |
+| Tracking numbers, for the customer | Order meta in the format Advanced Shipment Tracking for WooCommerce reads | With that free plugin active, customers see the carrier, number and link on their order and in its emails. The link is the plugin's own for a carrier it knows by name, else the one the source gave. Numbers entered in the shop are kept. |
 | Staff memo, customer comment | A private order note, the customer note | |
 | Payment and shipment states and data, channel, custom status, discount details, delivery and shipping dates, company details, language | Order meta | |
 | Text pages | WordPress pages | Content, URL as slug, creation time as publication time; hidden → draft. Sort order and lock are meta. The old URL (`/service/<url>`) 301s to the page. |

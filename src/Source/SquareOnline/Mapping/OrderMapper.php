@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\SquareOnline\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\TrackingContract;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
@@ -28,7 +29,7 @@ final class OrderMapper implements Mapper
 {
     public const SOURCE = 'square';
 
-    private const VERSION = 2;
+    private const VERSION = 3;
     /**
      * Where WooCommerce Square keeps the Square order it pushed for a WooCommerce order: each of its payment
      * gateways stores it as `_wc_<gateway id>_square_order_id` (woocommerce/woocommerce-square at a4ca019,
@@ -132,6 +133,7 @@ final class OrderMapper implements Mapper
                 'lines' => [],
             ], $refunds),
             'notes' => self::notes($node),
+            'tracking' => self::tracking($node),
             'exchange_credit' => self::exchangeCredit($node),
             'original_meta' => array_map(static fn(string $key): array => ['key' => $key, 'value' => $orderId], self::WOOCOMMERCE_SQUARE_ORDER_META),
         ]);
@@ -393,5 +395,22 @@ final class OrderMapper implements Mapper
         }
 
         return $notes;
+    }
+
+    /** @return list<array{gid: string, number: string, carrier: ?string, url: ?string, shipped_at: string}> */
+    private static function tracking(Node $order): array
+    {
+        $orderId = Fields::squareId($order);
+        $parcels = [];
+        foreach ($order->list('fulfillments') as $index => $fulfillment) {
+            $details = $fulfillment->child(self::DETAILS[$fulfillment->optionalString('type') ?? ''] ?? '');
+            $number = $details?->optionalString('tracking_number');
+            if ($details !== null && $number !== null) {
+                $uid = $fulfillment->optionalString('uid') ?? "{$orderId}-{$index}";
+                $parcels[] = TrackingContract::parcel(Fields::id('Fulfillment', $uid), $number, $details->optionalString('carrier'), $details->optionalString('tracking_url'), Fields::time($details, 'shipped_at') ?? Fields::requiredTime($order, 'created_at'));
+            }
+        }
+
+        return TrackingContract::parcels($parcels);
     }
 }

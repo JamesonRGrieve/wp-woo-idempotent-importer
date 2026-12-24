@@ -8,13 +8,16 @@ namespace IdempotentImporter\Source\Shopify\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\TrackingContract;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
 
 /** Order → WooCommerce order, with refunds, fulfillments, transactions and timeline comments. */
 final class OrderMapper implements Mapper
 {
-    private const VERSION = 2;
+    private const VERSION = 3;
+    /** A fulfillment's status when it was cancelled. */
+    private const CANCELLED = 'CANCELLED';
     private const COMMENT_EVENT = 'CommentEvent';
     private const PAYMENT_KINDS = ['SALE', 'CAPTURE'];
     private const SUCCESS = 'SUCCESS';
@@ -77,6 +80,7 @@ final class OrderMapper implements Mapper
             'fulfillments' => array_map(self::fulfillment(...), $node->list('fulfillments')),
             'transactions' => array_map(self::transaction(...), $node->list('transactions')),
             'notes' => [...self::notes($node), ...array_map(self::fulfillmentNote(...), $node->list('fulfillments'))],
+            'tracking' => self::tracking($node),
         ]);
     }
 
@@ -187,5 +191,18 @@ final class OrderMapper implements Mapper
         }
 
         return $notes;
+    }
+
+    /** @return list<array{gid: string, number: string, carrier: ?string, url: ?string, shipped_at: string}> */
+    private static function tracking(Node $order): array
+    {
+        $parcels = [];
+        foreach ($order->list('fulfillments') as $fulfillment) {
+            foreach ($fulfillment->string('status') === self::CANCELLED ? [] : $fulfillment->list('trackingInfo') as $index => $tracking) {
+                $parcels[] = TrackingContract::parcel("{$fulfillment->id()}#{$index}", $tracking->optionalString('number'), $tracking->optionalString('company'), $tracking->optionalString('url'), $fulfillment->string('createdAt'));
+            }
+        }
+
+        return TrackingContract::parcels($parcels);
     }
 }

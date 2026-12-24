@@ -484,6 +484,7 @@ final class BigCommerceMapperTest extends TestCase
             ],
             ['gid' => 'gid://bigcommerce/StaffNote/501', 'created_at' => '2026-09-01T16:00:00Z', 'author' => 'Staff', 'message' => 'Gift for her brother.'],
         ], $shipped->raw('notes'));
+        self::assertSame([['CP123456789CA', 'Canada Post']], array_map(static fn(Values $parcel): array => [$parcel->string('number'), $parcel->nullableString('carrier')], $shipped->records('tracking')), 'what the customer follows the parcel with');
         self::assertSame('captured', $shipped->record('order')?->nullableString('payment_status'));
 
         self::assertSame('pending', $pending->string('status'));

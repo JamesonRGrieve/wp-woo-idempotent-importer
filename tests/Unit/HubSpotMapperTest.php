@@ -180,6 +180,7 @@ final class HubSpotMapperTest extends TestCase
         self::assertSame('100', $order->string('total'), 'the sum of the line items');
         self::assertSame('processing', $order->string('status'));
         self::assertSame('Tracking CP123456789CA', $order->records('notes')[0]->string('message'));
+        self::assertSame([['CP123456789CA', null]], array_map(static fn(Values $parcel): array => [$parcel->string('number'), $parcel->nullableString('carrier')], $order->records('tracking')), 'what the customer follows the parcel with');
         self::assertSame(['hs_fulfillment_status' => 'Shipped', 'hs_pipeline_stage' => '4b27b500', 'hs_source_store' => 'Studio'], $order->raw('order'), 'every other order property is meta');
     }
 

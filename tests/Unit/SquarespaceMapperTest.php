@@ -288,6 +288,7 @@ final class SquarespaceMapperTest extends TestCase
             ],
             ['gid' => 'gid://squarespace/InternalNote/6d4000000000000000000031-0', 'created_at' => '2026-09-03T14:00:00Z', 'author' => 'Staff', 'message' => 'Gift-wrap the board.'],
         ], $paid->raw('notes'));
+        self::assertSame([['SQS1234567890CA', 'Canada Post']], array_map(static fn(Values $parcel): array => [$parcel->string('number'), $parcel->nullableString('carrier')], $paid->records('tracking')), 'what the customer follows the parcel with');
         self::assertSame([['label' => 'How did you hear about us?', 'value' => 'A friend']], $paid->record('order')?->raw('formSubmission'));
 
         self::assertSame('pending', $unpaid->string('status'), 'not charged');

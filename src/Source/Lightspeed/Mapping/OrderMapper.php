@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\Lightspeed\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\TrackingContract;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Support\Decimal;
@@ -25,7 +26,7 @@ final class OrderMapper implements Mapper
 {
     public const SOURCE = 'lightspeed';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     /** Lightspeed order status → WooCommerce status (developers.lightspeedhq.com/ecom/endpoints/order/). */
     private const STATUS = [
         'on_hold' => 'on-hold',
@@ -102,6 +103,7 @@ final class OrderMapper implements Mapper
             'fees' => self::fees($node),
             'refunds' => array_map(self::refund(...), $node->list('credit_notes')),
             'notes' => self::notes($node),
+            'tracking' => self::tracking($node),
             'order' => Fields::details($node, self::DETAILS),
         ]);
     }
@@ -263,5 +265,17 @@ final class OrderMapper implements Mapper
         }
 
         return $notes;
+    }
+
+    /** @return list<array{gid: string, number: string, carrier: ?string, url: ?string, shipped_at: string}> */
+    private static function tracking(Node $order): array
+    {
+        return TrackingContract::parcels(array_map(static fn(Node $shipment): ?array => TrackingContract::parcel(
+            Fields::id('Shipment', $shipment->int('id')),
+            Fields::text($shipment, 'trackingCode'),
+            null,
+            null,
+            Fields::time($shipment, 'createdAt') ?? Fields::requiredTime($order, 'createdAt'),
+        ), $order->list('shipments')));
     }
 }

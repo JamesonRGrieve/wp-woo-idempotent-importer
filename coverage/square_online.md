@@ -60,6 +60,7 @@ whose prices, stock and presence the products mirror.
 | Exchanges | The new items: a WooCommerce order at Square's total; the returned items: a refund on their sale (as a return) | The credit from the returned goods is the order's `_mirror_exchange_credit`. |
 | Orders WooCommerce Square pushed from WooCommerce checkouts | Not mirrored back | Recognised by the Square order id WooCommerce Square stores on the WooCommerce order (`_wc_<gateway>_square_order_id`, for its card, Cash App Pay and gift card gateways), so the original is never duplicated. |
 | Fulfillments (shipment, pickup, delivery, in-store) | A private order note per state reached, once each | Carrier, tracking number and URL; the shipment, pickup or delivery note is the customer note; the recipient is the order's address, email and phone. |
+| Tracking numbers, for the customer | Order meta in the format Advanced Shipment Tracking for WooCommerce reads | With that free plugin active, customers see the carrier, number and link on their order and in its emails. The link is the plugin's own for a carrier it knows by name, else the one the source gave. Numbers entered in the shop are kept. |
 | Payment | Paid date, payment method title (tender types), transaction id (payment id) | |
 
 ## Gaps

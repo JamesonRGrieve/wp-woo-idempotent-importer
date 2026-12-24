@@ -496,6 +496,7 @@ final class EcwidMapperTest extends TestCase
             ['gid' => 'gid://ecwid/Shipment/CW-1001-lbl-7731', 'created_at' => '2026-09-04T11:00:00Z', 'author' => null, 'message' => 'Ecwid shipping label Canada Post tracking CP123456789CA'],
             ['gid' => 'gid://ecwid/Memo/CW-1001', 'created_at' => '2026-09-02T16:00:00Z', 'author' => 'Staff', 'message' => 'Gift for her sister.'],
         ], $shipped->raw('notes'));
+        self::assertSame([['CP123456789CA', 'Canada Post']], array_map(static fn(Values $parcel): array => [$parcel->string('number'), $parcel->nullableString('carrier')], $shipped->records('tracking')), 'what the customer follows the parcel with');
         $order = $shipped->record('order') ?? self::fail('the Ecwid order is kept as a record');
         self::assertSame(96001, $order->int('internalId'));
         self::assertSame('SHIPPED', $order->string('fulfillmentStatus'));

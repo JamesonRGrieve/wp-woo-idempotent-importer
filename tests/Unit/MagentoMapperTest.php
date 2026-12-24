@@ -443,6 +443,7 @@ final class MagentoMapperTest extends TestCase
             ['Magento shipment 000000801: Canada Post LM987654321CA', 'Left at the side door.'],
             array_map(static fn(Values $note): string => $note->string('message'), $paid->records('notes')),
         );
+        self::assertSame([['LM987654321CA', 'Canada Post']], array_map(static fn(Values $parcel): array => [$parcel->string('number'), $parcel->nullableString('carrier')], $paid->records('tracking')), 'what the customer follows the parcel with');
         self::assertSame('complete', $paid->record('order')?->nullableString('state'));
 
         self::assertSame('pending', $pending->string('status'), 'new → pending');

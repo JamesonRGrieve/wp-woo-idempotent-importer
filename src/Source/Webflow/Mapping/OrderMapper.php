@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\Webflow\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\TrackingContract;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\SourceError;
@@ -26,7 +27,7 @@ use IdempotentImporter\Support\Decimal;
  */
 final class OrderMapper implements Mapper
 {
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const STATUSES = [
         'pending' => 'pending',
         'unfulfilled' => 'processing',
@@ -103,6 +104,7 @@ final class OrderMapper implements Mapper
                 'lines' => [],
             ]] : [],
             'notes' => self::notes($node, $orderId),
+            'tracking' => self::tracking($node, $orderId),
             'original_meta' => [],
             'order' => $node->only(self::DETAILS),
         ]);
@@ -182,5 +184,19 @@ final class OrderMapper implements Mapper
             'message' => trim(($provider === null ? '' : "{$provider} ") . "tracking {$tracking}" . ($order->optionalString('shippingTrackingURL') === null ? '' : ' ' . $order->optionalString('shippingTrackingURL'))),
             'created_at' => $fulfilled,
         ]];
+    }
+
+    /** @return list<array{gid: string, number: string, carrier: ?string, url: ?string, shipped_at: string}> */
+    private static function tracking(Node $order, string $orderId): array
+    {
+        $fulfilled = Fields::time($order, 'fulfilledOn');
+
+        return $fulfilled === null ? [] : TrackingContract::parcels([TrackingContract::parcel(
+            Fields::id('Tracking', $orderId),
+            $order->optionalString('shippingTracking'),
+            $order->optionalString('shippingProvider'),
+            $order->optionalString('shippingTrackingURL'),
+            $fulfilled,
+        )]);
     }
 }

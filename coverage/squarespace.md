@@ -46,6 +46,7 @@ decimal its JSON spelled, a decimal string as sent), never through float arithme
 | Payments | Paid date (the first payment), payment method title (gateway and card), transaction id (the gateway's) | |
 | Refunds (on payments) | WooCommerce refunds (no money moves, nothing restocked) | Amount and date. |
 | Fulfillments | A private order note each, once | Carrier, service, tracking number and link. |
+| Tracking numbers, for the customer | Order meta in the format Advanced Shipment Tracking for WooCommerce reads | With that free plugin active, customers see the carrier, number and link on their order and in its emails. The link is the plugin's own for a carrier it knows by name, else the one the source gave. Numbers entered in the shop are kept. |
 | Internal notes | A private order note each, once | |
 | Channel, external order reference, payment and fulfillment state, subtotal, refunded total, checkout form answers, shipping option name and service type | Order meta | |
 

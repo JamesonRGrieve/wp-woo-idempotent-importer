@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\BigCommerce\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\TrackingContract;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Support\Decimal;
@@ -25,7 +26,7 @@ final class OrderMapper implements Mapper
 {
     public const SOURCE = 'bigcommerce';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const INCOMPLETE = 0;
     private const PARTIALLY_REFUNDED = 14;
     /** BigCommerce order status id → WooCommerce status. */
@@ -115,6 +116,7 @@ final class OrderMapper implements Mapper
             'fees' => [...$handling, ...self::wrapping($node, $taxes), ...self::fees($node)],
             'refunds' => array_map(static fn(Node $refund): array => self::refund($refund), $node->list('refunds')),
             'notes' => self::notes($node),
+            'tracking' => self::tracking($node),
             'order' => Fields::details($node, self::DETAILS),
         ]);
     }
@@ -361,5 +363,17 @@ final class OrderMapper implements Mapper
         }
 
         return $notes;
+    }
+
+    /** @return list<array{gid: string, number: string, carrier: ?string, url: ?string, shipped_at: string}> */
+    private static function tracking(Node $order): array
+    {
+        return TrackingContract::parcels(array_map(static fn(Node $shipment): ?array => TrackingContract::parcel(
+            Fields::id('Shipment', $shipment->int('id')),
+            $shipment->optionalString('tracking_number'),
+            $shipment->optionalString('shipping_provider_display_name') ?? $shipment->optionalString('tracking_carrier'),
+            $shipment->optionalString('tracking_link') ?? $shipment->optionalString('generated_tracking_link'),
+            Fields::time($shipment, 'date_created') ?? Fields::requiredTime($order, 'date_created'),
+        ), $order->list('shipments')));
     }
 }

@@ -62,6 +62,7 @@ milliseconds since the epoch.
 | Payments | Paid date (the first payment that took the money), payment method title, transaction id; every payment as meta | Card brand and last digits, gift card and membership payments are meta. |
 | Refunds | WooCommerce refunds (no money moves, nothing restocked) | Only refunds that returned money (a failed or pending refund isn't one); refunded lines with their quantities and refunded amounts; the reason. |
 | Fulfillments | A private order note each, once | Carrier, tracking number and link. The last one dates completion. |
+| Tracking numbers, for the customer | Order meta in the format Advanced Shipment Tracking for WooCommerce reads | With that free plugin active, customers see the carrier, number and link on their order and in its emails. The link is the plugin's own for a carrier it knows by name, else the one the source gave. Numbers entered in the shop are kept. |
 | Buyer note | Customer note | |
 | Blog | A post category "Blog" at `/blog` | Posts in no category belong to it; `/blog` 301s to it. |
 | Blog categories | Post categories | Label, slug, description, cover image; the old category page 301s to it. Menu position, language and translation group are meta. |

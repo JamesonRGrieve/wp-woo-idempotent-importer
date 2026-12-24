@@ -73,6 +73,7 @@ arithmetic. Order amounts are the order currency's; the base-currency twins are 
 | Coupon codes | Coupon lines; the order's discount as the discount total | |
 | Credit memos | WooCommerce refunds (no money moves, nothing restocked) | Total, first comment as the reason, refunded line quantities. |
 | Shipments | A private order note each, once | Carriers and tracking numbers. |
+| Tracking numbers, for the customer | Order meta in the format Advanced Shipment Tracking for WooCommerce reads | With that free plugin active, customers see the carrier, number and link on their order and in its emails. The link is the plugin's own for a carrier it knows by name, else the one the source gave. Numbers entered in the shop are kept. |
 | Order comments (status history) | A private order note each, once | |
 | Customer note, payment method title, last transaction id | The customer note, payment method title, transaction id | |
 | Store, customer group, base-currency totals, paid/refunded/due totals, applied rules, discount description, weight, remote IP, payment method and card type | Order meta | |

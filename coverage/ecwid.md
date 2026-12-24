@@ -69,6 +69,7 @@ float arithmetic. Timestamps (`2024-09-04 07:20:11 +0000`) are converted to UTC.
 | Discount coupon on the order | Coupon line; the order's discount (coupons and promotions) as the discount total | |
 | Refunds | WooCommerce refunds (no money moves, nothing restocked) | Amount, reason, date. Ecwid's refunds have no ids and are only added, so each is identified by its place in the order's list. |
 | Tracking number, purchased shipping labels, private admin notes | Private order notes, each once | |
+| Tracking numbers, for the customer | Order meta in the format Advanced Shipment Tracking for WooCommerce reads | With that free plugin active, customers see the carrier, number and link on their order and in its emails. The link is the plugin's own for a carrier it knows by name, else the one the source gave. Numbers entered in the shop are kept. |
 | Statuses, internal id, promotions and coupon details, customer group and tax details, pickup time, checkout extra fields, invoices, referrers, UTM data, the shipping option's details and Ecwid's own subtotals and totals | Order meta | |
 | Instant Site redirects | Redirects the plugin serves | A target on the store's own site (or a path) targets that path, which resolves to wherever its object was mirrored; another target keeps its URL. |
 | Product reviews | WooCommerce product reviews | Rating, text, reviewer name and email, date. Published → approved; awaiting moderation → unapproved. A review tied to an order is a verified purchase. Customer link, order id and the reviewer's city and country are meta. |

@@ -319,6 +319,7 @@ final class LightspeedMapperTest extends TestCase
             ['gid' => 'gid://lightspeed/Shipment/901', 'created_at' => '2026-09-04T11:00:00Z', 'author' => null, 'message' => 'Lightspeed shipment SHIP00001 (shipped) tracking CP987654321CA'],
             ['gid' => 'gid://lightspeed/Memo/701', 'created_at' => '2026-09-02T16:00:00Z', 'author' => 'Staff', 'message' => 'Wrap carefully.'],
         ], $shipped->raw('notes'));
+        self::assertSame([['CP987654321CA', null]], array_map(static fn(Values $parcel): array => [$parcel->string('number'), $parcel->nullableString('carrier')], $shipped->records('tracking')), 'what the customer follows the parcel with');
         self::assertSame('paid', $shipped->record('order')?->string('paymentStatus'));
 
         self::assertSame('pending', $unpaid->string('status'), 'awaiting payment');

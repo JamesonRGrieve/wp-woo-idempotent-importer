@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\Ecwid\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\TrackingContract;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Support\Decimal;
@@ -27,7 +28,7 @@ final class OrderMapper implements Mapper
 {
     public const SOURCE = 'ecwid';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     /** Payment statuses whose order was paid (Ecwid keeps no payment time; the order's time stands in). */
     private const PAID = ['PAID', 'PARTIALLY_REFUNDED', 'REFUNDED'];
     /** Fulfillment statuses of an order that reached its customer (or came back). */
@@ -92,6 +93,7 @@ final class OrderMapper implements Mapper
             'fees' => self::fees($node),
             'refunds' => self::refunds($node, $orderId),
             'notes' => self::notes($node, $orderId),
+            'tracking' => self::tracking($node, $orderId),
             'order' => $node->only(self::DETAILS),
         ]);
     }
@@ -308,5 +310,23 @@ final class OrderMapper implements Mapper
         }
 
         return $notes;
+    }
+
+    /** @return list<array{gid: string, number: string, carrier: ?string, url: ?string, shipped_at: string}> */
+    private static function tracking(Node $order, string $orderId): array
+    {
+        $placed = Fields::requiredTime($order, 'createDate');
+        $number = $order->optionalString('trackingNumber');
+
+        return TrackingContract::parcels([
+            TrackingContract::parcel(Fields::id('Tracking', "{$orderId}-{$number}"), $number, null, null, $placed),
+            ...array_map(static fn(Node $shipment): ?array => TrackingContract::parcel(
+                Fields::id('Shipment', "{$orderId}-{$shipment->string('id')}"),
+                $shipment->child('tracking')?->optionalString('tracking_number'),
+                $shipment->child('shippingService')?->optionalString('carrierName'),
+                $shipment->child('tracking')?->optionalString('tracking_url'),
+                Fields::time($shipment, 'created') ?? $placed,
+            ), $order->list('shipments')),
+        ]);
     }
 }

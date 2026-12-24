@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\Magento\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\TrackingContract;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Support\Decimal;
@@ -26,7 +27,7 @@ final class OrderMapper implements Mapper
 {
     public const SOURCE = 'magento';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     /** Magento order state → WooCommerce status. */
     private const STATES = [
         'new' => 'pending',
@@ -116,6 +117,7 @@ final class OrderMapper implements Mapper
             'fees' => [],
             'refunds' => array_map(static fn(Node $memo): array => self::refund($memo, $lines), $node->list('credit_memos')),
             'notes' => self::notes($node),
+            'tracking' => self::tracking($node),
             'order' => Fields::details($node, self::DETAILS),
             'payment' => $payment === null ? null : Fields::details($payment, self::PAYMENT_DETAILS),
         ]);
@@ -335,5 +337,25 @@ final class OrderMapper implements Mapper
         }
 
         return $notes;
+    }
+
+    /** @return list<array{gid: string, number: string, carrier: ?string, url: ?string, shipped_at: string}> */
+    private static function tracking(Node $order): array
+    {
+        $parcels = [];
+        foreach ($order->list('shipments') as $shipment) {
+            $id = $shipment->int('entity_id');
+            foreach ($shipment->list('tracks') as $index => $track) {
+                $parcels[] = TrackingContract::parcel(
+                    Fields::id('Shipment', "{$id}-{$index}"),
+                    $track->optionalString('track_number'),
+                    $track->optionalString('title') ?? $track->optionalString('carrier_code'),
+                    null,
+                    Fields::time($shipment, 'created_at') ?? Fields::requiredTime($order, 'created_at'),
+                );
+            }
+        }
+
+        return TrackingContract::parcels($parcels);
     }
 }

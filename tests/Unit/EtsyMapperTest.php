@@ -152,6 +152,7 @@ final class EtsyMapperTest extends TestCase
         self::assertSame('Canada Post Expedited', $shipped->records('shipping_lines')[0]->string('title'));
         self::assertSame('Please wrap it as a gift', $shipped->nullableString('customer_note'));
         self::assertSame('Etsy shipment: Canada Post CP123456789CA', $shipped->records('notes')[0]->string('message'));
+        self::assertSame([['CP123456789CA', 'Canada Post']], array_map(static fn(Values $parcel): array => [$parcel->string('number'), $parcel->nullableString('carrier')], $shipped->records('tracking')), 'what the customer follows the parcel with');
 
         self::assertSame('pending', $open->string('status'));
         self::assertNull($open->nullableString('processed_at'));

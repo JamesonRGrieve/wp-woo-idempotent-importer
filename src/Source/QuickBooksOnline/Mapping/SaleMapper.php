@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\QuickBooksOnline\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\TrackingContract;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\SourceError;
@@ -33,7 +34,7 @@ final class SaleMapper implements Mapper
     /** The item QuickBooks books a sale's shipping charge to. */
     public const SHIPPING_ITEM = 'SHIPPING_ITEM_ID';
 
-    private const VERSION = 2;
+    private const VERSION = 3;
     private const DETAILS = [
         'DueDate', 'SalesTermRef', 'PONumber', 'CustomerMemo', 'PrivateNote', 'Balance', 'ClassRef', 'DepartmentRef', 'EmailStatus', 'PrintStatus',
         'ExchangeRate', 'GlobalTaxCalculation', 'ShipDate', 'TrackingNum', 'ShipMethodRef', 'DepositToAccountRef', 'TxnStatus', 'Deposit',
@@ -94,6 +95,7 @@ final class SaleMapper implements Mapper
             'fees' => [],
             'refunds' => [],
             'notes' => array_map(static fn(Node $payment): array => self::paymentNote($payment, $currency), $payments),
+            'tracking' => self::tracking($node),
             'original_meta' => [],
             'sale' => [...Fields::details($node, self::DETAILS), 'type' => $receipt ? self::SALES_RECEIPT : self::INVOICE],
         ]);
@@ -211,5 +213,19 @@ final class SaleMapper implements Mapper
             'message' => implode(' ', $parts) . ($memo === null ? '.' : ": {$memo}"),
             'created_at' => Fields::date($payment, 'TxnDate') ?? Fields::created($payment) ?? throw new SourceError("QuickBooks Online payment {$payment->string('Id')} has no date."),
         ];
+    }
+
+    /** @return list<array{gid: string, number: string, carrier: ?string, url: ?string, shipped_at: string}> */
+    private static function tracking(Node $sale): array
+    {
+        $shipped = Fields::date($sale, 'ShipDate') ?? Fields::date($sale, 'TxnDate') ?? Fields::created($sale);
+
+        return $shipped === null ? [] : TrackingContract::parcels([TrackingContract::parcel(
+            Fields::id('Tracking', Fields::sourceId($sale)),
+            Fields::text($sale, 'TrackingNum'),
+            Fields::refName($sale, 'ShipMethodRef'),
+            null,
+            $shipped,
+        )]);
     }
 }

@@ -410,6 +410,7 @@ final class WixMapperTest extends TestCase
         self::assertSame('Credit/Debit Cards', $paid->nullableString('payment_method_title'));
         self::assertSame('pi_wix_0001', $paid->nullableString('transaction_id'));
         self::assertStringStartsWith('Wix fulfillment: Canada Post 7023210039414604', $paid->records('notes')[0]->string('message'));
+        self::assertSame([['7023210039414604', 'Canada Post']], array_map(static fn(Values $parcel): array => [$parcel->string('number'), $parcel->nullableString('carrier')], $paid->records('tracking')), 'what the customer follows the parcel with');
         self::assertSame([], $paid->records('refunds'));
 
         self::assertSame('on-hold', $unpaid->string('status'), 'an offline payment still to come');

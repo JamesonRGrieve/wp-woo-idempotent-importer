@@ -194,6 +194,7 @@ final class WebflowMapperTest extends TestCase
         self::assertSame('Please wrap them separately.', $first->nullableString('customer_note'));
         self::assertSame('2026-09-03T18:00:00Z', $first->nullableString('closed_at'));
         self::assertSame('Canada Post tracking CP123456789CA', $first->records('notes')[0]->string('message'));
+        self::assertSame([['CP123456789CA', 'Canada Post']], array_map(static fn(Values $parcel): array => [$parcel->string('number'), $parcel->nullableString('carrier')], $first->records('tracking')), 'what the customer follows the parcel with');
         self::assertSame([], $first->records('refunds'));
         self::assertSame('processing', $second->string('status'), 'paid and unfulfilled');
         $pickup = $second->records('shipping_lines')[0];

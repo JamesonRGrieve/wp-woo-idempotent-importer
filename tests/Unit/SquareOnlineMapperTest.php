@@ -259,6 +259,7 @@ final class SquareOnlineMapperTest extends TestCase
             'author' => null,
             'message' => 'Square shipment completed: Canada Post CP123456789CA',
         ]], $shipped->raw('notes'));
+        self::assertSame([['CP123456789CA', 'Canada Post']], array_map(static fn(Values $parcel): array => [$parcel->string('number'), $parcel->nullableString('carrier')], $shipped->records('tracking')), 'what the customer follows the parcel with');
         self::assertSame('Fall sale', $shipped->records('discounts')[0]->nullableString('name'), 'discounts are mirrored as meta');
 
         self::assertSame('pending', $unpaid->string('status'), 'open and unpaid');

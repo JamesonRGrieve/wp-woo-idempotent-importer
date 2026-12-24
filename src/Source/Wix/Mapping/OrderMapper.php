@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\Wix\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\TrackingContract;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Support\Decimal;
@@ -26,7 +27,7 @@ final class OrderMapper implements Mapper
 {
     public const SOURCE = 'wix';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const APPROVED = 'APPROVED';
     private const CANCELED = 'CANCELED';
     private const REJECTED = 'REJECTED';
@@ -106,6 +107,7 @@ final class OrderMapper implements Mapper
             ], $node->list('additionalFees')),
             'refunds' => self::refunds($node->list('refunds')),
             'notes' => self::notes($node->list('fulfillments'), Fields::requiredTime($node, 'createdDate')),
+            'tracking' => self::tracking($node),
             'payments' => array_map(static fn(Node $payment): array => $payment->only(self::PAYMENT_DETAILS), $node->list('payments')),
             'order' => $node->only(self::DETAILS),
         ]);
@@ -337,5 +339,17 @@ final class OrderMapper implements Mapper
                 'message' => 'Wix fulfillment' . ($parts === [] ? '' : ': ' . implode(' ', $parts)),
             ];
         }, $fulfillments);
+    }
+
+    /** @return list<array{gid: string, number: string, carrier: ?string, url: ?string, shipped_at: string}> */
+    private static function tracking(Node $order): array
+    {
+        return TrackingContract::parcels(array_map(static fn(Node $fulfillment): ?array => TrackingContract::parcel(
+            Fields::id('Fulfillment', $fulfillment->string('id')),
+            $fulfillment->child('trackingInfo')?->optionalString('trackingNumber'),
+            $fulfillment->child('trackingInfo')?->optionalString('shippingProvider'),
+            $fulfillment->child('trackingInfo')?->optionalString('trackingLink'),
+            Fields::time($fulfillment, 'createdDate') ?? Fields::requiredTime($order, 'createdDate'),
+        ), $order->list('fulfillments')));
     }
 }

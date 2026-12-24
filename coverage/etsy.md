@@ -38,6 +38,7 @@ Etsy says to retry (README, "How it stays idempotent", for pauses and the creden
 | Discounts, gift wrap, gift message/sender | Discount total, a "Gift wrap" fee, order meta | Coupon codes aren't exposed. |
 | Receipt refunds | WooCommerce refunds (no money moves, nothing restocked) | Identified by receipt and refund time. |
 | Shipments (carrier, tracking) | Private order notes, once each | |
+| Tracking numbers, for the customer | Order meta in the format Advanced Shipment Tracking for WooCommerce reads | With that free plugin active, customers see the carrier, number and link on their order and in its emails. The link is the plugin's own for a carrier it knows by name, else the one the source gave. Numbers entered in the shop are kept. |
 | Buyer message, seller message | Customer note, a private order note | |
 | Transaction reviews | Verified product reviews | Attributed to "Etsy buyer" (Etsy shows reviewer names only on etsy.com); photo URL and language are meta. |
 

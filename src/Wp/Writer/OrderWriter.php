@@ -19,6 +19,7 @@ use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
 use IdempotentImporter\Wp\OrdersByMeta;
 use IdempotentImporter\Wp\Retirement;
+use IdempotentImporter\Wp\ShipmentTracking;
 use WC_Order;
 use WC_Order_Item_Coupon;
 use WC_Order_Item_Fee;
@@ -48,7 +49,7 @@ final class OrderWriter implements Writer
         'name', 'created_at', 'currency', 'prices_include_tax', 'customer_gid', 'email', 'phone', 'billing',
         'shipping', 'coupons', 'line_items', 'shipping_lines', 'tax_lines', 'discount_total', 'shipping_total',
         'tax_total', 'total', 'status', 'processed_at', 'closed_at', 'customer_note', 'payment_method_title',
-        'transaction_id', 'fees', 'refunds', 'notes', 'original_meta',
+        'transaction_id', 'fees', 'refunds', 'notes', 'original_meta', 'tracking',
     ];
 
     public function __construct(private readonly Kind $kind, private readonly Targets $targets) {}
@@ -92,6 +93,7 @@ final class OrderWriter implements Writer
         $order->set_status($status);
         MetaSync::mirror(new WcDataMeta($order), $desired->gid, $f, self::CONSUMED);
         $order->update_meta_data(self::ORDER_NUMBER_META, $f->string('name'));
+        ShipmentTracking::set($order, $f->records('tracking'));
         $id = $order->save();
         self::repointReturns($order);
         $lines = self::lineItemIds($order);

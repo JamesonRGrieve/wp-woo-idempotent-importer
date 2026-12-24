@@ -57,7 +57,8 @@ pauses and the credential hold).
 | Automatic discounts — basic (percentage off all items, some products, variants or collections; an amount off each item or off the order; minimum subtotal or quantity; dates; whether it combines with other discounts) and free shipping (to every country, on any rate, minimum subtotal or quantity); code basic discounts with one code and a minimum quantity | wp-woo-discount-rules: one rule per discount, keyed `<discount gid>#rule-0` (product, order or shipping effect; percent or amount off; minimum quantity or spend; start and end; a code's usage limit and once per customer; exclusive when it combines with nothing) | Without the companion the rules wait in the `idempotent_importer_pending_discount_rules` option and the run warns. Rules apply to every customer. |
 | Orders | WooCommerce orders (HPOS-safe): number (Shopify name kept as order number), dates, status, currency, customer or guest, billing/shipping, line items (product/variation link, SKU, quantities, prices, line taxes, discounts), shipping lines with taxes, fees (additional fees, duties, tips), tax lines, discount codes as coupon lines, totals as Shopify computed them, payment gateway, transactions → transaction id + notes, custom attributes → meta, note → customer note, tags → meta, cancel reason, risk level, source | No emails sent; no stock or coupon-usage side effects. |
 | Refunds | Woo refunds (amount, reason, refunded line items + quantities, date) | No money moves. |
-| Fulfillments (status, tracking company/number/URL) | Order meta + one order note per fulfillment | Customer-facing tracking needs a plugin (see Gaps). |
+| Fulfillments (status, tracking company/number/URL) | Order meta + one order note per fulfillment |  |
+| Tracking numbers, for the customer | Order meta in the format Advanced Shipment Tracking for WooCommerce reads | With that free plugin active, customers see the carrier, number and link on their order and in its emails. The link is the plugin's own for a carrier it knows by name, else the one the source gave. Numbers entered in the shop are kept. |
 | Order timeline comments | Order notes (private) | |
 | Draft orders | Woo orders with status `pending` (invoice sent/open); completed drafts are left to their real order | |
 | Pages | Pages: title, slug, body (embedded images localised), published state/date, template suffix (meta), SEO | |
@@ -91,7 +92,6 @@ off by default). Keep Square's system of record on WooCommerce while the importe
 | Selling plans, subscription contracts, billing attempts | WooCommerce Subscriptions. |
 | Multi-location inventory, locations, transfers, purchase orders, shipments | A multi-inventory plugin (WooCommerce Square syncs one Square location). |
 | Product video and 3D media in the product gallery | A product-video gallery plugin (files are in the media library). |
-| Fulfillment tracking shown to customers | A shipment-tracking plugin (data is on the order). |
 | Returns, return policies, reverse fulfilment | A returns (RMA) plugin. |
 | Weight- or price-banded shipping rates, carrier-calculated rates | Table Rate Shipping / carrier plugins. |
 | Tax configuration (Shopify calculates tax automatically) | Configure WooCommerce tax rates or WooCommerce Tax; order tax lines are mirrored. |

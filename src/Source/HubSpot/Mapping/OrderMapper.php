@@ -9,6 +9,7 @@ namespace IdempotentImporter\Source\HubSpot\Mapping;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Times;
+use IdempotentImporter\Mapping\TrackingContract;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
@@ -26,7 +27,7 @@ use IdempotentImporter\Support\Decimal;
  */
 final class OrderMapper implements Mapper
 {
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const NATIVE = [
         'hs_order_name', 'hs_currency_code', 'hs_createdate', 'hs_shipping_address_street', 'hs_shipping_address_city',
         'hs_shipping_address_state', 'hs_shipping_address_postal_code', 'hs_shipping_tracking_number',
@@ -83,6 +84,7 @@ final class OrderMapper implements Mapper
             'fees' => [],
             'refunds' => [],
             'notes' => $tracking === null ? [] : [['gid' => Fields::id('Tracking', $id), 'author' => null, 'message' => "Tracking {$tracking}", 'created_at' => $created]],
+            'tracking' => TrackingContract::parcels([TrackingContract::parcel(Fields::id('Tracking', $id), $tracking, null, null, $created)]),
             'original_meta' => [],
             'order' => Fields::details($node, self::NATIVE),
             'line_details' => array_combine(array_map(static fn(array $line): string => $line['item']['gid'], $lines), array_map(static fn(array $line): array => $line['details'], $lines)),

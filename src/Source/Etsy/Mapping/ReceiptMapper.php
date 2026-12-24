@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\Etsy\Mapping;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\TrackingContract;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Support\Decimal;
@@ -20,7 +21,7 @@ use IdempotentImporter\Support\Decimal;
  */
 final class ReceiptMapper implements Mapper
 {
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const SHIPPED_STATUS = ['paid' => 'completed', 'partially refunded' => 'completed'];
     private const STATUS = [
         'open' => 'pending',
@@ -93,6 +94,7 @@ final class ReceiptMapper implements Mapper
             'fees' => Decimal::isZero($giftWrap) ? [] : [['name' => 'Gift wrap', 'total' => $giftWrap, 'taxes' => []]],
             'refunds' => array_map(static fn(Node $refund): array => self::refund($receiptId, $refund), $node->list('refunds')),
             'notes' => self::notes($node),
+            'tracking' => self::tracking($node),
         ]);
     }
 
@@ -227,5 +229,17 @@ final class ReceiptMapper implements Mapper
     private static function email(?string $email): ?string
     {
         return $email === null ? null : strtolower($email);
+    }
+
+    /** @return list<array{gid: string, number: string, carrier: ?string, url: ?string, shipped_at: string}> */
+    private static function tracking(Node $receipt): array
+    {
+        $parcels = [];
+        foreach ($receipt->list('shipments') as $index => $shipment) {
+            $id = $shipment->optionalInt('receipt_shipping_id') ?? "{$receipt->int('receipt_id')}-{$index}";
+            $parcels[] = TrackingContract::parcel(Fields::id('Shipment', $id), $shipment->optionalString('tracking_code'), $shipment->optionalString('carrier_name'), null, Fields::requiredTime($shipment, 'shipment_notification_timestamp'));
+        }
+
+        return TrackingContract::parcels($parcels);
     }
 }
