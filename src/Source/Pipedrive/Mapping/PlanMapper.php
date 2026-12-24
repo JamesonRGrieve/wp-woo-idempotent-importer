@@ -51,7 +51,7 @@ final class PlanMapper implements Mapper
             SellingPlanContract::every($interval, $count),
             $interval,
             $count,
-            [Fields::id('Product', $node->int('id'))],
+            [Fields::id('Product', Fields::sourceId($node))],
             [],
             maxCycles: $node->optionalInt('billing_frequency_cycles'),
             enabled: ($node->raw()['is_deleted'] ?? false) !== true,

@@ -167,7 +167,7 @@ final class HubSpotReader implements SourceReader
     {
         $page = $this->objects('products', $cursor, []);
         $plans = array_map(
-            static fn(Node $product): Node => new Node($product->raw(), Fields::id('SellingPlan', Fields::sourceId($product))),
+            static fn(Node $product): Node => new Node([...$product->raw(), 'id' => Fields::id('SellingPlan', Fields::sourceId($product))]),
             array_values(array_filter($page->nodes, PlanMapper::recurs(...))),
         );
 
