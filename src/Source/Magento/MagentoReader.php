@@ -49,6 +49,7 @@ final class MagentoReader implements SourceReader
     /** A company's status when approved, and its user's when active. */
     private const ACTIVE = 1;
     private const SHOWN_PRODUCTS = [['visibility', '1', 'neq']];
+    private const OPEN_CARTS = [['is_active', '1', 'eq'], ['items_count', '0', 'gt']];
     private const REST_PATH = '/rest/';
     private const TIME_FORMAT = 'Y-m-d H:i:s';
     private const FIRST_PAGE = 1;
@@ -57,7 +58,7 @@ final class MagentoReader implements SourceReader
     /** Source items are asked for by SKU: this many keep the URL short (a SKU is up to 64 characters). */
     private const SKUS_PER_REQUEST = 40;
     private const ID_PATTERN = '/^\d+$/';
-    private const INCREMENTAL = [Kind::Customer, Kind::Order];
+    private const INCREMENTAL = [Kind::Customer, Kind::Order, Kind::Cart];
     private const SINGLY_READABLE = [Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order, Kind::Page];
 
     /** @var list<Node>|null every store view's settings */
@@ -130,6 +131,7 @@ final class MagentoReader implements SourceReader
             Kind::Discount => $this->rules($cursor),
             Kind::Order => $this->orders($cursor, $since),
             Kind::Return => $this->returns($cursor),
+            Kind::Cart => $this->carts($cursor, $since),
             Kind::Page => $this->pages($cursor),
             default => throw new SourceError("Magento has no {$kind->value}."),
         };
@@ -514,6 +516,15 @@ final class MagentoReader implements SourceReader
             ...$return->raw(),
             'items' => array_map(static fn(Node $item): array => [...$item->raw(), 'line_id' => $parents[$item->int('order_item_id')] ?? null], $return->list('items')),
         ]), $returns), $next);
+    }
+
+    /** Open carts; an incremental read also has the ones ordered since, whose copies go. */
+    private function carts(?string $cursor, ?DateTimeImmutable $since): Page
+    {
+        $filters = [['store_id', implode(',', $this->websiteStoreIds()), 'in'], ...($since === null ? self::OPEN_CARTS : self::changedSince($since))];
+        [$carts, $next] = $this->searchPage('/V1/carts/search', $filters, 'entity_id', $cursor);
+
+        return self::paged(array_map(static fn(Node $cart): Node => self::identified('Cart', $cart->int('id'), $cart->raw()), $carts), $next);
     }
 
     private function pages(?string $cursor): Page

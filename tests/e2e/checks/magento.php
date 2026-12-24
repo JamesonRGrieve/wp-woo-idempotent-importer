@@ -98,6 +98,14 @@ return [
             expect(is_array($pending) && isset($pending[$outerwear]), 'without wp-woo-discount-rules a cart price rule without a coupon waits in the pending option');
         }
 
+        if (defined('CARTFLOWS_CA_CART_ABANDONMENT_TABLE')) {
+            global $wpdb;
+            $cart = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id = %d', "{$wpdb->prefix}cartflows_ca_cart_abandonment", target(Kind::Cart, 'gid://magento/Cart/71')), ARRAY_A);
+            expect(is_array($cart) && $cart['email'] === 'maeve@example.com' && $cart['cart_total'] === '309.48' && $cart['order_status'] === 'lost' && $cart['unsubscribed'] === '1', 'an open cart is a lost one nobody is emailed about');
+            do_action('cartflows_ca_update_order_status_action');
+            expect((int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}cartflows_ca_email_history") === 0, "the plugin's own run plans no email for it");
+        }
+
         expect(get_post_status(target(Kind::Page, 'gid://magento/CmsPage/2')) === 'publish', 'CMS page');
         expect(get_post_status(target(Kind::Page, 'gid://magento/CmsPage/3')) === 'draft', 'inactive CMS page → draft');
 
@@ -108,6 +116,7 @@ return [
     },
     'v2' => static function (): void {
         expect(product('gid://magento/Product/11')->get_regular_price() === '94.99', 'price updated');
+        expect(services()->links()->targetId(Kind::Cart, 'gid://magento/Cart/71') === null, 'a cart that was ordered is gone');
         expect(services()->links()->targetId(Kind::Product, 'gid://magento/Product/13') === null, 'deleted product unlinked');
         expect(trashedProducts() === 7, 'deleted product trashed beside the earlier deletions');
         $set = product('gid://magento/Product/15');

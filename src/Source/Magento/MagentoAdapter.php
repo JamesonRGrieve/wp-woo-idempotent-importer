@@ -13,6 +13,7 @@ use IdempotentImporter\Http\SystemSleeper;
 use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Adapter;
+use IdempotentImporter\Source\Magento\Mapping\CartMapper;
 use IdempotentImporter\Source\Magento\Mapping\CategoryMapper;
 use IdempotentImporter\Source\Magento\Mapping\CustomerMapper;
 use IdempotentImporter\Source\Magento\Mapping\DiscountMapper;
@@ -54,7 +55,7 @@ final class MagentoAdapter implements Adapter
 
     public function kinds(): array
     {
-        return [Kind::Shop, Kind::Collection, Kind::CollectionTranslation, Kind::Product, Kind::ProductTranslation, Kind::Customer, Kind::Discount, Kind::Order, Kind::Return, Kind::Page];
+        return [Kind::Shop, Kind::Collection, Kind::CollectionTranslation, Kind::Product, Kind::ProductTranslation, Kind::Customer, Kind::Discount, Kind::Order, Kind::Return, Kind::Cart, Kind::Page];
     }
 
     public function mappers(Settings $settings): array
@@ -69,6 +70,7 @@ final class MagentoAdapter implements Adapter
             new DiscountMapper(),
             new OrderMapper(),
             new ReturnMapper(),
+            new CartMapper(),
             new PageMapper(),
         ];
     }

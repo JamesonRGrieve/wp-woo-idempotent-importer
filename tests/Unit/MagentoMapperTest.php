@@ -16,6 +16,7 @@ use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Magento\MagentoReader;
+use IdempotentImporter\Source\Magento\Mapping\CartMapper;
 use IdempotentImporter\Source\Magento\Mapping\CategoryMapper;
 use IdempotentImporter\Source\Magento\Mapping\CustomerMapper;
 use IdempotentImporter\Source\Magento\Mapping\DiscountMapper;
@@ -563,6 +564,27 @@ final class MagentoMapperTest extends TestCase
             GroupPrices::byGroup($nodes, 1),
             'on sale for less, sold by itself nowhere, of a type not mirrored, and of another website (twice) are left out',
         );
+    }
+
+    public function testAnOpenCartNamesWhoLeftItAndWhatIsInIt(): void
+    {
+        [$left, $anonymous] = $this->nodes('v1', Kind::Cart);
+        $mapper = new CartMapper();
+
+        self::assertSame([
+            'email' => 'maeve@example.com',
+            'first_name' => 'Maeve',
+            'last_name' => 'Doucet',
+            'phone' => '+1 250-555-0141',
+            'currency' => 'CAD',
+            'updated_at' => '2026-09-03T10:20:00Z',
+            'lines' => [
+                ['sku' => 'MAG-KETTLE-1', 'quantity' => 2, 'unit_price' => '89.99'],
+                ['sku' => 'MAG-JACKET-RED', 'quantity' => 1, 'unit_price' => '129.5'],
+            ],
+        ], $mapper->map($left)?->fields);
+        self::assertNull($mapper->map($anonymous), 'nobody to name');
+        self::assertNull($mapper->map(new Node([...$left->raw(), 'is_active' => false], $left->id())), 'ordered since');
     }
 
     public function testReturns(): void

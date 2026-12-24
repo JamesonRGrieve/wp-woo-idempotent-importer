@@ -42,6 +42,7 @@ use IdempotentImporter\Wp\Log;
 use IdempotentImporter\Wp\MediaLibrary;
 use IdempotentImporter\Wp\OwnerUsers;
 use IdempotentImporter\Wp\WpHttpTransport;
+use IdempotentImporter\Wp\Writer\AbandonedCartWriter;
 use IdempotentImporter\Wp\Writer\ArticleWriter;
 use IdempotentImporter\Wp\Writer\BoardTaskWriter;
 use IdempotentImporter\Wp\Writer\CollectionTranslationWriter;
@@ -273,6 +274,7 @@ final class Services
             new MenuWriter($targets),
             new UrlRedirectWriter(),
             new DeliveryProfileWriter($targets, $this->db),
+            new AbandonedCartWriter($targets, $this->db),
             new ReviewWriter($targets),
         ];
         $byKind = [];

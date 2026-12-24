@@ -122,7 +122,7 @@ final class MagentoReaderTest extends TestCase
         self::assertSame(['store_id', '1,2', 'in'], [$orders[self::FILTER . '[field]'], $orders[self::FILTER . '[value]'], $orders[self::FILTER . '[conditionType]']], "the website's store views");
         self::assertSame(['updated_at', '2026-09-05 13:00:00', 'gt'], [$orders[self::SECOND_FILTER . '[field]'], $orders[self::SECOND_FILTER . '[value]'], $orders[self::SECOND_FILTER . '[conditionType]']]);
         foreach (Kind::SYNC_ORDER as $kind) {
-            self::assertSame(in_array($kind, [Kind::Customer, Kind::Order], true), $reader->isIncremental($kind), $kind->value);
+            self::assertSame(in_array($kind, [Kind::Customer, Kind::Order, Kind::Cart], true), $reader->isIncremental($kind), $kind->value);
         }
     }
 

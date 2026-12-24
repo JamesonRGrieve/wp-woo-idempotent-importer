@@ -12,7 +12,7 @@ it. Gaps are decisions for the operator, tracked on the Deck card.
 
 Access: an integration (System → Extensions → Integrations) with read access to Stores (settings and
 currency), Catalog (products, categories, attributes), Inventory (sources and stocks), Customers (and customer groups), Sales (orders, credit
-memos, shipments, and on Adobe Commerce returns), Marketing (cart price rules) and Content (pages). Its access token is sent as
+memos, shipments, carts, and on Adobe Commerce returns), Marketing (cart price rules) and Content (pages). Its access token is sent as
 `Authorization: Bearer <token>`; since 2.4.4 a store accepts an integration token on its own only when
 Stores → Configuration → Services → OAuth → Consumer Settings → "Allow OAuth Access Tokens to be used as
 standalone Bearer tokens" is Yes (`oauth/consumer/enable_integration_as_bearer`; Adobe, "Token-based
@@ -20,7 +20,7 @@ authentication": https://developer.adobe.com/commerce/webapi/get-started/authent
 The operator enters the store URL, the store view code (blank for `default`) and the token. A rejected token
 stops the run and holds scheduled runs until the operator saves the settings (README, "How it stays
 idempotent"), so a revoked or mistyped token is never retried into a lockout. Magento Open Source sends no
-webhooks; scheduled runs keep the mirror current. Customers and orders are incremental (by `updated_at`).
+webhooks; scheduled runs keep the mirror current. Customers, orders and carts are incremental (by `updated_at`).
 Products are read in full on every run: Magento doesn't move a product's `updated_at` when its stock changes
 or when a configurable product's child changes, so a modification filter would miss both. Categories, cart
 price rules and CMS pages have no modification filter and are read in full (unchanged objects are skipped by
@@ -77,6 +77,7 @@ arithmetic. Order amounts are the order currency's; the base-currency twins are 
 | Order comments (status history) | A private order note each, once | |
 | Customer note, payment method title, last transaction id | The customer note, payment method title, transaction id | |
 | Store, customer group, base-currency totals, paid/refunded/due totals, applied rules, discount description, weight, remote IP, payment method and card type | Order meta | |
+| Open carts with an email address | Lost carts in the report of the free Cart Abandonment Recovery, with their products, total and who left them | Nobody is emailed about them: they are marked as unsubscribed, because the customer left them in the old shop. A copy goes when the cart is ordered in Magento, and stays the shop's once an order here recovers it. Lines are found by SKU. Carts in another currency, and all of them without that plugin, are reported as not mirrored. |
 | CMS pages | WordPress pages | Title, content, identifier's last segment as the slug, creation time, meta title and description. Inactive → draft. Content heading, layout, meta keywords, sort order, theme and layout settings are meta. The old URL (`/<identifier>`) 301s to the page; the home page is the store root. |
 
 ## Gaps
@@ -102,6 +103,6 @@ arithmetic. Order amounts are the order currency's; the base-currency twins are 
 | Product reviews and ratings | No reviews endpoint in the Magento REST API | A database export |
 | CMS blocks and widgets, Page Builder content, content directives (`{{media}}`, `{{widget}}`) | Blocks aren't pages; directives are kept as written in page content | Rendering the directives |
 | Blog | Magento has no blog (extensions add their own) | — |
-| Customer passwords, newsletter queue, wishlists, carts, reward points, store credit, gift card accounts, RMA, B2B companies and shared catalogs | Not store content WooCommerce can hold, or Adobe Commerce-only features | Matching WooCommerce extensions |
+| Customer passwords, newsletter queue, wishlists, reward points, store credit, gift card accounts, RMA, B2B companies and shared catalogs | Not store content WooCommerce can hold, or Adobe Commerce-only features | Matching WooCommerce extensions |
 | API nullability | Adobe's schema marks some fields required strings that a store sends as null (a payment's `account_status` and `cc_last4`, a stock item's `low_stock_date`, a rule condition's `operator`); the fixtures send strings so they validate, and the reader treats empty and null alike | — |
 | OAuth 1.0a request signing | Integrations are read with their access token as a bearer token, which needs the store setting above | Signing requests with the consumer key and secret |

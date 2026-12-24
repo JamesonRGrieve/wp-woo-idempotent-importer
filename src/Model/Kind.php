@@ -28,6 +28,8 @@ enum Kind: string
     case Customer = 'customer';
     /** A customer's wishlist: products on their list in YITH WooCommerce Wishlist. */
     case Wishlist = 'wishlist';
+    /** An open cart nobody has ordered: a lost cart in the report of Cart Abandonment Recovery. */
+    case Cart = 'cart';
     /** A customer's subscription: a contract of wp-woo-selling-plans, on hold while its source bills it. */
     case Subscription = 'subscription';
     case Discount = 'discount';
@@ -100,6 +102,7 @@ enum Kind: string
         self::GiftCard,
         self::LoyaltyAccount,
         self::DraftOrder,
+        self::Cart,
         self::Page,
         self::Blog,
         self::Article,

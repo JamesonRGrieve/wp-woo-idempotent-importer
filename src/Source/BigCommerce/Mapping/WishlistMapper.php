@@ -35,7 +35,7 @@ final class WishlistMapper implements Mapper
         }
 
         return new Desired(Kind::Wishlist, $node->id(), [
-            'customer_gid' => Fields::customerId($customerId),
+            'customer_gid' => Fields::id('Customer', $customerId),
             'name' => $node->optionalString('name') ?? '',
             'public' => $node->bool('is_public'),
             'items' => array_map(static function (Node $item): array {
