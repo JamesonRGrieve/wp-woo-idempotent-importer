@@ -23,6 +23,7 @@ use IdempotentImporter\Source\QuickBooksOnline\Mapping\CompanyMapper;
 use IdempotentImporter\Source\QuickBooksOnline\Mapping\ContactMapper;
 use IdempotentImporter\Source\QuickBooksOnline\Mapping\CreditMapper;
 use IdempotentImporter\Source\QuickBooksOnline\Mapping\CustomerMapper;
+use IdempotentImporter\Source\QuickBooksOnline\Mapping\EstimateMapper;
 use IdempotentImporter\Source\QuickBooksOnline\Mapping\ProductMapper;
 use IdempotentImporter\Source\QuickBooksOnline\Mapping\SaleMapper;
 use IdempotentImporter\Source\QuickBooksOnline\Mapping\StoreCreditMapper;
@@ -68,7 +69,7 @@ final class QuickBooksOnlineAdapter implements Adapter, ConnectsByOAuth
 
     public function kinds(): array
     {
-        return [Kind::Collection, Kind::Product, Kind::Customer, Kind::CrmCompany, Kind::Contact, Kind::Order, Kind::Return, Kind::GiftCard];
+        return [Kind::Collection, Kind::Product, Kind::Customer, Kind::CrmCompany, Kind::Contact, Kind::Order, Kind::Return, Kind::Quote, Kind::GiftCard];
     }
 
     public function mappers(Settings $settings): array
@@ -81,6 +82,7 @@ final class QuickBooksOnlineAdapter implements Adapter, ConnectsByOAuth
             new ContactMapper(),
             new SaleMapper(),
             new CreditMapper(),
+            new EstimateMapper(),
             new StoreCreditMapper($settings),
         ];
     }

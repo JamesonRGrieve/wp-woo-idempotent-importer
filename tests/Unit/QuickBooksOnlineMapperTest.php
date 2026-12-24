@@ -14,6 +14,7 @@ use IdempotentImporter\Source\QuickBooksOnline\Mapping\CategoryMapper;
 use IdempotentImporter\Source\QuickBooksOnline\Mapping\CompanyMapper;
 use IdempotentImporter\Source\QuickBooksOnline\Mapping\ContactMapper;
 use IdempotentImporter\Source\QuickBooksOnline\Mapping\CustomerMapper;
+use IdempotentImporter\Source\QuickBooksOnline\Mapping\EstimateMapper;
 use IdempotentImporter\Source\QuickBooksOnline\Mapping\ProductMapper;
 use IdempotentImporter\Source\QuickBooksOnline\Mapping\SaleMapper;
 use IdempotentImporter\Source\QuickBooksOnline\QuickBooksOnlineReader;
@@ -103,6 +104,30 @@ final class QuickBooksOnlineMapperTest extends TestCase
         self::assertSame(['pending', null, []], [$unpaid->string('status'), $unpaid->nullableString('processed_at'), $unpaid->raw('tax_lines')]);
         self::assertSame(['completed', '2026-08-22T00:00:00Z', 'gid://quickbooks_online/Customer/12', 'Cash', 'R-140'], [$receipt->string('status'), $receipt->nullableString('processed_at'), $receipt->nullableString('customer_gid'), $receipt->nullableString('payment_method_title'), $receipt->nullableString('transaction_id')]);
         self::assertSame(['first_name' => 'Cash Customer'], $receipt->record('billing')?->all());
+    }
+
+    public function testEstimates(): void
+    {
+        [$pending, $accepted] = array_map((new EstimateMapper())->map(...), $this->reader('v1')->page(Kind::Quote, null, null, '')->nodes);
+        $quote = Values::of($pending);
+        self::assertSame(['E-21', '2026-08-01', '2026-08-31', 'USD', 'sent', '75.6', 'Ready in two weeks.'], [$quote->string('name'), $quote->string('issued_on'), $quote->nullableString('expires_on'), $quote->string('currency'), $quote->string('status'), $quote->string('total'), $quote->nullableString('note')]);
+        self::assertSame(['gid://quickbooks_online/Customer/10', 'maya@qbo.example', 'Juniper Studio'], [$quote->nullableString('customer_gid'), $quote->nullableString('email'), $quote->record('billing')?->string('company')]);
+        self::assertSame([
+            ['type' => 'item', 'product_gid' => 'gid://quickbooks_online/Item/2', 'variant_gid' => 'gid://quickbooks_online/Variant/2', 'name' => 'Celadon glaze, 1 L', 'quantity' => '2', 'price' => '32.5', 'amount' => '60', 'taxable' => true],
+            ['type' => 'shipping', 'product_gid' => null, 'variant_gid' => null, 'name' => 'Ground', 'quantity' => '1', 'price' => '12', 'amount' => '12', 'taxable' => false],
+        ], $quote->raw('lines'), 'the discount of 5 is off the glaze, not off the shipping');
+        $quote = Values::of($accepted);
+        self::assertSame(['accepted', null, 'sam@qbo.example'], [$quote->string('status'), $quote->nullableString('order_gid'), $quote->nullableString('email')]);
+        self::assertSame(['Kiln firing: Cone 10', false], [$quote->records('lines')[0]->string('name'), $quote->records('lines')[0]->bool('taxable')]);
+    }
+
+    public function testAnEstimateNamesItsInvoice(): void
+    {
+        [$rejected, $invoiced, $closed] = array_map((new EstimateMapper())->map(...), $this->reader('v2')->page(Kind::Quote, null, null, '')->nodes);
+
+        self::assertSame('declined', Values::of($rejected)->string('status'));
+        self::assertSame(['accepted', 'gid://quickbooks_online/Invoice/131', []], [Values::of($invoiced)->string('status'), Values::of($invoiced)->nullableString('order_gid'), $invoiced->warnings]);
+        self::assertSame(['declined', null, [sprintf(EstimateMapper::CLOSED, 'E-23')]], [Values::of($closed)->string('status'), Values::of($closed)->nullableString('order_gid'), $closed->warnings]);
     }
 
     private function reader(string $state): QuickBooksOnlineReader

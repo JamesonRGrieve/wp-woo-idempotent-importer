@@ -14,6 +14,7 @@ use IdempotentImporter\Source\OAuth2\BearerAuthorizer;
 use IdempotentImporter\Source\Wave\Mapping\CompanyMapper;
 use IdempotentImporter\Source\Wave\Mapping\ContactMapper;
 use IdempotentImporter\Source\Wave\Mapping\CustomerMapper;
+use IdempotentImporter\Source\Wave\Mapping\EstimateMapper;
 use IdempotentImporter\Source\Wave\Mapping\InvoiceMapper;
 use IdempotentImporter\Source\Wave\Mapping\ProductMapper;
 use IdempotentImporter\Source\Wave\WaveReader;
@@ -92,6 +93,25 @@ final class WaveMapperTest extends TestCase
     }
 
     /** @return list<Desired> */
+    public function testEstimates(): void
+    {
+        [$sent, $draft] = array_map(Values::of(...), $this->desired('v1', Kind::Quote, new EstimateMapper()));
+        self::assertSame(['E-51', '2026-08-02', '2026-09-01', 'CAD', 'sent', '157.5', 'Delivery included.'], [$sent->string('name'), $sent->string('issued_on'), $sent->nullableString('expires_on'), $sent->string('currency'), $sent->string('status'), $sent->string('total'), $sent->nullableString('note')]);
+        self::assertSame(['gid://wave/Customer/201', 'lena@wave.example', 'Harbour Cafe', null], [$sent->nullableString('customer_gid'), $sent->nullableString('email'), $sent->record('billing')?->string('company'), $sent->nullableString('order_gid')]);
+        self::assertSame([['Bisque mug blank', '4', '8.5', '33.12', true], ['Studio cleaning service: Monthly clean', '1', '120', '116.88', true]], self::lines($sent), 'the discount of 4, in proportion');
+        self::assertSame(['draft', null, [['Bisque mug blank', '2.5', '8.5', '21.25', false]]], [$draft->string('status'), $draft->nullableString('email'), self::lines($draft)]);
+
+        [$converted, $deleted] = $this->reader('v2')->page(Kind::Quote, null, null, '')->nodes;
+        self::assertSame('accepted', (new EstimateMapper())->map($converted)?->fields['status']);
+        self::assertNull((new EstimateMapper())->map($deleted), 'deleted: retired');
+    }
+
+    /** @return list<array{string, string, string, string, bool}> */
+    private static function lines(Values $quote): array
+    {
+        return array_map(static fn(Values $line): array => [$line->string('name'), $line->string('quantity'), $line->string('price'), $line->string('amount'), $line->bool('taxable')], $quote->records('lines'));
+    }
+
     private function desired(string $state, Kind $kind, Mapper $mapper): array
     {
         $desired = [];

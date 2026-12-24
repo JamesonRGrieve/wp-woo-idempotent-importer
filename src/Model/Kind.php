@@ -31,6 +31,8 @@ enum Kind: string
     /** A loyalty account (points): mirrored into Square Loyalty (SquareStoredValue), with its ledger. */
     case LoyaltyAccount = 'loyalty_account';
     case DraftOrder = 'draft_order';
+    /** An estimate: a quote of wp-woo-quotes, linked to the order of the invoice it became. */
+    case Quote = 'quote';
     case Page = 'page';
     case Blog = 'blog';
     case Article = 'article';
@@ -79,6 +81,7 @@ enum Kind: string
         self::Discount,
         self::Order,
         self::Return,
+        self::Quote,
         self::GiftCard,
         self::LoyaltyAccount,
         self::DraftOrder,

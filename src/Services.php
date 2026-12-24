@@ -59,6 +59,7 @@ use IdempotentImporter\Wp\Writer\MenuWriter;
 use IdempotentImporter\Wp\Writer\OrderWriter;
 use IdempotentImporter\Wp\Writer\PageWriter;
 use IdempotentImporter\Wp\Writer\ProductWriter;
+use IdempotentImporter\Wp\Writer\QuoteWriter;
 use IdempotentImporter\Wp\Writer\ReturnWriter;
 use IdempotentImporter\Wp\Writer\ReviewWriter;
 use IdempotentImporter\Wp\Writer\ShopWriter;
@@ -249,6 +250,7 @@ final class Services
             new GiftCardWriter($targets, $this->giftCards(), $this->transport, $this->giftCardNumberKey()),
             new LoyaltyWriter($targets, $this->giftCards(), $this->transport, self::storeCountry()),
             new OrderWriter(Kind::DraftOrder, $targets),
+            new QuoteWriter($targets),
             new PageWriter($targets),
             new TermWriter(Kind::Blog, 'category', $targets),
             new ArticleWriter($targets),

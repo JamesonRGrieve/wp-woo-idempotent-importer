@@ -1,0 +1,198 @@
+{
+  "request": {
+    "path": "/v3/company/9341453177/query",
+    "query": {
+      "minorversion": "75",
+      "query": "SELECT * FROM Estimate ORDERBY MetaData.CreateTime STARTPOSITION 1 MAXRESULTS 1000"
+    }
+  },
+  "response": {
+    "QueryResponse": {
+      "startPosition": 1,
+      "maxResults": 3,
+      "Estimate": [
+        {
+          "Id": "140",
+          "SyncToken": "0",
+          "domain": "QBO",
+          "sparse": false,
+          "MetaData": {
+            "CreateTime": "2026-08-01T11:00:00-07:00",
+            "LastUpdatedTime": "2026-08-01T11:00:00-07:00"
+          },
+          "DocNumber": "E-21",
+          "TxnDate": "2026-08-01",
+          "CurrencyRef": {
+            "value": "USD",
+            "name": "United States Dollar"
+          },
+          "TxnStatus": "Rejected",
+          "Line": [
+            {
+              "Id": "1",
+              "LineNum": 1,
+              "Amount": 65.0,
+              "DetailType": "SalesItemLineDetail",
+              "SalesItemLineDetail": {
+                "ItemRef": {
+                  "value": "2",
+                  "name": "Celadon glaze, 1 L"
+                },
+                "UnitPrice": 32.5,
+                "Qty": 2,
+                "TaxCodeRef": {
+                  "value": "TAX"
+                }
+              }
+            },
+            {
+              "Amount": 5,
+              "DetailType": "DiscountLineDetail",
+              "DiscountLineDetail": {
+                "PercentBased": false
+              }
+            },
+            {
+              "Amount": 60,
+              "DetailType": "SubTotalLineDetail",
+              "SubTotalLineDetail": {}
+            },
+            {
+              "Id": "2",
+              "LineNum": 2,
+              "Amount": 12,
+              "DetailType": "SalesItemLineDetail",
+              "Description": "Ground",
+              "SalesItemLineDetail": {
+                "ItemRef": {
+                  "value": "SHIPPING_ITEM_ID"
+                }
+              }
+            }
+          ],
+          "TxnTaxDetail": {
+            "TotalTax": 3.6
+          },
+          "CustomerRef": {
+            "value": "10",
+            "name": "Juniper Studio"
+          },
+          "TotalAmt": 75.6,
+          "ExpirationDate": "2026-08-31",
+          "CustomerMemo": {
+            "value": "Ready in two weeks."
+          },
+          "BillAddr": {
+            "Id": "1",
+            "Line1": "40 Alder Street",
+            "City": "Portland",
+            "CountrySubDivisionCode": "OR",
+            "PostalCode": "97201",
+            "Country": "USA"
+          },
+          "BillEmail": {
+            "Address": "Maya@QBO.example"
+          }
+        },
+        {
+          "Id": "141",
+          "SyncToken": "0",
+          "domain": "QBO",
+          "sparse": false,
+          "MetaData": {
+            "CreateTime": "2026-08-15T11:00:00-07:00",
+            "LastUpdatedTime": "2026-08-15T11:00:00-07:00"
+          },
+          "DocNumber": "E-22",
+          "TxnDate": "2026-08-15",
+          "CurrencyRef": {
+            "value": "USD",
+            "name": "United States Dollar"
+          },
+          "TxnStatus": "Closed",
+          "Line": [
+            {
+              "Id": "1",
+              "LineNum": 1,
+              "Amount": 45,
+              "DetailType": "SalesItemLineDetail",
+              "Description": "Cone 10",
+              "SalesItemLineDetail": {
+                "ItemRef": {
+                  "value": "3",
+                  "name": "Kiln firing"
+                },
+                "UnitPrice": 45,
+                "Qty": 1,
+                "TaxCodeRef": {
+                  "value": "NON"
+                }
+              }
+            }
+          ],
+          "TxnTaxDetail": {
+            "TotalTax": 0
+          },
+          "CustomerRef": {
+            "value": "11",
+            "name": "Sam Ortiz"
+          },
+          "TotalAmt": 45,
+          "AcceptedBy": "Sam Ortiz",
+          "AcceptedDate": "2026-08-18",
+          "LinkedTxn": [
+            {
+              "TxnId": "131",
+              "TxnType": "Invoice"
+            }
+          ]
+        },
+        {
+          "Id": "142",
+          "SyncToken": "0",
+          "domain": "QBO",
+          "sparse": false,
+          "MetaData": {
+            "CreateTime": "2026-09-02T11:00:00-07:00",
+            "LastUpdatedTime": "2026-09-02T11:00:00-07:00"
+          },
+          "DocNumber": "E-23",
+          "TxnDate": "2026-09-02",
+          "CurrencyRef": {
+            "value": "USD",
+            "name": "United States Dollar"
+          },
+          "TxnStatus": "Closed",
+          "Line": [
+            {
+              "Id": "1",
+              "LineNum": 1,
+              "Amount": 67.5,
+              "DetailType": "SalesItemLineDetail",
+              "SalesItemLineDetail": {
+                "ItemRef": {
+                  "value": "3",
+                  "name": "Kiln firing"
+                },
+                "UnitPrice": 45,
+                "Qty": 1.5,
+                "TaxCodeRef": {
+                  "value": "NON"
+                }
+              }
+            }
+          ],
+          "TxnTaxDetail": {
+            "TotalTax": 0
+          },
+          "CustomerRef": {
+            "value": "11",
+            "name": "Sam Ortiz"
+          },
+          "TotalAmt": 67.5
+        }
+      ]
+    },
+    "time": "2026-10-21T17:00:00.000-07:00"
+  }
+}

@@ -29,7 +29,8 @@ use IdempotentImporter\Source\Wave\Mapping\Fields;
  * - Products are its products, then its archived ones (the list leaves archived products out unless asked).
  * - Customers and contacts are its customers; companies are the customers whose name is a business's, not the
  *   contact person's (Mapping\Fields::companyName).
- * - Orders are its invoices with their items, taxes and payments.
+ * - Orders are its invoices with their items, taxes and payments; quotes are its estimates. A connection made before
+ *   the importer read estimates may not open them (`estimate:read`): that fails their read only, not the run.
  *
  * Lists are read 45 a page (Wave's default page size), oldest first. Incremental runs ask for what changed since
  * the last run (`modifiedAtAfter`). A GraphQL error answer is a failed read; one Wave marks unauthenticated or
@@ -49,7 +50,7 @@ final class WaveReader implements SourceReader
     private const CURSOR_SEPARATOR = ':';
     private const ACTIVE = 'active';
     private const ARCHIVED = 'archived';
-    private const KINDS = [Kind::Product, Kind::Customer, Kind::CrmCompany, Kind::Contact, Kind::Order];
+    private const KINDS = [Kind::Product, Kind::Customer, Kind::CrmCompany, Kind::Contact, Kind::Order, Kind::Quote];
 
     private ?string $businessId = null;
 
@@ -77,6 +78,7 @@ final class WaveReader implements SourceReader
             Kind::CrmCompany => $this->customers($cursor, $changed, 'Company', static fn(Node $customer): bool => Fields::companyName($customer) !== null),
             Kind::Contact => $this->customers($cursor, $changed, 'Contact', static fn(Node $customer): bool => true),
             Kind::Order => $this->invoices($cursor, $changed),
+            Kind::Quote => $this->estimates($cursor, $changed),
             default => throw new SourceError("Wave has no {$kind->value}."),
         };
     }
@@ -121,6 +123,18 @@ final class WaveReader implements SourceReader
         [$invoices, $more] = $this->list(Operations::INVOICES, 'invoices', $page, ['modifiedAtAfter' => $changed]);
 
         return new Page(array_map(static fn(Node $invoice): Node => self::identified('Invoice', $invoice), $invoices), $more, $more ? (string) ($page + 1) : null);
+    }
+
+    private function estimates(?string $cursor, ?string $changed): Page
+    {
+        $page = (int) ($cursor ?? '1');
+        try {
+            [$estimates, $more] = $this->list(Operations::ESTIMATES, 'estimates', $page, ['modifiedAtAfter' => $changed]);
+        } catch (CredentialsRejected $e) {
+            throw new SourceError('Wave does not let this connection read estimates; connect the Wave business again to allow it.', previous: $e);
+        }
+
+        return new Page(array_map(static fn(Node $estimate): Node => self::identified('Estimate', $estimate), $estimates), $more, $more ? (string) ($page + 1) : null);
     }
 
     /**

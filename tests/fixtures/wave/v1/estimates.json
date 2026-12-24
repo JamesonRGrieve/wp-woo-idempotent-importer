@@ -1,0 +1,158 @@
+{
+  "request": {
+    "path": "/graphql/public",
+    "method": "POST",
+    "body": {
+      "operationName": "Estimates",
+      "variables": {
+        "businessId": "QnVzaW5lc3M6NWZiMWMwZGUtMWQyZS00YzNiLThhOWYtMDEyMzQ1Njc4OWFi",
+        "page": 1,
+        "pageSize": 45
+      }
+    }
+  },
+  "response": {
+    "data": {
+      "business": {
+        "id": "QnVzaW5lc3M6NWZiMWMwZGUtMWQyZS00YzNiLThhOWYtMDEyMzQ1Njc4OWFi",
+        "estimates": {
+          "pageInfo": {
+            "currentPage": 1,
+            "totalPages": 1,
+            "totalCount": 2
+          },
+          "edges": [
+            {
+              "node": {
+                "id": "QnVzaW5lc3M6NWZiMWMwZGUtMWQyZS00YzNiLThhOWYtMDEyMzQ1Njc4OWFiO0VzdGltYXRlOjUwMQ==",
+                "createdAt": "2026-08-02T17:00:00.000Z",
+                "modifiedAt": "2026-08-02T17:00:00.000Z",
+                "status": "VIEWED",
+                "estimateNumber": "E-51",
+                "estimateDate": "2026-08-02",
+                "dueDate": "2026-09-01",
+                "memo": "Delivery included.",
+                "currency": {
+                  "code": "CAD"
+                },
+                "customer": {
+                  "id": "QnVzaW5lc3M6NWZiMWMwZGUtMWQyZS00YzNiLThhOWYtMDEyMzQ1Njc4OWFiO0N1c3RvbWVyOjIwMQ==",
+                  "name": "Harbour Cafe",
+                  "firstName": "Lena",
+                  "lastName": "Ward",
+                  "email": "Lena@Wave.example",
+                  "phone": "+1 250 555 0201",
+                  "address": {
+                    "addressLine1": "5 Wharf Street",
+                    "addressLine2": null,
+                    "city": "Victoria",
+                    "postalCode": "V8W 1T3",
+                    "province": {
+                      "code": "CA-BC",
+                      "name": "British Columbia"
+                    },
+                    "country": {
+                      "code": "CA",
+                      "name": "Canada"
+                    }
+                  }
+                },
+                "discountTotal": {
+                  "value": "4.00"
+                },
+                "total": {
+                  "value": "157.50"
+                },
+                "items": [
+                  {
+                    "description": null,
+                    "quantity": "4",
+                    "unitPrice": "8.50",
+                    "subtotal": {
+                      "value": "34.00"
+                    },
+                    "product": {
+                      "id": "QnVzaW5lc3M6NWZiMWMwZGUtMWQyZS00YzNiLThhOWYtMDEyMzQ1Njc4OWFiO1Byb2R1Y3Q6MTAx",
+                      "name": "Bisque mug blank"
+                    },
+                    "taxes": [
+                      {
+                        "salesTax": {
+                          "id": "QnVzaW5lc3M6NWZiMWMwZGUtMWQyZS00YzNiLThhOWYtMDEyMzQ1Njc4OWFiO1NhbGVzVGF4OjE="
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "description": "Monthly clean",
+                    "quantity": "1",
+                    "unitPrice": "120.00",
+                    "subtotal": {
+                      "value": "120.00"
+                    },
+                    "product": {
+                      "id": "QnVzaW5lc3M6NWZiMWMwZGUtMWQyZS00YzNiLThhOWYtMDEyMzQ1Njc4OWFiO1Byb2R1Y3Q6MTAy",
+                      "name": "Studio cleaning service"
+                    },
+                    "taxes": [
+                      {
+                        "salesTax": {
+                          "id": "QnVzaW5lc3M6NWZiMWMwZGUtMWQyZS00YzNiLThhOWYtMDEyMzQ1Njc4OWFiO1NhbGVzVGF4OjE="
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "node": {
+                "id": "QnVzaW5lc3M6NWZiMWMwZGUtMWQyZS00YzNiLThhOWYtMDEyMzQ1Njc4OWFiO0VzdGltYXRlOjUwMg==",
+                "createdAt": "2026-08-20T17:00:00.000Z",
+                "modifiedAt": "2026-08-20T17:00:00.000Z",
+                "status": "DRAFT",
+                "estimateNumber": "E-52",
+                "estimateDate": "2026-08-20",
+                "dueDate": "2026-09-19",
+                "memo": null,
+                "currency": {
+                  "code": "CAD"
+                },
+                "customer": {
+                  "id": "QnVzaW5lc3M6NWZiMWMwZGUtMWQyZS00YzNiLThhOWYtMDEyMzQ1Njc4OWFiO0N1c3RvbWVyOjIwMw==",
+                  "name": "Cash Sale",
+                  "firstName": null,
+                  "lastName": null,
+                  "email": null,
+                  "phone": null,
+                  "address": null
+                },
+                "discountTotal": {
+                  "value": "0.00"
+                },
+                "total": {
+                  "value": "21.25"
+                },
+                "items": [
+                  {
+                    "description": null,
+                    "quantity": "2.5",
+                    "unitPrice": "8.50",
+                    "subtotal": {
+                      "value": "21.25"
+                    },
+                    "product": {
+                      "id": "QnVzaW5lc3M6NWZiMWMwZGUtMWQyZS00YzNiLThhOWYtMDEyMzQ1Njc4OWFiO1Byb2R1Y3Q6MTAx",
+                      "name": "Bisque mug blank"
+                    },
+                    "taxes": []
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

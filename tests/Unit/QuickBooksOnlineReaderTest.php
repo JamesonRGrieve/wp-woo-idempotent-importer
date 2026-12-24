@@ -78,6 +78,14 @@ final class QuickBooksOnlineReaderTest extends TestCase
         }
     }
 
+    public function testEstimatesComeWithTheirCustomer(): void
+    {
+        $estimates = $this->reader(self::transport('v1'))->page(Kind::Quote, null, null, '')->nodes;
+
+        self::assertSame(['gid://quickbooks_online/Estimate/140', 'gid://quickbooks_online/Estimate/141'], array_map(static fn(Node $node): string => $node->id(), $estimates));
+        self::assertSame(['Juniper Studio', 'USD'], [$estimates[0]->child('customer')?->string('DisplayName'), $estimates[0]->string('home_currency')]);
+    }
+
     public function testNothingIsIncrementalAndThereAreNoStoreSettings(): void
     {
         $reader = $this->reader(self::transport('v1'));

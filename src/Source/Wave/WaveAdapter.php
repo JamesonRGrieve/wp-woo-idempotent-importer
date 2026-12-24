@@ -21,6 +21,7 @@ use IdempotentImporter\Source\SourceReader;
 use IdempotentImporter\Source\Wave\Mapping\CompanyMapper;
 use IdempotentImporter\Source\Wave\Mapping\ContactMapper;
 use IdempotentImporter\Source\Wave\Mapping\CustomerMapper;
+use IdempotentImporter\Source\Wave\Mapping\EstimateMapper;
 use IdempotentImporter\Source\Wave\Mapping\InvoiceMapper;
 use IdempotentImporter\Source\Wave\Mapping\ProductMapper;
 use IdempotentImporter\Source\WebhookReceiver;
@@ -45,7 +46,7 @@ final class WaveAdapter implements Adapter, ConnectsByOAuth
     public const AUTHORIZE_URL = 'https://api.waveapps.com/oauth2/authorize/';
     public const TOKEN_URL = 'https://api.waveapps.com/oauth2/token/';
     /** Read access to what the adapter reads (Wave's OAuth scopes: `<resource>:read`). */
-    public const SCOPES = ['business:read', 'product:read', 'customer:read', 'invoice:read', 'sales_tax:read'];
+    public const SCOPES = ['business:read', 'product:read', 'customer:read', 'invoice:read', 'estimate:read', 'sales_tax:read'];
 
     public function id(): string
     {
@@ -59,7 +60,7 @@ final class WaveAdapter implements Adapter, ConnectsByOAuth
 
     public function kinds(): array
     {
-        return [Kind::Product, Kind::Customer, Kind::CrmCompany, Kind::Contact, Kind::Order];
+        return [Kind::Product, Kind::Customer, Kind::CrmCompany, Kind::Contact, Kind::Order, Kind::Quote];
     }
 
     public function mappers(Settings $settings): array
@@ -70,6 +71,7 @@ final class WaveAdapter implements Adapter, ConnectsByOAuth
             new CompanyMapper(),
             new ContactMapper(),
             new InvoiceMapper(),
+            new EstimateMapper(),
         ];
     }
 

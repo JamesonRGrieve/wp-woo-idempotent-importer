@@ -62,11 +62,35 @@ final class WaveReaderTest extends TestCase
         self::assertTrue($this->reader($transport)->isIncremental(Kind::Order));
     }
 
+    public function testEstimatesAreReadIncrementally(): void
+    {
+        $transport = self::transport('v1');
+        $reader = $this->reader($transport);
+
+        self::assertSame(['gid://wave/Estimate/501', 'gid://wave/Estimate/502'], self::gids($reader->page(Kind::Quote, null, new DateTimeImmutable('2026-09-01T10:00:00-07:00'), '')->nodes));
+        self::assertSame('2026-09-01T17:00:00Z', self::variables($transport, 1)['modifiedAtAfter']);
+        self::assertTrue($reader->isIncremental(Kind::Quote));
+    }
+
     public function testAnUnauthenticatedAnswerStopsTheRun(): void
     {
         $answer = ['errors' => [['message' => 'Not authenticated', 'extensions' => ['code' => 'UNAUTHENTICATED']]], 'data' => null];
         $this->expectException(CredentialsRejected::class);
         $this->reader(new ScriptedTransport(null, [new HttpResponse(200, (string) json_encode($answer))]))->page(Kind::Customer, null, null, '');
+    }
+
+    public function testAConnectionThatMayNotReadEstimatesOnlyFailsThem(): void
+    {
+        $businesses = ['data' => ['businesses' => ['pageInfo' => ['currentPage' => 1, 'totalPages' => 1], 'edges' => [['node' => ['id' => 'QnVzaW5lc3M6YQ==', 'name' => 'Studio']]]]]];
+        $refused = ['errors' => [['message' => 'Not allowed', 'extensions' => ['code' => 'FORBIDDEN']]], 'data' => null];
+        $reader = $this->reader(new ScriptedTransport(null, array_map(static fn(array $answer): HttpResponse => new HttpResponse(200, (string) json_encode($answer)), [$businesses, $refused])));
+        try {
+            $reader->page(Kind::Quote, null, null, '');
+            self::fail('read');
+        } catch (SourceError $e) {
+            self::assertNotInstanceOf(CredentialsRejected::class, $e, 'that would stop the whole run');
+            self::assertStringContainsString('connect the Wave business again', $e->getMessage());
+        }
     }
 
     public function testAnyOtherGraphQlErrorIsAFailedRead(): void

@@ -31,7 +31,7 @@ use IdempotentImporter\Source\SourceReader;
  *   currency (`/preferences`), and an invoice with the payments applied to it (every payment is read once per run).
  * - Returns are its credit memos, each with how payments applied it (`applications`: a payment line linking the
  *   credit memo, with the one invoice the payment links, or every invoice when it links several), then its refund
- *   receipts. Gift cards are each customer's store credit: their credit memos with those applications.
+ *   receipts. Quotes are its estimates, each with its customer. Gift cards are each customer's store credit: their credit memos with those applications.
  *
  * Nothing is incremental (unchanged records are skipped by hash). Intuit allows 500 requests a minute and 10 a
  * second per company and app (developer.intuit.com, API call limits and throttles); requests are paced at 450 a
@@ -86,6 +86,7 @@ final class QuickBooksOnlineReader implements SourceReader
             Kind::Order => $this->sales($cursor),
             Kind::Return => new Page([...self::identified('CreditMemo', $this->creditMemos()), ...self::identified('RefundReceipt', $this->withHomeCurrency($this->every('RefundReceipt')))], false, null),
             Kind::GiftCard => new Page($this->storeCredit(), false, null),
+            Kind::Quote => new Page($this->estimates(), false, null),
             default => throw new SourceError("QuickBooks Online has no {$kind->value}."),
         };
     }
@@ -210,6 +211,20 @@ final class QuickBooksOnlineReader implements SourceReader
             static fn(Node $memo): Node => new Node([...$memo->raw(), 'applications' => $applications[$memo->string('Id')] ?? []]),
             $this->withHomeCurrency($this->every('CreditMemo')),
         );
+    }
+
+    /** @return list<Node> every estimate, with its customer and the home currency */
+    private function estimates(): array
+    {
+        $customers = [];
+        foreach ($this->every('Customer') as $customer) {
+            $customers[$customer->string('Id')] = $customer->raw();
+        }
+
+        return self::identified('Estimate', array_map(
+            static fn(Node $estimate): Node => new Node([...$estimate->raw(), 'customer' => $customers[Fields::ref($estimate, 'CustomerRef') ?? ''] ?? null]),
+            $this->withHomeCurrency($this->every('Estimate')),
+        ));
     }
 
     /** @return list<Node> each customer's store credit: their credit memos, with how they were applied */

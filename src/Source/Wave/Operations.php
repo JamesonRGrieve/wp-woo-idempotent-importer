@@ -17,6 +17,7 @@ final class Operations
     public const PRODUCTS = 'Products';
     public const CUSTOMERS = 'Customers';
     public const INVOICES = 'Invoices';
+    public const ESTIMATES = 'Estimates';
 
     private const PAGE_INFO = 'pageInfo { currentPage totalPages totalCount }';
     private const ADDRESS = 'fragment AddressFields on Address { addressLine1 addressLine2 city postalCode province { code name } country { code name } }';
@@ -84,6 +85,28 @@ final class Operations
           taxes { amount { value } salesTax { id name abbreviation rate } }
         }
         payments { id paymentDate amount paymentMethod memo active transactionId createdAt }
+      } }
+    }
+  }
+}
+' . self::ADDRESS,
+            self::ESTIMATES => 'query Estimates($businessId: ID!, $page: Int!, $pageSize: Int!, $modifiedAtAfter: DateTime) {
+  business(id: $businessId) {
+    id
+    estimates(page: $page, pageSize: $pageSize, sort: [CREATED_AT_ASC], modifiedAtAfter: $modifiedAtAfter) {
+      ' . self::PAGE_INFO . '
+      edges { node {
+        id createdAt modifiedAt status estimateNumber estimateDate dueDate memo
+        currency { code }
+        customer { id name firstName lastName email phone address { ...AddressFields } }
+        discountTotal { value }
+        total { value }
+        items {
+          description quantity unitPrice
+          subtotal { value }
+          product { id name }
+          taxes { salesTax { id } }
+        }
       } }
     }
   }

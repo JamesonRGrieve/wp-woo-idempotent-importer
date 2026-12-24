@@ -106,7 +106,7 @@ final class SaleMapper implements Mapper
      *
      * @return list<Node>
      */
-    private static function itemLines(array $lines): array
+    public static function itemLines(array $lines): array
     {
         $items = [];
         foreach ($lines as $line) {
@@ -120,7 +120,7 @@ final class SaleMapper implements Mapper
         return $items;
     }
 
-    private static function itemOf(Node $line): ?string
+    public static function itemOf(Node $line): ?string
     {
         return $line->child('SalesItemLineDetail') === null ? null : Fields::ref($line->requiredChild('SalesItemLineDetail'), 'ItemRef');
     }
@@ -180,7 +180,7 @@ final class SaleMapper implements Mapper
     }
 
     /** @return array<string, string>|null an address alone, for a sale to no customer */
-    private static function bare(?Node $address): ?array
+    public static function bare(?Node $address): ?array
     {
         $parts = Fields::storeAddress($address);
 
