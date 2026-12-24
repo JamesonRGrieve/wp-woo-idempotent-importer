@@ -10,6 +10,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Wp\CustomFieldValues;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WpMeta;
 use IdempotentImporter\Wp\Posts;
@@ -57,6 +58,7 @@ final class ArticleWriter implements Writer
             set_post_thumbnail($id, $this->targets->media->attachment($image->string('url'), $image->nullableString('alt'), $id));
         }
         $meta = WpMeta::post($id);
+        CustomFieldValues::posts(self::POST_TYPE, 'Imported post fields')->apply($meta, $f);
         MetaSync::mirror($meta, $desired->gid, $f, self::CONSUMED);
         Seo::write($meta, $f->seo());
 

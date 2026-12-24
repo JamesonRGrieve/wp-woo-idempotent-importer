@@ -11,6 +11,7 @@ use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
 use IdempotentImporter\Wp\Companion\B2bCompanies;
+use IdempotentImporter\Wp\CustomFieldValues;
 use IdempotentImporter\Wp\Dates;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
@@ -64,6 +65,7 @@ final class CustomerWriter implements Writer
         if ($phone !== null) {
             $customer->set_billing_phone($phone);
         }
+        CustomFieldValues::users('Imported customer fields')->apply(new WcDataMeta($customer), $f);
         MetaSync::mirror(new WcDataMeta($customer), $desired->gid, $f, self::CONSUMED);
         $id = $customer->save();
         $this->userFields($id, $f->nullableString('locale'), $f->nullableString('note'));

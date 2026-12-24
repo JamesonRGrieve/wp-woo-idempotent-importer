@@ -49,7 +49,7 @@ pauses and the credential hold).
 | Variants | Variations: SKU, barcode → GTIN (`global_unique_id`), price/compare-at → sale/regular price, cost → Cost of Goods, weight + unit, requires shipping → virtual, taxable → tax status, inventory tracked/quantity/policy → manage stock/stock/backorders, image, position | Total quantity across Shopify locations. |
 | Product media | Featured image + gallery | Videos/3D go to the media library and product meta (see Gaps). |
 | Inventory item origin (country, province, HS code) | Product/variation meta | No native field. |
-| Metafields (every owner) | Post/term/user/order meta `_mirror_mf_<namespace>_<key>`, with type kept alongside | Values as Shopify serialises them. |
+| Metafields (every owner) | Post/term/user/order meta `_mirror_mf_<namespace>_<key>`, with type kept alongside | Values as Shopify serialises them. With the free Secure Custom Fields active, those of products, collections, blogs, pages, articles, orders and customers are also its fields, shown and edited on their screens: one field group per kind of object, a field per metafield (`mf_<namespace>_<key>`) of its type (text, number, yes/no, date, link, colour, formatted text; lists one per line). References to other objects, JSON and variants' metafields are only the meta. |
 | Customers | WooCommerce customers (WP users, role `customer`): names, email, phone, locale → user locale, note → biography, tags, state, tax exempt, verified email, email/SMS marketing consent (meta), created date | Adopts an existing user with the same email. Passwords can't be exported from Shopify (see Gaps). |
 | Customer default address | Billing + shipping address | Extra addresses kept as meta (see Gaps). |
 | Code discounts — basic (percentage/fixed, all/products/collections, once per customer, usage limit, dates, minimum subtotal, specific customers) | Coupons: percent / fixed_cart / fixed_product, product + category restrictions, usage limits, expiry, minimum spend, email restrictions | Every redeem code becomes its own coupon. |
@@ -97,7 +97,7 @@ off by default). Keep Square's system of record on WooCommerce while the importe
 | Tax configuration (Shopify calculates tax automatically) | Configure WooCommerce tax rates or WooCommerce Tax; order tax lines are mirrored. |
 | Translations, markets, multiple currencies, price lists, catalogs | WPML/Polylang + a multi-currency plugin. |
 | B2B companies, company locations, payment terms | A B2B plugin. |
-| Metaobjects and metafield definitions | A custom post type per metaobject definition (custom code). |
+| Metaobjects, and metafield definitions (a field is named after its key) | A custom post type per metaobject definition (custom code). |
 | Staff accounts | Deliberately not mirrored (access control); create WordPress users by hand. |
 | Abandoned checkouts | An abandoned-cart plugin. |
 | Customer segments, saved searches, marketing activities/events, analytics | No equivalent. |

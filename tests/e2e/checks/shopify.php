@@ -33,6 +33,9 @@ return [
         expect($scarf->get_image_id() > 0, 'featured image in the media library');
         expect(!str_contains($scarf->get_description(), 'shopify-fake'), 'embedded description image localised');
         expect($scarf->get_meta('_mirror_mf_custom.care') === 'Dry clean only.', 'metafield mirrored');
+        if (function_exists('get_field')) {
+            expect(get_field('mf_custom_care', $scarf->get_id()) === 'Dry clean only.', 'and a field of Secure Custom Fields');
+        }
         expect(wp_get_post_terms($scarf->get_id(), 'product_brand', ['fields' => 'names']) === ['Atelier North'], 'vendor → brand');
         $facts = apply_filters('wdc_product_extra_facts', [], $scarf);
         expect(is_array($facts) && $facts['category_id'] === 'gid://shopify/TaxonomyCategory/aa-2-26'

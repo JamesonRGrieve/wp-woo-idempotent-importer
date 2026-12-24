@@ -18,6 +18,7 @@ use IdempotentImporter\Wp\Companion\PlanOnly;
 use IdempotentImporter\Wp\Companion\PreOrders;
 use IdempotentImporter\Wp\Companion\ProductOptions;
 use IdempotentImporter\Wp\Companion\StockLocations;
+use IdempotentImporter\Wp\CustomFieldValues;
 use IdempotentImporter\Wp\GlobalAttributes;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
@@ -105,6 +106,7 @@ final class ProductWriter implements Writer
             $this->stockLocations->apply($product, $desired->gid, $variants[0] ?? null);
         }
         $meta = new WcDataMeta($product);
+        CustomFieldValues::posts('product', 'Imported product fields')->apply($meta, $f);
         MetaSync::mirror($meta, $desired->gid, $f, self::CONSUMED);
         Seo::write($meta, $f->seo());
         $id = $product->save();

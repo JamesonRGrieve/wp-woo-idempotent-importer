@@ -10,6 +10,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Wp\CustomFieldValues;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WpMeta;
 use IdempotentImporter\Wp\Posts;
@@ -44,6 +45,7 @@ final class PageWriter implements Writer
             ...($publishedAt === null ? Posts::keptDates($existing?->targetId) : Posts::dates($publishedAt)),
         ]);
         $meta = WpMeta::post($id);
+        CustomFieldValues::posts(self::POST_TYPE, 'Imported page fields')->apply($meta, $f);
         MetaSync::mirror($meta, $desired->gid, $f, self::CONSUMED);
         Seo::write($meta, $f->seo());
 

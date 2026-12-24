@@ -38,7 +38,8 @@ final readonly class WpMeta implements MetaTarget
 
     public function set(string $key, string|array $value): void
     {
-        update_metadata($this->type, $this->id, $key, $value);
+        // WordPress strips a level of backslashes, which would break JSON values.
+        update_metadata($this->type, $this->id, wp_slash($key), wp_slash($value));
     }
 
     public function delete(string $key): void

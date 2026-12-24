@@ -14,6 +14,7 @@ use IdempotentImporter\Store\Link;
 use IdempotentImporter\Support\Decimal;
 use IdempotentImporter\Wp\Comments;
 use IdempotentImporter\Wp\Companion\Returns;
+use IdempotentImporter\Wp\CustomFieldValues;
 use IdempotentImporter\Wp\Dates;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
@@ -91,6 +92,7 @@ final class OrderWriter implements Writer
         $this->properties($order, $f);
         $status = $f->string('status');
         $order->set_status($status);
+        CustomFieldValues::posts('shop_order', 'Imported order fields')->apply(new WcDataMeta($order), $f);
         MetaSync::mirror(new WcDataMeta($order), $desired->gid, $f, self::CONSUMED);
         $order->update_meta_data(self::ORDER_NUMBER_META, $f->string('name'));
         ShipmentTracking::set($order, $f->records('tracking'));

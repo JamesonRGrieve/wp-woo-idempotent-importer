@@ -58,6 +58,10 @@ return [
         $parcels = $order->get_meta('_wc_shipment_tracking_items');
         $parcel = is_array($parcels) ? ($parcels[0] ?? null) : null;
         expect(is_array($parcels) && count($parcels) === 1 && is_array($parcel) && ($parcel['tracking_number'] ?? null) === 'LM987654321CA', 'the tracking number, where Advanced Shipment Tracking reads it');
+        if (function_exists('ast_get_tracking_items')) {
+            $shown = ast_get_tracking_items($order->get_id());
+            expect(is_array($shown) && count($shown) === 1, 'and that plugin finds it');
+        }
         expect(order(Kind::Order, 'gid://magento/Order/502')->get_status() === 'pending', 'new guest order → pending');
         expect(product('gid://magento/Product/11')->get_stock_quantity() === 7, 'mirroring orders did not reduce stock');
 

@@ -10,6 +10,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Wp\CustomFieldValues;
 use IdempotentImporter\Wp\DynamicCollections;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WpMeta;
@@ -53,6 +54,7 @@ final class TermWriter implements Writer
         MetaSync::fields($meta, [
             self::THUMBNAIL_META => $image === null ? null : $this->targets->media->attachment($image->string('url'), $image->nullableString('alt')),
         ]);
+        CustomFieldValues::terms($this->taxonomy, 'Imported category fields')->apply($meta, $f);
         MetaSync::mirror($meta, $desired->gid, $f, self::CONSUMED);
         DynamicCollections::writeRules($meta, $f->record('smart_rules'));
         Seo::writeTerm($meta, $id, $this->taxonomy, $f->seo());

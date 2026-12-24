@@ -22,13 +22,13 @@ final class Terms
         }
         if ($existing instanceof WP_Term) {
             if (self::differs($existing, $args)) {
-                self::check(wp_update_term($existing->term_id, $taxonomy, $args), $taxonomy, $name);
+                self::check(wp_update_term($existing->term_id, $taxonomy, wp_slash($args)), $taxonomy, $name);
             }
 
             return $existing->term_id;
         }
 
-        return self::check(wp_insert_term($args['name'], $taxonomy, $args), $taxonomy, $name);
+        return self::check(wp_insert_term(wp_slash($args['name']), $taxonomy, wp_slash($args)), $taxonomy, $name);
     }
 
     /**
@@ -47,7 +47,7 @@ final class Terms
                 continue;
             }
             $term = get_term_by('name', $name, $taxonomy);
-            $ids[] = $term instanceof WP_Term ? $term->term_id : self::check(wp_insert_term($name, $taxonomy), $taxonomy, $name);
+            $ids[] = $term instanceof WP_Term ? $term->term_id : self::check(wp_insert_term(wp_slash($name), $taxonomy), $taxonomy, $name);
         }
 
         return array_values(array_unique($ids));

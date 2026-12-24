@@ -56,6 +56,9 @@ done
 FLUENTCRM_VERSION=3.2.6
 # FluentBoards (free, GPL, by the FluentCRM team), the WordPress home of CRM pipelines, deals and tasks, likewise.
 FLUENTBOARDS_VERSION=2.2.2
+# The free plugins the importer writes into besides our own companions, installed with them (E2E_COMPANIONS=1).
+SCF_VERSION=6.9.14
+SHIPMENT_TRACKING_VERSION=4.1.1
 
 # Optional: keep the image/container store somewhere else (e.g. local disk when $HOME is on NFS).
 if [ -n "${E2E_PODMAN_ROOT:-}" ]; then
@@ -187,6 +190,9 @@ if [ "${E2E_COMPANIONS:-0}" = "1" ]; then
             sh -c "mkdir /var/www/html/wp-content/plugins/$repo && tar -C /src --exclude=.git -cf - . | tar -C /var/www/html/wp-content/plugins/$repo -xf -"
         wp plugin activate "$repo"
     done 3< "$ROOT/tests/e2e/companions.txt"
+    wp plugin install secure-custom-fields --version="$SCF_VERSION" --activate
+    wp plugin install woo-advanced-shipment-tracking --version="$SHIPMENT_TRACKING_VERSION" --activate
+    wp eval 'foreach (["acf_update_field_group", "ast_get_tracking_items"] as $f) { if (!function_exists($f)) { fwrite(STDERR, "$f() did not load\n"); exit(1); } }'
     wp plugin list --fields=name,status,version
     wp eval 'foreach (["WooCatalogMode\\Wp\\Plugin", "WooReturns\\Wp\\Returns", "WooDiscountRules\\Wp\\Rules", "WooStockLocations\\Wp\\StockLocations", "WooBundles\\Wp\\Bundles", "WooB2bCompanies\\Wp\\Store", "WooPreOrders\\Wp\\Plugin", "WooProductOptions\\Wp\\ProductOptions", "WooCompositeProducts\\Wp\\Composites", "WooSellingPlans\\Wp\\Plans"] as $c) { if (!class_exists($c)) { fwrite(STDERR, "companion class $c did not load\n"); exit(1); } }'
 fi

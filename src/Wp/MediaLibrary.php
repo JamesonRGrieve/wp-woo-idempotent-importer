@@ -66,7 +66,7 @@ final class MediaLibrary
     {
         $alt ??= '';
         if (get_post_meta($attachmentId, '_wp_attachment_image_alt', true) !== $alt) {
-            update_post_meta($attachmentId, '_wp_attachment_image_alt', $alt);
+            update_post_meta($attachmentId, '_wp_attachment_image_alt', wp_slash($alt));
         }
     }
 
