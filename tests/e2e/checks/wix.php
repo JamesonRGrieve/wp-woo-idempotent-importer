@@ -26,7 +26,7 @@ return [
     // Wix, with its loyalty accounts mirrored into Square Loyalty (the fake Square in wp-config).
     'configure' => static function (): void {
         selectSource(WixAdapter::ID);
-        update_option(Settings::OPTION, [...Options::array(Settings::OPTION), 'kinds' => [...Settings::DEFAULTS['kinds'], Kind::LoyaltyAccount->value]], false);
+        update_option(Settings::OPTION, [...Options::array(Settings::OPTION), 'kinds' => [...Settings::DEFAULTS['kinds'], Kind::LoyaltyAccount->value, Kind::Cart->value]], false);
     },
     'v1' => static function () use ($mugGid, $towelGid, $orderGid, $mayaGid, $loyaltyGid): void {
         $loyalty = services()->giftCards()->find($loyaltyGid) ?? throw new RuntimeException('FAILED: the loyalty account was not mirrored');
@@ -83,6 +83,7 @@ return [
         expect(str_contains($content, '<strong>every five minutes</strong>'), 'rich content as HTML');
         expect(get_post_thumbnail_id($post) > 0, 'cover image featured');
 
+        expect(!defined('CARTFLOWS_CA_CART_ABANDONMENT_TABLE') || target(Kind::Cart, 'gid://wix/AbandonedCheckout/3e7a9c10-0001-4b6d-a2f4-8c9d0e1f0001') > 0, 'an abandoned checkout is kept');
         expect(count(reviews($mug->get_id())) === 1, 'approved review on the mug');
         expect(count(reviews($towel->get_id())) === 0, 'a review in moderation is not approved');
 
@@ -98,6 +99,7 @@ return [
         $kinds = array_map(static fn($entry): string => $entry->kind, services()->giftCards()->ledger($loyalty->id));
         expect($kinds === ['earn', 'adjust', 'redeem', 'adjust_points', 'adjust_points'], 'the ledger: the Wix history, then what was brought into Square');
         expect(product($mugGid)->get_regular_price() === '30', 'price updated');
+        expect(services()->links()->targetId(Kind::Cart, 'gid://wix/AbandonedCheckout/3e7a9c10-0001-4b6d-a2f4-8c9d0e1f0001') === null, 'a checkout Wix no longer has as abandoned is gone');
         expect(services()->links()->targetId(Kind::Product, 'gid://wix/Product/1a7e5c10-0003-4c2e-9b41-6f0d2a1e0003') === null, 'deleted product unlinked');
         expect(trashedProducts() === 6, 'deleted product trashed beside the earlier deletions');
         $refunded = order(Kind::Order, $orderGid);

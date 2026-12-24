@@ -13,10 +13,10 @@ the operator, tracked on the Deck card.
 
 Access: an account owner generates an API key in the API Keys Manager with read permissions for Site
 Properties, Wix Stores (catalog read, including the admin scope for hidden products and cost), Contacts,
-Coupons, Locations (asked for only when a product is kept at several), eCommerce orders and transactions, Blog, SEO redirects and Reviews, and enters it with the site
+Coupons, Locations (asked for only when a product is kept at several), eCommerce orders (abandoned checkouts too) and transactions, Gift Cards when that kind is on (Wix asks for "Manage eCommerce"), Blog, SEO redirects and Reviews, and enters it with the site
 id; requests send the key in `Authorization` and the site in `wix-site-id`. The key is long-lived (no
-token to renew). Wix's webhooks aren't used; scheduled runs keep the mirror current. Contacts and orders
-are incremental (by update time), as are a V3 catalog's categories and products; an incremental product
+token to renew). Wix's webhooks aren't used; scheduled runs keep the mirror current. Contacts, orders
+and abandoned checkouts are incremental (by update time), as are a V3 catalog's categories and products; an incremental product
 run also re-reads the products whose inventory items changed (an inventory change doesn't update its
 product). Coupons, the blog, posts, redirects, reviews and the whole V1 catalog have no update filter and
 are read in full (unchanged objects are skipped by hash). Full runs retire the copies of anything Wix no
@@ -59,6 +59,8 @@ milliseconds since the epoch.
 | Additional fees | Fees with their taxes | |
 | Coupon codes | Coupon lines; all discounts in the discount total | |
 | Loyalty Program accounts and their transactions | Square Loyalty (the store's one points balance), kept in the importer's ledger and shown in the customer's My Account | Opt-in kind `loyalty_account`, with the Square account set up (README, "Gift cards and store credit"). Square enrols by phone: the account is the one Square has for the contact's phone (E.164, from their mirrored billing phone), created and linked to their Square customer when missing; a contact with no usable phone is held and retried. The balance is added once, then only what Wix changes is applied (never taken below zero). Earned, adjusted, redeemed, refunded and expired points are the ledger; tier, expiring points and totals are kept with the account. |
+| Gift cards (the Wix Gift Card app) | Square Gift Cards, kept in the importer's ledger and shown in the customer's My Account | Opt-in kind `gift_card`, with the Square account set up (README, "Gift cards, store credit and loyalty"). Wix shows only a code's last four characters, so every card gets a new number and customers must be told. The buyer sees it in their account and passes the number on; in Square it is linked to the recipient, else the buyer. A card made without an order is in nobody's account: the shop owner tells its holder the number, from Square. Wix lists no redemptions: the ledger is the issue and what was spent before the move. Expired and disabled cards carry no balance. |
+| Abandoned checkouts with an email address | Lost carts in the report of the free Cart Abandonment Recovery, with their products, total and who left them | Opt-in kind `cart`. Nobody is emailed about them: they are marked as unsubscribed. A copy goes when the checkout is completed at Wix, and stays the shop's once an order here recovers it. Checkouts in another currency than this store's, and all of them without that plugin, are reported as not mirrored. |
 | Payments | Paid date (the first payment that took the money), payment method title, transaction id; every payment as meta | Card brand and last digits, gift card and membership payments are meta. |
 | Refunds | WooCommerce refunds (no money moves, nothing restocked) | Only refunds that returned money (a failed or pending refund isn't one); refunded lines with their quantities and refunded amounts; the reason. |
 | Fulfillments | A private order note each, once | Carrier, tracking number and link. The last one dates completion. |
@@ -90,7 +92,7 @@ milliseconds since the epoch.
 | Pending, rejected and initialized orders | Search Orders doesn't return them (abandoned or unfinished checkouts) | — |
 | Contacts that aren't customers | Every contact is mirrored as a customer (Wix keeps one contact list for the whole site) | — |
 | Tax groups | No mapping from Wix tax groups to WooCommerce tax classes; every product is taxable, its tax group is meta | Tax class mapping |
-| Customers' subscriptions, gift card balances, abandoned carts, wishlists | No WooCommerce schema; Wix's Gift Cards API masks every code but its last 4 characters, so gift cards need new numbers (an operator decision) | Dedicated WooCommerce extensions; Square Gift Cards for gift cards |
+| Customers' subscriptions, wishlists | Not in the Wix APIs this adapter reads | Dedicated WooCommerce extensions; Square Gift Cards for gift cards |
 
 ## Unverified against a live site
 

@@ -8,11 +8,20 @@ declare(strict_types=1);
  * Magento's end-to-end checks (the shape is described at checks() in assert.php).
  */
 
+use IdempotentImporter\Config\Settings;
 use IdempotentImporter\Mapping\LegacyPaths;
 use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Source\Magento\MagentoAdapter;
+use IdempotentImporter\Wp\Options;
 use IdempotentImporter\Wp\Storefront;
 
 return [
+    // Magento, with its open carts, which a shop owner switches on.
+    'configure' => static function (): void {
+        selectSource(MagentoAdapter::ID);
+        update_option(Settings::OPTION, [...Options::array(Settings::OPTION), 'kinds' => [...Settings::DEFAULTS['kinds'], Kind::Cart->value]], false);
+    },
+
     'v1' => static function (): void {
         expect(get_option('woocommerce_weight_unit') === 'kg' && get_option('woocommerce_currency') === 'CAD', 'store settings: weight unit kgs → kg, currency');
         expect(get_option('timezone_string') === 'America/Vancouver', 'store timezone');
@@ -100,6 +109,7 @@ return [
 
         if (defined('CARTFLOWS_CA_CART_ABANDONMENT_TABLE')) {
             global $wpdb;
+            assert($wpdb instanceof wpdb);
             $cart = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id = %d', "{$wpdb->prefix}cartflows_ca_cart_abandonment", target(Kind::Cart, 'gid://magento/Cart/71')), ARRAY_A);
             expect(is_array($cart) && $cart['email'] === 'maeve@example.com' && $cart['cart_total'] === '309.48' && $cart['order_status'] === 'lost' && $cart['unsubscribed'] === '1', 'an open cart is a lost one nobody is emailed about');
             do_action('cartflows_ca_update_order_status_action');

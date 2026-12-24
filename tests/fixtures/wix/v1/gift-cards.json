@@ -1,0 +1,114 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/gift-cards/v1/gift-cards/query",
+    "body": {
+      "query": {
+        "sort": [
+          {
+            "fieldName": "createdDate",
+            "order": "ASC"
+          }
+        ]
+      }
+    }
+  },
+  "response": {
+    "giftCards": [
+      {
+        "id": "9d3f1b20-0001-4e5a-8c7b-1f2a3b4c0001",
+        "code": "****-****-****-7QKD",
+        "initialValue": {
+          "amount": "50.00",
+          "formattedAmount": "$50.00"
+        },
+        "balance": {
+          "amount": "35.00",
+          "formattedAmount": "$35.00"
+        },
+        "currency": "CAD",
+        "createdDate": "2026-08-15T09:00:00.000Z",
+        "updatedDate": "2026-08-20T09:00:00.000Z",
+        "codeSuffix": "7QKD",
+        "source": "ORDER",
+        "orderInfo": {
+          "orderId": "8f1e2d30-0001-4c5b-a69d-7e8f9a0b0001",
+          "orderNumber": "10001"
+        },
+        "notificationInfo": {
+          "recipient": {
+            "email": "June@example.com",
+            "name": "June Cardinal"
+          },
+          "sender": {
+            "email": "Maya.Thunderchild@example.com",
+            "name": "Maya Thunderchild"
+          },
+          "personalizedMessage": "Happy birthday"
+        }
+      },
+      {
+        "id": "9d3f1b20-0002-4e5a-8c7b-1f2a3b4c0002",
+        "code": "****-****-****-M2XR",
+        "initialValue": {
+          "amount": "25.00",
+          "formattedAmount": "$25.00"
+        },
+        "balance": {
+          "amount": "25.00",
+          "formattedAmount": "$25.00"
+        },
+        "currency": "CAD",
+        "createdDate": "2026-08-15T09:00:00.000Z",
+        "updatedDate": "2026-08-20T09:00:00.000Z",
+        "codeSuffix": "M2XR",
+        "source": "ORDER",
+        "orderInfo": {
+          "orderId": "8f1e2d30-0002-4c5b-a69d-7e8f9a0b0002",
+          "orderNumber": "10002"
+        }
+      },
+      {
+        "id": "9d3f1b20-0003-4e5a-8c7b-1f2a3b4c0003",
+        "code": "****-****-****-P9TT",
+        "initialValue": {
+          "amount": "10.00",
+          "formattedAmount": "$10.00"
+        },
+        "balance": {
+          "amount": "10.00",
+          "formattedAmount": "$10.00"
+        },
+        "currency": "CAD",
+        "createdDate": "2026-08-15T09:00:00.000Z",
+        "updatedDate": "2026-08-20T09:00:00.000Z",
+        "codeSuffix": "P9TT",
+        "source": "MANUAL",
+        "expirationDate": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "9d3f1b20-0004-4e5a-8c7b-1f2a3b4c0004",
+        "code": "****-****-****-W4HE",
+        "initialValue": {
+          "amount": "10.00",
+          "formattedAmount": "$10.00"
+        },
+        "balance": {
+          "amount": "10.00",
+          "formattedAmount": "$10.00"
+        },
+        "currency": "CAD",
+        "createdDate": "2026-08-15T09:00:00.000Z",
+        "updatedDate": "2026-08-20T09:00:00.000Z",
+        "codeSuffix": "W4HE",
+        "source": "MANUAL",
+        "disabledDate": "2026-08-18T00:00:00.000Z"
+      }
+    ],
+    "pagingMetadata": {
+      "count": 4,
+      "cursors": {},
+      "hasNext": false
+    }
+  }
+}

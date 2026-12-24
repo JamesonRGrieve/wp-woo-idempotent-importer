@@ -98,6 +98,8 @@ final class WixReader implements SourceReader
             },
             Kind::Customer => $this->contacts($cursor, $since),
             Kind::LoyaltyAccount => $this->loyaltyAccounts($cursor),
+            Kind::GiftCard => $this->giftCards($cursor),
+            Kind::Cart => $this->abandonedCheckouts($cursor, $since),
             Kind::Discount => $this->coupons($cursor),
             Kind::Order => $this->orders($cursor, $since),
             Kind::Blog => $this->blogs($cursor),
@@ -125,7 +127,7 @@ final class WixReader implements SourceReader
     public function isIncremental(Kind $kind): bool
     {
         return match ($kind) {
-            Kind::Customer, Kind::Order => true,
+            Kind::Customer, Kind::Order, Kind::Cart => true,
             Kind::Collection, Kind::Product => $this->catalog() === Catalog::V3,
             default => false,
         };
@@ -313,6 +315,39 @@ final class WixReader implements SourceReader
         }
 
         return self::paged(array_map(static fn(Node $account): Node => self::identified('LoyaltyAccount', $account->string('id'), [...$account->raw(), 'transactions' => $history[$account->string('id')] ?? []]), $accounts), $next);
+    }
+
+    /** Gift cards (the Wix Gift Card app); one that was ordered gets its order's buyer (`buyer`), read for the page at once. */
+    private function giftCards(?string $cursor): Page
+    {
+        [$cards, $next] = $this->cursorPage('/gift-cards/v1/gift-cards/query', 'query', ['sort' => self::oldestFirst('createdDate')], [], 'giftCards', 'pagingMetadata', $cursor);
+        $orderOf = [];
+        foreach ($cards as $card) {
+            $orderId = $card->child('orderInfo')?->optionalString('orderId');
+            if ($orderId !== null) {
+                $orderOf[$card->string('id')] = $orderId;
+            }
+        }
+        $buyers = [];
+        if ($orderOf !== []) {
+            foreach ($this->allCursor('/ecom/v1/orders/search', 'search', ['filter' => ['id' => ['$in' => array_values(array_unique($orderOf))]]], [], 'orders', 'metadata') as $order) {
+                $buyers[$order->string('id')] = $order->child('buyerInfo')?->raw();
+            }
+        }
+
+        return self::paged(array_map(static fn(Node $card): Node => self::identified('GiftCard', $card->string('id'), [...$card->raw(), 'buyer' => $buyers[$orderOf[$card->string('id')] ?? ''] ?? null]), $cards), $next);
+    }
+
+    /** Abandoned checkouts; an incremental read also has the ones completed since, whose copies go. */
+    private function abandonedCheckouts(?string $cursor, ?DateTimeImmutable $since): Page
+    {
+        $query = self::listQuery('createdDate', $since);
+        if ($since === null) {
+            $query['filter'] = ['status' => ['$eq' => 'ABANDONED']];
+        }
+        [$checkouts, $next] = $this->cursorPage('/ecom/v1/abandoned-checkout/query', 'query', $query, [], 'abandonedCheckouts', 'metadata', $cursor);
+
+        return self::paged(array_map(static fn(Node $checkout): Node => self::identified('AbandonedCheckout', $checkout->string('id'), $checkout->raw()), $checkouts), $next);
     }
 
     /** Coupons, with the catalog they target products and collections of. */

@@ -96,15 +96,21 @@ final class AbandonedCartWriter implements Writer
     {
         $contents = [];
         foreach ($f->records('lines') as $index => $line) {
-            $sku = $line->string('sku');
-            $product = wc_get_product(wc_get_product_id_by_sku($sku));
+            $variant = $line->nullableString('variant_gid');
+            $source = $line->nullableString('product_gid');
+            $sku = $line->nullableString('sku');
+            $product = wc_get_product(
+                ($variant === null ? null : $this->targets->links->targetId(Kind::Variant, $variant))
+                ?? ($source === null ? null : $this->targets->links->targetId(Kind::Product, $source))
+                ?? ($sku === null ? 0 : wc_get_product_id_by_sku($sku)),
+            );
             if (!$product instanceof WC_Product) {
-                $this->targets->log->warning("{$gid}: the cart's product {$sku} isn't in this shop; the copy is without it.");
+                $this->targets->log->warning("{$gid}: the cart's product " . ($sku ?? $source ?? 'without a SKU') . " isn't in this shop; the copy is without it.");
                 continue;
             }
             $quantity = $line->int('quantity');
             $total = $quantity * (float) $line->string('unit_price');
-            $contents[md5("{$sku}:{$index}")] = [
+            $contents[md5("{$gid}:{$index}")] = [
                 'product_id' => $product->get_parent_id() === 0 ? $product->get_id() : $product->get_parent_id(),
                 'variation_id' => $product->get_parent_id() === 0 ? 0 : $product->get_id(),
                 'variation' => [],

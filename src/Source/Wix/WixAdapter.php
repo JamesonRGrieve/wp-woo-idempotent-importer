@@ -14,11 +14,13 @@ use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Adapter;
 use IdempotentImporter\Source\SourceReader;
 use IdempotentImporter\Source\WebhookReceiver;
+use IdempotentImporter\Source\Wix\Mapping\AbandonedCheckoutMapper;
 use IdempotentImporter\Source\Wix\Mapping\ArticleMapper;
 use IdempotentImporter\Source\Wix\Mapping\BlogMapper;
 use IdempotentImporter\Source\Wix\Mapping\CategoryMapper;
 use IdempotentImporter\Source\Wix\Mapping\ContactMapper;
 use IdempotentImporter\Source\Wix\Mapping\CouponMapper;
+use IdempotentImporter\Source\Wix\Mapping\GiftCardMapper;
 use IdempotentImporter\Source\Wix\Mapping\LoyaltyAccountMapper;
 use IdempotentImporter\Source\Wix\Mapping\OrderMapper;
 use IdempotentImporter\Source\Wix\Mapping\PlanMapper;
@@ -58,7 +60,7 @@ final class WixAdapter implements Adapter
     {
         return [
             Kind::Shop, Kind::Collection, Kind::Product, Kind::SellingPlan, Kind::Customer, Kind::Discount, Kind::Order,
-            Kind::LoyaltyAccount, Kind::Blog, Kind::Article, Kind::UrlRedirect, Kind::Review,
+            Kind::GiftCard, Kind::LoyaltyAccount, Kind::Cart, Kind::Blog, Kind::Article, Kind::UrlRedirect, Kind::Review,
         ];
     }
 
@@ -72,7 +74,9 @@ final class WixAdapter implements Adapter
             new ContactMapper(),
             new CouponMapper(),
             new OrderMapper(),
+            new GiftCardMapper($settings),
             new LoyaltyAccountMapper(),
+            new AbandonedCheckoutMapper(),
             new BlogMapper(),
             new ArticleMapper(),
             new RedirectMapper(),

@@ -390,6 +390,44 @@
           }
         }
       }
+    },
+    "/gift-cards/v1/gift-cards/query": {
+      "post": {
+        "externalDocs": {
+          "url": "https://dev.wix.com/docs/rest/business-solutions/gift-cards/gift-cards/query-gift-cards"
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryGiftCardsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ecom/v1/abandoned-checkout/query": {
+      "post": {
+        "externalDocs": {
+          "url": "https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/query-abandoned-checkouts.md"
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryAbandonedCheckoutsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5055,6 +5093,336 @@
             }
           }
         }
+      },
+      "GiftCard": {
+        "type": "object",
+        "description": "Transcribed from https://dev.wix.com/docs/rest/business-solutions/gift-cards/gift-cards/query-gift-cards",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "initialValue": {
+            "$ref": "#/components/schemas/Price"
+          },
+          "balance": {
+            "$ref": "#/components/schemas/Price"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "expirationDate": {
+            "type": "string"
+          },
+          "createdDate": {
+            "type": "string"
+          },
+          "updatedDate": {
+            "type": "string"
+          },
+          "disabledDate": {
+            "type": "string"
+          },
+          "notificationInfo": {
+            "type": "object",
+            "description": "Transcribed from https://dev.wix.com/docs/rest/business-solutions/gift-cards/gift-cards/query-gift-cards",
+            "properties": {
+              "recipient": {
+                "type": "object",
+                "description": "Transcribed from https://dev.wix.com/docs/rest/business-solutions/gift-cards/gift-cards/query-gift-cards",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              },
+              "notificationDate": {
+                "type": "string"
+              },
+              "personalizedMessage": {
+                "type": "string"
+              },
+              "sender": {
+                "type": "object",
+                "description": "Transcribed from https://dev.wix.com/docs/rest/business-solutions/gift-cards/gift-cards/query-gift-cards",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ORDER",
+              "MANUAL"
+            ]
+          },
+          "codeSuffix": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 4
+          },
+          "orderInfo": {
+            "type": "object",
+            "description": "Transcribed from https://dev.wix.com/docs/rest/business-solutions/gift-cards/gift-cards/query-gift-cards",
+            "properties": {
+              "orderId": {
+                "type": "string"
+              },
+              "orderNumber": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "QueryGiftCardsResponse": {
+        "type": "object",
+        "description": "Transcribed from https://dev.wix.com/docs/rest/business-solutions/gift-cards/gift-cards/query-gift-cards",
+        "properties": {
+          "giftCards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GiftCard"
+            }
+          },
+          "pagingMetadata": {
+            "$ref": "#/components/schemas/CursorPagingMetadata"
+          }
+        },
+        "required": [
+          "giftCards"
+        ]
+      },
+      "MultiCurrencyPrice": {
+        "type": "object",
+        "description": "Transcribed from https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/query-abandoned-checkouts.md",
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "convertedAmount": {
+            "type": "string"
+          },
+          "formattedAmount": {
+            "type": "string"
+          },
+          "formattedConvertedAmount": {
+            "type": "string"
+          }
+        }
+      },
+      "AbandonedCheckoutLineItem": {
+        "type": "object",
+        "description": "Transcribed from https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/query-abandoned-checkouts.md",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "catalogReference": {
+            "type": "object",
+            "description": "Transcribed from https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/query-abandoned-checkouts.md",
+            "properties": {
+              "catalogItemId": {
+                "type": "string"
+              },
+              "appId": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object"
+              }
+            }
+          },
+          "productName": {
+            "type": "object",
+            "description": "Transcribed from https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/query-abandoned-checkouts.md",
+            "properties": {
+              "original": {
+                "type": "string"
+              },
+              "translated": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "original"
+            ]
+          },
+          "price": {
+            "$ref": "#/components/schemas/MultiCurrencyPrice"
+          },
+          "priceBeforeDiscounts": {
+            "$ref": "#/components/schemas/MultiCurrencyPrice"
+          },
+          "descriptionLines": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "image": {
+            "type": "object"
+          },
+          "physicalProperties": {
+            "type": "object",
+            "description": "Transcribed from https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/query-abandoned-checkouts.md",
+            "properties": {
+              "weight": {
+                "type": "number"
+              },
+              "sku": {
+                "type": "string"
+              },
+              "shippable": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "AbandonedCheckout": {
+        "type": "object",
+        "description": "Transcribed from https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/query-abandoned-checkouts.md",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "createdDate": {
+            "type": "string"
+          },
+          "updatedDate": {
+            "type": "string"
+          },
+          "checkoutId": {
+            "type": "string"
+          },
+          "cartId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ABANDONED",
+              "RECOVERED"
+            ]
+          },
+          "buyerLanguage": {
+            "type": "string"
+          },
+          "buyerInfo": {
+            "type": "object",
+            "description": "Transcribed from https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/query-abandoned-checkouts.md",
+            "properties": {
+              "contactId": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "visitorId": {
+                "type": "string"
+              },
+              "memberId": {
+                "type": "string"
+              },
+              "userId": {
+                "type": "string"
+              }
+            }
+          },
+          "contactDetails": {
+            "type": "object",
+            "description": "Transcribed from https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/query-abandoned-checkouts.md",
+            "properties": {
+              "firstName": {
+                "type": "string"
+              },
+              "lastName": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "company": {
+                "type": "string"
+              },
+              "vatId": {
+                "type": "object"
+              }
+            }
+          },
+          "currency": {
+            "type": "string"
+          },
+          "conversionCurrency": {
+            "type": "string"
+          },
+          "totalPrice": {
+            "$ref": "#/components/schemas/MultiCurrencyPrice"
+          },
+          "subtotalPrice": {
+            "$ref": "#/components/schemas/MultiCurrencyPrice"
+          },
+          "checkoutRecoveredDate": {
+            "type": "string"
+          },
+          "checkoutUrl": {
+            "type": "string"
+          },
+          "activities": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "lineItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AbandonedCheckoutLineItem"
+            }
+          },
+          "appliedDiscounts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "QueryAbandonedCheckoutsResponse": {
+        "type": "object",
+        "description": "Transcribed from https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/query-abandoned-checkouts.md",
+        "properties": {
+          "abandonedCheckouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AbandonedCheckout"
+            }
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PagingMetadataV2"
+          }
+        },
+        "required": [
+          "abandonedCheckouts"
+        ]
       }
     }
   }

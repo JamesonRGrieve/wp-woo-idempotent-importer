@@ -15,7 +15,7 @@ Each source platform is an adapter over the same engine:
 | Square Online | Built | The seller's store settings and return policy, catalog categories, items with variations, options, images and main-location stock, customers, and orders (online and at the counter) with refunds, returns, exchanges and fulfillments — [coverage/square_online.md](coverage/square_online.md) |
 | BigCommerce | Built | Store settings, categories, products with variants, images, brands and custom fields, customers and their wishlists, coupons and coupon promotions, orders with taxes, shipping, refunds and shipments, content pages, the blog and its posts, storefront redirects, and product reviews — [coverage/bigcommerce.md](coverage/bigcommerce.md) |
 | Squarespace | Built | Store settings, store pages, products with variants, images and stock, customers, promo-code discounts, and orders with payments, taxes, refunds and fulfillments — [coverage/squarespace.md](coverage/squarespace.md) |
-| Wix | Built | Site settings, the Stores catalog (V3 or V1) with categories or collections, products with variants, images and inventory, contacts, coupons, orders with payments, taxes, refunds and fulfillments, the blog with its categories and posts, URL redirects, and product reviews — [coverage/wix.md](coverage/wix.md) |
+| Wix | Built | Site settings, the Stores catalog (V3 or V1) with categories or collections, products with variants, images and inventory, contacts, gift cards, abandoned checkouts, coupons, orders with payments, taxes, refunds and fulfillments, the blog with its categories and posts, URL redirects, and product reviews — [coverage/wix.md](coverage/wix.md) |
 | Magento / Adobe Commerce | Built | Store settings, categories, simple, virtual, downloadable and configurable products with their child products, images and stock, customers, cart price rules with coupons, orders with taxes, credit memos and shipments, open carts, and CMS pages — [coverage/magento.md](coverage/magento.md) |
 | Lightspeed eCom (C-Series) | Built | Shop settings, categories, products with variants, images, stock and brands, customers, discount codes, orders with taxes, credit notes and shipments, text pages, blogs and their articles, redirects, and product reviews — [coverage/lightspeed.md](coverage/lightspeed.md) |
 | Ecwid (Lightspeed) | Built | Store settings and legal pages, categories, products with variations, images, stock and brands, customers, discount coupons and promotions, orders with taxes, refunds and tracking, Instant Site redirects, and product reviews — [coverage/ecwid.md](coverage/ecwid.md) |
@@ -214,6 +214,12 @@ becomes a digital Square gift card:
   is kept in the importer's ledger and shown in the customer's My Account.
 - It is linked to the customer's Square profile, found by email or created.
 
+**When cards get new numbers, tell their owners.** The importer emails nobody. A draft for the shop owner to send:
+
+> Our shop has moved, and your gift card has a new number. Your balance is the same. To see the new number, sign in
+> with this email address (choose "Lost your password?" the first time), then open My Account → Gift cards. The old
+> number no longer works. If you gave the card to somebody, please pass this on.
+
 Loyalty lives in **Square Loyalty**. With the `loyalty_account` kind switched on (Wix Loyalty Program), each
 account becomes the Square Loyalty account for the customer's phone number (Square enrols by phone), created
 when missing and linked to their Square customer. Its points are added once; afterwards only what the source
@@ -224,7 +230,8 @@ Account. The seller needs a Square Loyalty subscription.
 Set the Square account in `wp-config.php`: `IIM_SQUARE_STORED_VALUE_ACCESS_TOKEN` (scopes `GIFTCARDS_READ
 GIFTCARDS_WRITE LOYALTY_READ LOYALTY_WRITE CUSTOMERS_READ CUSTOMERS_WRITE`), `IIM_SQUARE_STORED_VALUE_LOCATION_ID`, and
 `IIM_SQUARE_STORED_VALUE_ENVIRONMENT=sandbox` to try it first. Sources: BigCommerce gift certificates and
-customer store credit, and what is left of FreshBooks credit notes and QuickBooks Online credit memos (Shopify and Wix hide their cards' codes; see their coverage pages).
+customer store credit, Wix gift cards (always with new numbers: Wix hides their codes), and what is left of FreshBooks credit
+notes and QuickBooks Online credit memos. Shopify hides its cards' codes too and isn't built yet (coverage/shopify.md).
 
 Square's own route for third-party gift cards is a one-time import by Square Support; creating many
 digital cards through the API "may trigger compliance limit or rate limit errors". **None of this has run
