@@ -41,8 +41,8 @@ final class ItemMapper implements Mapper
     private const YES = 'YES';
     private const NO = 'NO';
     /** Product types WooCommerce sells as ordinary products; gift cards, appointments, events, donations and legacy Square Online services and memberships have no WooCommerce equivalent. */
-    private const PRODUCT_TYPES = ['REGULAR', 'FOOD_AND_BEV', 'DIGITAL'];
-    private const DEFAULT_PRODUCT_TYPE = 'REGULAR';
+    public const PRODUCT_TYPES = ['REGULAR', 'FOOD_AND_BEV', 'DIGITAL'];
+    public const DEFAULT_PRODUCT_TYPE = 'REGULAR';
     private const DIGITAL = 'DIGITAL';
     private const VARIABLE_PRICING = 'VARIABLE_PRICING';
     /** A normalised path with nothing to redirect (no Square Online product URL). */

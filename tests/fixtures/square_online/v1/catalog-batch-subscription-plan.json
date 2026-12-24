@@ -1,0 +1,54 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/v2/catalog/batch-retrieve",
+    "body": {
+      "object_ids": [
+        "DISC_CLUB",
+        "ITEM_APRON",
+        "ITEM_GIFT"
+      ]
+    }
+  },
+  "response": {
+    "objects": [
+      {
+        "type": "ITEM",
+        "id": "ITEM_APRON",
+        "updated_at": "2026-09-01T10:00:00.000Z",
+        "version": 1,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "item_data": {
+          "name": "Linen apron",
+          "product_type": "REGULAR"
+        }
+      },
+      {
+        "type": "ITEM",
+        "id": "ITEM_GIFT",
+        "updated_at": "2026-09-01T10:00:00.000Z",
+        "version": 1,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "item_data": {
+          "name": "Gift card",
+          "product_type": "GIFT_CARD"
+        }
+      },
+      {
+        "type": "DISCOUNT",
+        "id": "DISC_CLUB",
+        "updated_at": "2026-09-01T10:00:00.000Z",
+        "version": 1,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "discount_data": {
+          "name": "Club 15%",
+          "discount_type": "FIXED_PERCENTAGE",
+          "percentage": "15.0"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/v2/catalog/search",
+    "body": {
+      "object_types": [
+        "SUBSCRIPTION_PLAN"
+      ]
+    }
+  },
+  "response": {
+    "objects": [
+      {
+        "type": "SUBSCRIPTION_PLAN",
+        "id": "PLAN_CLUB",
+        "updated_at": "2026-09-01T10:00:00.000Z",
+        "version": 1,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "subscription_plan_data": {
+          "name": "Pottery club",
+          "subscription_plan_variations": [
+            {
+              "type": "SUBSCRIPTION_PLAN_VARIATION",
+              "id": "PLANVAR_MONTH",
+              "updated_at": "2026-09-01T10:00:00.000Z",
+              "version": 1,
+              "is_deleted": false,
+              "present_at_all_locations": true,
+              "subscription_plan_variation_data": {
+                "name": "Monthly",
+                "phases": [
+                  {
+                    "uid": "PH_MONTH",
+                    "cadence": "MONTHLY",
+                    "ordinal": 0,
+                    "pricing": {
+                      "type": "RELATIVE",
+                      "discount_ids": [
+                        "DISC_CLUB"
+                      ]
+                    }
+                  }
+                ],
+                "subscription_plan_id": "PLAN_CLUB"
+              }
+            },
+            {
+              "type": "SUBSCRIPTION_PLAN_VARIATION",
+              "id": "PLANVAR_QUARTER",
+              "updated_at": "2026-09-01T10:00:00.000Z",
+              "version": 1,
+              "is_deleted": false,
+              "present_at_all_locations": false,
+              "subscription_plan_variation_data": {
+                "name": "Quarterly",
+                "phases": [
+                  {
+                    "uid": "PH_FREE",
+                    "cadence": "EVERY_TWO_WEEKS",
+                    "periods": 1,
+                    "ordinal": 0,
+                    "pricing": {
+                      "type": "STATIC",
+                      "price_money": {
+                        "amount": 0,
+                        "currency": "CAD"
+                      }
+                    }
+                  },
+                  {
+                    "uid": "PH_QUARTER",
+                    "cadence": "QUARTERLY",
+                    "periods": 4,
+                    "ordinal": 1,
+                    "pricing": {
+                      "type": "STATIC",
+                      "price_money": {
+                        "amount": 2500,
+                        "currency": "CAD"
+                      }
+                    }
+                  }
+                ],
+                "subscription_plan_id": "PLAN_CLUB"
+              },
+              "present_at_location_ids": [
+                "LOCMARKET2"
+              ]
+            }
+          ],
+          "eligible_item_ids": [
+            "ITEM_APRON",
+            "ITEM_GIFT"
+          ],
+          "eligible_category_ids": [
+            "CAT_MUGS"
+          ],
+          "all_items": false
+        }
+      }
+    ],
+    "latest_time": "2026-09-01T10:00:00.000Z"
+  }
+}

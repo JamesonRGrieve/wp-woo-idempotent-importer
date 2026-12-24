@@ -17,6 +17,7 @@ use IdempotentImporter\Source\Page;
 use IdempotentImporter\Source\Rest\RestClient;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Source\SourceReader;
+use IdempotentImporter\Source\SquareOnline\Mapping\ItemMapper;
 
 /**
  * Reads the seller's account from the Square API (cursor paging everywhere). Every node carries its
@@ -81,6 +82,7 @@ final class SquareOnlineReader implements SourceReader
         return match ($kind) {
             Kind::Collection => $this->categories($cursor, $since),
             Kind::Product => $this->items($cursor, $since),
+            Kind::SellingPlan => $this->plans($cursor),
             Kind::Customer => $this->customers($cursor, $since),
             Kind::Order => $this->orders($cursor, $since, false),
             Kind::Return => $this->orders($cursor, $since, true),
@@ -406,6 +408,90 @@ final class SquareOnlineReader implements SourceReader
      * Pricing rules (Square's automatic discounts), each with its discount, its product sets and the type of every
      * catalog object those sets name (`products`: id → ITEM, ITEM_VARIATION or CATEGORY).
      */
+    /**
+     * One page of subscription plans, as one node per plan variation: what is sold. Each carries its plan's name, the
+     * items it is offered on now (`eligible_items`: the plan's own, those in its categories, or all of them), the
+     * discounts its phases name (`discount_objects`) and whether it is sold at the main location (`offered`). Read in
+     * full every run, as an item joining a category changes a plan without touching it.
+     */
+    private function plans(?string $cursor): Page
+    {
+        $search = $this->catalogSearch('SUBSCRIPTION_PLAN', $cursor, null);
+        $nodes = [];
+        foreach ($search->list('objects') as $plan) {
+            $data = $plan->requiredChild('subscription_plan_data');
+            $variations = array_values(array_filter($data->list('subscription_plan_variations'), static fn(Node $variation): bool => !self::isDeleted($variation)));
+            if ($variations === []) {
+                continue;
+            }
+            $itemIds = $data->strings('eligible_item_ids');
+            $discountIds = [];
+            foreach ($variations as $variation) {
+                foreach ($variation->requiredChild('subscription_plan_variation_data')->list('phases') as $phase) {
+                    array_push($discountIds, ...($phase->child('pricing')?->strings('discount_ids') ?? []));
+                }
+            }
+            $objects = array_filter($this->withMissing([], self::unique([...$itemIds, ...$discountIds])), static fn(Node $object): bool => !self::isDeleted($object));
+            $items = array_filter(
+                array_map(static fn(string $id): ?Node => $objects[$id] ?? null, $itemIds),
+                static fn(?Node $item): bool => $item !== null && in_array($item->child('item_data')?->optionalString('product_type') ?? ItemMapper::DEFAULT_PRODUCT_TYPE, ItemMapper::PRODUCT_TYPES, true),
+            );
+            $categories = $data->strings('eligible_category_ids');
+            $all = ($data->raw()['all_items'] ?? false) === true;
+            $eligible = self::unique([
+                ...array_map(static fn(Node $item): string => $item->string('id'), array_values($items)),
+                ...($all || $categories !== [] ? $this->itemIds($all ? [] : $categories) : []),
+            ]);
+            foreach ($variations as $variation) {
+                $nodes[] = self::identified('SubscriptionPlanVariation', $variation->string('id'), [
+                    ...$variation->raw(),
+                    'plan_name' => $data->optionalString('name'),
+                    'eligible_items' => $eligible,
+                    'discount_objects' => array_values(array_map(static fn(Node $object): array => $object->raw(), array_filter($objects, static fn(Node $object): bool => $object->string('type') === 'DISCOUNT'))),
+                    'offered' => $this->atMainLocation($plan) && $this->atMainLocation($variation),
+                ]);
+            }
+        }
+        $next = $search->optionalString('cursor');
+
+        return new Page($nodes, $next !== null, $next);
+    }
+
+    /**
+     * The items in these categories (every item for none) that can be products.
+     *
+     * @param list<string> $categories
+     *
+     * @return list<string>
+     */
+    private function itemIds(array $categories): array
+    {
+        $ids = [];
+        $cursor = null;
+        do {
+            $page = $this->required('/v2/catalog/search-catalog-items', [
+                'product_types' => ItemMapper::PRODUCT_TYPES,
+                'limit' => self::CATALOG_PAGE_SIZE,
+                ...($categories === [] ? [] : ['category_ids' => $categories]),
+                ...self::cursor($cursor),
+            ]);
+            array_push($ids, ...array_map(static fn(Node $item): string => $item->string('id'), $page->list('items')));
+            $cursor = $page->optionalString('cursor');
+        } while ($cursor !== null);
+
+        return $ids;
+    }
+
+    /** Whether a catalog object is sold at the main location; Square disables a plan by removing it from locations. */
+    private function atMainLocation(Node $object): bool
+    {
+        $main = $this->mainLocationId();
+
+        return ($object->raw()['present_at_all_locations'] ?? false) === true
+            ? !in_array($main, $object->strings('absent_at_location_ids'), true)
+            : in_array($main, $object->strings('present_at_location_ids'), true);
+    }
+
     private function pricingRules(?string $cursor, ?DateTimeImmutable $since): Page
     {
         $search = $this->catalogSearch('PRICING_RULE', $cursor, $since);

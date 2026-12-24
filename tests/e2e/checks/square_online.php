@@ -84,6 +84,13 @@ return [
             $pending = get_option(IdempotentImporter\Wp\Companion\DiscountRules::PENDING_OPTION, []);
             expect(is_array($pending) && isset($pending[$pricingRule]), 'without wp-woo-discount-rules a pricing rule waits in the pending option');
         }
+
+        if (class_exists(WooSellingPlans\Wp\Plans::class)) {
+            $plan = WooSellingPlans\Wp\Plans::get(target(Kind::SellingPlan, 'gid://square_online/SubscriptionPlanVariation/PLANVAR_MONTH'));
+            expect($plan !== null && $plan->enabled && $plan->discount === 15.0 && in_array($mug->get_id(), $plan->productIds, true) && count($plan->productIds) === 2, "a plan variation is a selling plan on its items and its categories' items");
+            $quarter = WooSellingPlans\Wp\Plans::get(target(Kind::SellingPlan, 'gid://square_online/SubscriptionPlanVariation/PLANVAR_QUARTER'));
+            expect($quarter !== null && !$quarter->enabled && $quarter->trialDays === 14 && $quarter->maxCycles === 4 && $quarter->fixedPrice === 25.0, 'a plan disabled at the main location is kept, not offered');
+        }
     },
     'v2' => static function (): void {
         expect(product('gid://square_online/Item/ITEM_MUG')->get_regular_price() === '34', 'price updated');

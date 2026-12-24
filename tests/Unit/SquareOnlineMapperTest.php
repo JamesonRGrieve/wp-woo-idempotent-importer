@@ -11,6 +11,7 @@ use DateTimeZone;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\SellingPlanContract;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
@@ -21,6 +22,7 @@ use IdempotentImporter\Source\SquareOnline\Mapping\DiscountMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\Fields;
 use IdempotentImporter\Source\SquareOnline\Mapping\ItemMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\OrderMapper;
+use IdempotentImporter\Source\SquareOnline\Mapping\PlanMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\ReturnMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\ShopMapper;
 use IdempotentImporter\Source\SquareOnline\SquareOnlineReader;
@@ -454,6 +456,44 @@ final class SquareOnlineMapperTest extends TestCase
             }
         }
         self::assertNull((new DiscountMapper())->map(new Node([...$raw, 'is_deleted' => true], $rule->id())), 'a deleted rule');
+    }
+
+    public function testSubscriptionPlans(): void
+    {
+        $plans = $this->nodes('v1', Kind::SellingPlan);
+        $mapped = array_map(static fn(Node $plan): Desired => (new PlanMapper())->map($plan), $plans);
+        $items = [Fields::itemId('ITEM_APRON'), Fields::itemId('ITEM_MUG')];
+
+        self::assertSame(['gid://square_online/SubscriptionPlanVariation/PLANVAR_MONTH', 'gid://square_online/SubscriptionPlanVariation/PLANVAR_QUARTER'], array_column($mapped, 'gid'));
+        self::assertSame(SellingPlanContract::plan('Pottery club: Monthly', 'month', 1, $items, [], discount: 15.0), $mapped[0]->fields, "the plan's items and its categories', without the gift card");
+        self::assertSame(SellingPlanContract::plan('Pottery club: Quarterly', 'month', 3, $items, [], 14, 0.0, '25', 4, false), $mapped[1]->fields, 'a free first phase is a trial; not sold at the main location');
+        self::assertSame([], [...$mapped[0]->warnings, ...$mapped[1]->warnings]);
+    }
+
+    public function testSubscriptionPlansASellingPlanCannotExpress(): void
+    {
+        [$month, $quarter] = $this->nodes('v1', Kind::SellingPlan);
+        $phase = static fn(string $cadence, int $ordinal, int $cents, ?int $periods): array => ['cadence' => $cadence, 'ordinal' => $ordinal, 'recurring_price_money' => ['amount' => $cents, 'currency' => 'CAD'], ...($periods === null ? [] : ['periods' => $periods])];
+        $phases = static fn(array ...$phases): array => ['subscription_plan_variation_data' => ['name' => 'Club', 'phases' => $phases]];
+
+        $trial = (new PlanMapper())->map(new Node([...$quarter->raw(), ...$phases($phase('ANNUAL', 1, 9900, null), $phase('MONTHLY', 0, 0, 2))], $quarter->id()));
+        self::assertSame([60, 'year', '99'], [$trial->fields['trial_days'], $trial->fields['interval'], $trial->fields['fixed_price']], 'phases in their order, whatever the list says');
+        self::assertCount(1, $trial->warnings, 'two free months are taken as 60 days');
+
+        $cases = [
+            'changes its price' => $phases($phase('MONTHLY', 0, 500, 3), $phase('MONTHLY', 1, 900, null)),
+            'not offered on any item' => ['eligible_items' => []],
+            'one uncapped percentage' => ['discount_objects' => []],
+            'no phases' => $phases(),
+        ];
+        foreach ($cases as $why => $change) {
+            try {
+                (new PlanMapper())->map(new Node([...$month->raw(), ...$change], $month->id()));
+                self::fail($why);
+            } catch (Unsupported $e) {
+                self::assertStringContainsString($why, $e->getMessage());
+            }
+        }
     }
 
     /** @return list<Values> */

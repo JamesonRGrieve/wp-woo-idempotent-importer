@@ -49,6 +49,7 @@ whose prices, stock and presence the products mirror.
 | Order taxes | Tax lines with their rate | Inclusive taxes set "prices include tax". |
 | Order discounts (catalog or ad hoc) | Discount total; each discount as order meta | Square discounts aren't codes, so no WooCommerce coupon. |
 | Pricing rules (automatic discounts): a fixed-percentage discount on the items, variations or categories of a product set, or on every item | wp-woo-discount-rules: one rule keyed `<rule gid>#rule-0` (percent off those items; the set's minimum quantity; the rule's minimum order subtotal; the discount's maximum amount as a cap; valid from and until in the main location's timezone) | Without the companion the rule waits in the `idempotent_importer_pending_discount_rules` option and the run warns. A deleted rule's discount rule is trashed. |
+| Subscription plans | wp-woo-selling-plans: one plan per plan variation | Offered on the plan's items, the items of its categories, or every item, read again each run. Its last phase gives how often it bills, for how many billings, and the price: one of its own, or the items' less one percentage discount. A free phase before it is the free trial (months count as 30 days, years as 365, with a warning). A plan disabled at the main location is kept but not offered. |
 | Shipping and delivery service charges | Shipping lines (with their taxes) | A service charge named for shipping or delivery, or for the shipment's shipping type, on an order with a shipment or delivery. |
 | Other service charges, tips, cash rounding | Fees | |
 | Refunds on the order (approved or pending) | WooCommerce refunds (no money moves, nothing restocked) | |
@@ -70,6 +71,7 @@ whose prices, stock and presence the products mirror.
 | Item weight and dimensions | Not exposed by the Square Catalog API | Entered in WooCommerce |
 | Category hierarchy | The writer doesn't set term parents; the parent is meta | Parent support in the term writer |
 | Pricing rules with time periods, customer groups, excluded items, a different set to discount (buy X get Y), "all of" sets, exact or maximum quantities; amount or variable discounts | Discount rules can't express them, or how Square spreads an amount over the matched items isn't mirrored (reported as unsupported) | A dynamic-pricing plugin |
+| Subscription plans whose price changes after some billings, that take off an amount or a capped percentage, or that are offered on no item | A selling plan has one price, on a product. | Reported as not mirrored. |
 | Orders mixing inclusive and additive taxes; service charges apportioned into line items | WooCommerce prices either include tax or don't; apportioned charges are already inside line totals (reported as unsupported) | — |
 | Draft orders | Unsubmitted carts and API drafts, not store history | — |
 | Square Online site pages, blog, navigation, redirects, reviews | No public API | Manual migration |
