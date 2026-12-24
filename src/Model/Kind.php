@@ -19,6 +19,8 @@ enum Kind: string
     case Collection = 'collection';
     case Product = 'product';
     case Variant = 'variant';
+    /** A way to buy products every so often: a plan of wp-woo-selling-plans. */
+    case SellingPlan = 'selling_plan';
     case Customer = 'customer';
     case Discount = 'discount';
     case DiscountCode = 'discount_code';
@@ -69,6 +71,7 @@ enum Kind: string
         self::File,
         self::Collection,
         self::Product,
+        self::SellingPlan,
         self::Customer,
         self::CrmCompany,
         self::CrmList,

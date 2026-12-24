@@ -32,6 +32,7 @@ parameters:
         - stubs/wp-woo-quotes.php
         - stubs/wp-woo-product-options.php
         - stubs/wp-woo-composite-products.php
+        - stubs/wp-woo-selling-plans.php
     bootstrapFiles:
         - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
         - vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php

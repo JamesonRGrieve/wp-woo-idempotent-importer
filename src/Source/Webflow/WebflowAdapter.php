@@ -26,6 +26,7 @@ use IdempotentImporter\Source\Webflow\Mapping\CustomerMapper;
 use IdempotentImporter\Source\Webflow\Mapping\ItemMapper;
 use IdempotentImporter\Source\Webflow\Mapping\OrderMapper;
 use IdempotentImporter\Source\Webflow\Mapping\PageMapper;
+use IdempotentImporter\Source\Webflow\Mapping\PlanMapper;
 use IdempotentImporter\Source\Webflow\Mapping\ProductMapper;
 use IdempotentImporter\Source\Webflow\Mapping\RedirectMapper;
 use IdempotentImporter\Source\Webflow\Mapping\SiteMapper;
@@ -33,7 +34,7 @@ use IdempotentImporter\Source\WebhookReceiver;
 
 /**
  * Webflow, through the Data API v2: the site's settings, assets, e-commerce categories, products with their
- * SKUs and inventory, buyers (gathered from orders), orders, static pages, the blog collection the operator
+ * SKUs, inventory and subscription plans, buyers (gathered from orders), orders, static pages, the blog collection the operator
  * names, every other CMS collection as a custom post type with its items, and 301 redirects. Old product,
  * category, page and item URLs redirect to the mirrored objects. The operator connects a Webflow OAuth app (or
  * enters a site API token) with read access to sites, CMS, pages, assets and e-commerce. Scheduled runs keep
@@ -68,7 +69,7 @@ final class WebflowAdapter implements Adapter, ConnectsByOAuth
 
     public function kinds(): array
     {
-        return [Kind::Shop, Kind::File, Kind::Collection, Kind::Product, Kind::Customer, Kind::Order, Kind::Page, Kind::Blog, Kind::Article, Kind::ContentType, Kind::ContentItem, Kind::UrlRedirect];
+        return [Kind::Shop, Kind::File, Kind::Collection, Kind::Product, Kind::SellingPlan, Kind::Customer, Kind::Order, Kind::Page, Kind::Blog, Kind::Article, Kind::ContentType, Kind::ContentItem, Kind::UrlRedirect];
     }
 
     public function mappers(Settings $settings): array
@@ -78,6 +79,7 @@ final class WebflowAdapter implements Adapter, ConnectsByOAuth
             new AssetMapper(),
             new CategoryMapper(),
             new ProductMapper($settings->generateMissingSkus),
+            new PlanMapper(),
             new CustomerMapper(),
             new OrderMapper(),
             new PageMapper(),

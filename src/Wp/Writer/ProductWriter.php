@@ -14,6 +14,7 @@ use IdempotentImporter\Store\Link;
 use IdempotentImporter\Wp\Companion\Bundles;
 use IdempotentImporter\Wp\Companion\CatalogMode;
 use IdempotentImporter\Wp\Companion\Composites;
+use IdempotentImporter\Wp\Companion\PlanOnly;
 use IdempotentImporter\Wp\Companion\PreOrders;
 use IdempotentImporter\Wp\Companion\ProductOptions;
 use IdempotentImporter\Wp\Companion\StockLocations;
@@ -48,7 +49,7 @@ final class ProductWriter implements Writer
     private const CONSUMED = [
         'title', 'slug', 'description_html', 'status', 'catalog_visibility', 'published_at', 'created_at',
         'tags', 'collections', 'images', 'attributes', 'variants', 'simple', 'seo', 'catalog', 'preorder', 'bundle',
-        'composite', 'product_options',
+        'composite', 'product_options', 'plan_only',
     ];
 
     public function __construct(
@@ -59,6 +60,7 @@ final class ProductWriter implements Writer
         private readonly Composites $composites,
         private readonly StockLocations $stockLocations,
         private readonly ProductOptions $productOptions,
+        private readonly PlanOnly $planOnly,
     ) {}
 
     public function kind(): Kind
@@ -98,6 +100,7 @@ final class ProductWriter implements Writer
         $this->bundles->apply($product, $desired->gid, $f->record('bundle'));
         $this->composites->apply($product, $desired->gid, $f->record('composite'));
         $this->productOptions->apply($product, $desired->gid, $f->records('product_options'));
+        $this->planOnly->apply($product, $desired->gid, $f->raw('plan_only') === true || ($simple && isset($variants[0]) && $variants[0]->raw('plan_only') === true));
         if ($simple) {
             $this->stockLocations->apply($product, $desired->gid, $variants[0] ?? null);
         }
@@ -177,6 +180,7 @@ final class ProductWriter implements Writer
             $this->catalogMode->apply($variation, $gid, $variant->record('catalog'));
             $this->preOrders->apply($variation, $gid, $variant->record('preorder'));
             $this->stockLocations->apply($variation, $gid, $variant);
+            $this->planOnly->apply($variation, $gid, $variant->raw('plan_only') === true);
             $id = $variation->save();
             $kept[] = $id;
             $this->targets->links->save(Kind::Variant, $gid, $id);

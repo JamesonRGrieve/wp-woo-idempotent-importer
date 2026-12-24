@@ -41,6 +41,13 @@ return [
         expect($bowl instanceof WC_Product_Variable && count($bowl->get_children()) === 2, 'the bowl is variable with a variation per SKU');
         $celadon = variation('gid://webflow/Variant/64f1a2b3c4d5e6f708195e03');
         expect(!$celadon->get_manage_stock() && $celadon->get_regular_price() === '44', 'infinite inventory is unmanaged');
+        if (class_exists(WooSellingPlans\Wp\Plans::class)) {
+            $plan = WooSellingPlans\Wp\Plans::get(target(Kind::SellingPlan, 'gid://webflow/SellingPlan/64f1a2b3c4d5e6f708195e03'));
+            expect($plan !== null && $plan->interval->value === 'month' && $plan->count === 2 && $plan->trialDays === 14 && $plan->productIds === [$celadon->get_id()], "a SKU's subscription is a selling plan offered on its variation");
+            expect(WooSellingPlans\Wp\Plans::only($celadon) && !WooSellingPlans\Wp\Plans::only($bowl), 'and that variation alone is sold by subscription only');
+        } else {
+            expect(services()->links()->targetId(Kind::SellingPlan, 'gid://webflow/SellingPlan/64f1a2b3c4d5e6f708195e03') === null, 'without wp-woo-selling-plans a plan is reported as not mirrored');
+        }
 
         $order = order(Kind::Order, $orderGid);
         expect($order->get_status() === 'completed' && $order->get_order_number() === 'a3f9c1', 'fulfilled → completed, Webflow id kept');

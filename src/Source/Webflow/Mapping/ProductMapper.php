@@ -24,17 +24,16 @@ use IdempotentImporter\Support\Decimal;
  * `standard-exempt` tax category is untaxed. Images are the default SKU's main image and its more images; each
  * variation has its own main image. Drafts are drafts and archived products private. The old product URL
  * (`/product/<slug>`) redirects to it. The tax category, product type, custom fields and each SKU's other
- * fields (including subscription billing) are meta.
+ * fields are meta. A SKU sold by subscription is sold on its plan only (PlanMapper).
  */
 final class ProductMapper implements Mapper
 {
     public const GENERATED_SKU_PREFIX = 'webflow-';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const URL_BASE = '/product/';
     private const UNTAXED = 'standard-exempt';
     private const VIRTUAL_TYPES = ['digital', 'service'];
-    private const SUBSCRIPTION = 'subscription';
     private const MORE_IMAGES = 'more-images';
     private const PRODUCT_CONSUMED = ['name', 'slug', 'description', 'category', 'sku-properties', 'default-sku'];
     private const SKU_CONSUMED = ['name', 'slug', 'price', 'compare-at-price', 'main-image', self::MORE_IMAGES, 'sku', 'sku-values', 'sku-properties'];
@@ -89,7 +88,7 @@ final class ProductMapper implements Mapper
                 array_map(static fn(Node $sku): string => Fields::sourceId($sku), $skus),
                 array_map(static fn(Node $sku): array => array_diff_key($sku->requiredChild('fieldData')->raw(), array_flip(self::SKU_CONSUMED)), $skus),
             ),
-        ], [self::URL_BASE . $slug], self::warnings($title, $variants, $skus));
+        ], [self::URL_BASE . $slug], SquareLimits::warnings($title, $variants));
     }
 
     /**
@@ -131,6 +130,7 @@ final class ProductMapper implements Mapper
             'backorders' => false,
             'image' => self::url($data, 'main-image'),
             'options' => $options,
+            'plan_only' => Fields::soldByPlan($sku),
             'origin_country' => null,
             'origin_province' => null,
             'hs_code' => null,
@@ -194,24 +194,5 @@ final class ProductMapper implements Mapper
         $value = $data->raw()[$field] ?? null;
 
         return is_array($value) ? $data->requiredChild($field)->optionalString('url') : $data->optionalString($field);
-    }
-
-    /**
-     * @param list<array<string, mixed>> $variants
-     * @param list<Node> $skus
-     *
-     * @return list<string>
-     */
-    private static function warnings(string $title, array $variants, array $skus): array
-    {
-        $warnings = SquareLimits::warnings($title, $variants);
-        foreach ($skus as $sku) {
-            if ($sku->requiredChild('fieldData')->optionalString('ec-sku-billing-method') === self::SUBSCRIPTION) {
-                $warnings[] = "\"{$title}\" is sold by subscription; its plan is meta, planned for the selling-plans companion (wp-woo-selling-plans, Deck card 396).";
-                break;
-            }
-        }
-
-        return $warnings;
     }
 }

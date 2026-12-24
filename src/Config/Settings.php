@@ -88,6 +88,10 @@ final readonly class Settings
         if (in_array(Kind::Order, $kinds, true)) {
             $kinds[] = Kind::Return;
         }
+        // A product sold by subscription only can't be bought without its plans: they follow the products setting.
+        if (in_array(Kind::Product, $kinds, true)) {
+            $kinds[] = Kind::SellingPlan;
+        }
         if ((bool) $value('shipping_zones')) {
             $kinds[] = Kind::DeliveryProfile;
         }

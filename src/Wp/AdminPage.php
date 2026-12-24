@@ -38,8 +38,8 @@ final class AdminPage
         'gift_card_load_increases' => 'Load gift card balance increases into Square (Square charges a load fee on them)',
         'gift_card_new_numbers' => 'Give gift cards whose source code Square can\'t use (or the source hides) a new number, shown in the customer\'s account',
     ];
-    /** Kinds switched by their own setting (or with orders) rather than the kinds list. */
-    private const SEPARATELY_SWITCHED_KINDS = [Kind::DeliveryProfile, Kind::Return];
+    /** Kinds switched by their own setting (or with orders or products) rather than the kinds list. */
+    private const SEPARATELY_SWITCHED_KINDS = [Kind::DeliveryProfile, Kind::Return, Kind::SellingPlan];
 
     private readonly OAuthConnect $oauth;
 

@@ -105,6 +105,7 @@ final class WebflowReader implements SourceReader
             Kind::File => $this->list("/sites/{$this->siteId}/assets", 'assets', $cursor, fn(Node $asset): Node => self::identified('Asset', $asset->id(), $asset->raw())),
             Kind::Collection => $this->categories($cursor),
             Kind::Product => $this->list("/sites/{$this->siteId}/products", 'items', $cursor, $this->product(...)),
+            Kind::SellingPlan => $this->plans($cursor),
             Kind::Customer => new Page($this->customers(), false, null),
             Kind::Order => $this->list("/sites/{$this->siteId}/orders", 'orders', $cursor, static fn(Node $order): Node => self::identified('Order', $order->string('orderId'), $order->raw())),
             Kind::Page => $this->pages($cursor),
@@ -167,6 +168,27 @@ final class WebflowReader implements SourceReader
         }
 
         return self::identified('Product', $product->id(), [...$product->raw(), 'skus' => $skus]);
+    }
+
+    /**
+     * One page of products, as the subscription plan of each SKU sold by subscription. Only the first SKU of a product
+     * without options is sold (ProductMapper), so only its plan is.
+     */
+    private function plans(?string $cursor): Page
+    {
+        $page = $this->list("/sites/{$this->siteId}/products", 'items', $cursor, static fn(Node $item): Node => $item);
+        $plans = [];
+        foreach ($page->nodes as $item) {
+            $product = $item->requiredChild('product');
+            $skus = $item->list('skus');
+            foreach ($product->requiredChild('fieldData')->list('sku-properties') === [] ? array_slice($skus, 0, 1) : $skus as $sku) {
+                if (Fields::soldByPlan($sku)) {
+                    $plans[] = self::identified('SellingPlan', $sku->id(), [...$sku->raw(), 'product' => $product->raw()]);
+                }
+            }
+        }
+
+        return new Page($plans, $page->hasNextPage, $page->endCursor);
     }
 
     /** The items of the Categories collection, as categories. */

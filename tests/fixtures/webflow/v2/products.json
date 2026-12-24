@@ -133,6 +133,19 @@
               "sku": "FH-BOWL-CEL",
               "sku-values": {
                 "glaze-0a1b": "celadon-3e4f"
+              },
+              "ec-sku-billing-method": "subscription",
+              "ec-sku-subscription-plan": {
+                "interval": "month",
+                "frequency": 2,
+                "trial": 14,
+                "plans": [
+                  {
+                    "platform": "stripe",
+                    "id": "plan_celadon",
+                    "status": "active"
+                  }
+                ]
               }
             }
           }

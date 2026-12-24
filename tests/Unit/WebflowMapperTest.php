@@ -23,6 +23,7 @@ use IdempotentImporter\Source\Webflow\Mapping\Fields;
 use IdempotentImporter\Source\Webflow\Mapping\ItemMapper;
 use IdempotentImporter\Source\Webflow\Mapping\OrderMapper;
 use IdempotentImporter\Source\Webflow\Mapping\PageMapper;
+use IdempotentImporter\Source\Webflow\Mapping\PlanMapper;
 use IdempotentImporter\Source\Webflow\Mapping\ProductMapper;
 use IdempotentImporter\Source\Webflow\Mapping\RedirectMapper;
 use IdempotentImporter\Source\Webflow\Mapping\SiteMapper;
@@ -117,7 +118,43 @@ final class WebflowMapperTest extends TestCase
         self::assertTrue($variant->bool('virtual'), 'a digital product needs no shipping');
         self::assertFalse($variant->bool('taxable'));
         self::assertSame('webflow-s1', $variant->nullableString('sku'), 'a generated SKU');
-        self::assertNotEmpty(array_filter($desired->warnings, static fn(string $warning): bool => str_contains($warning, 'subscription') && str_contains($warning, 'Deck card 396')), 'a subscription is reported, planned on its card');
+        self::assertTrue($variant->raw('plan_only'), 'sold on its plan only');
+    }
+
+    public function testSubscriptionPlans(): void
+    {
+        $desired = $this->desired('v1', Kind::SellingPlan, new PlanMapper());
+
+        self::assertCount(1, $desired, 'one SKU is sold by subscription');
+        self::assertSame('gid://webflow/SellingPlan/64f1a2b3c4d5e6f708195e03', $desired[0]->gid);
+        self::assertSame([
+            'name' => 'Every 2 months',
+            'interval' => 'month',
+            'count' => 2,
+            'trial_days' => 14,
+            'discount' => 0.0,
+            'fixed_price' => null,
+            'max_cycles' => null,
+            'products' => [],
+            'variants' => ['gid://webflow/Variant/64f1a2b3c4d5e6f708195e03'],
+            'enabled' => true,
+        ], $desired[0]->fields);
+
+        [, $bowl] = $this->desired('v1', Kind::Product, new ProductMapper(false));
+        self::assertSame([false, true], array_map(static fn(Values $variant): mixed => $variant->raw('plan_only'), Values::of($bowl)->records('variants')));
+    }
+
+    public function testAPlanThatIsNotSoldOrDoesNotSayHowOftenItBills(): void
+    {
+        /** @param array<string, mixed> $plan */
+        $node = static fn(array $plan): Node => new Node(['id' => 'gid://webflow/SellingPlan/s1', 'product' => ['fieldData' => ['name' => 'Tea']], 'fieldData' => ['name' => 'Tea', 'ec-sku-billing-method' => 'subscription', 'ec-sku-subscription-plan' => $plan]]);
+
+        $canceled = (new PlanMapper())->map($node(['interval' => 'week', 'frequency' => 1, 'plans' => [['platform' => 'stripe', 'id' => 'p1', 'status' => 'canceled']]]));
+        self::assertFalse($canceled->fields['enabled']);
+        self::assertSame('Every week', $canceled->fields['name']);
+
+        $this->expectException(Unsupported::class);
+        (new PlanMapper())->map($node([]));
     }
 
     public function testCustomers(): void

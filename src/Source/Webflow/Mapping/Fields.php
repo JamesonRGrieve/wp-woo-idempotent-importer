@@ -27,8 +27,14 @@ final class Fields
         'c599e43b1a1c34d5a323aedf75d3adf6' => 'service',
         'b6ccc1830db4b1babeb06a9ac5f6dd76' => 'advanced',
     ];
+    private const SUBSCRIPTION = 'subscription';
     /** The length of the hash that identifies a customer (Webflow has no customer object; see customerId()). */
     private const CUSTOMER_HASH_LENGTH = 20;
+
+    public static function soldByPlan(Node $sku): bool
+    {
+        return $sku->requiredChild('fieldData')->optionalString('ec-sku-billing-method') === self::SUBSCRIPTION;
+    }
 
     public static function id(string $type, string $id): string
     {
