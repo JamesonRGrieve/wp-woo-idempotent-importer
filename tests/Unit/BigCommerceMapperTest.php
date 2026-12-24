@@ -212,6 +212,58 @@ final class BigCommerceMapperTest extends TestCase
         self::assertSame('upfront', $preorder->string('payment'));
     }
 
+    public function testModifiers(): void
+    {
+        $price = static fn(string $adjuster, float $value): array => ['adjusters' => ['price' => ['adjuster' => $adjuster, 'adjuster_value' => $value]]];
+        $modifier = static fn(int $id, string $type, string $name, mixed ...$more): array => ['id' => $id, 'type' => $type, 'display_name' => $name, 'required' => false, 'sort_order' => $id, ...$more];
+        $mug = $this->nodes('v1', Kind::Product)[0];
+        $mapped = (new ProductMapper(false))->map(new Node([...$mug->raw(), 'modifiers' => [
+            $modifier(2, 'checkbox', 'Gift wrap', config: ['checkbox_label' => 'Wrap it'], option_values: [
+                ['id' => 1, 'label' => 'Yes', 'sort_order' => 0, 'value_data' => ['checked_value' => true], ...$price('relative', 5)],
+                ['id' => 2, 'label' => 'No', 'sort_order' => 1, 'value_data' => ['checked_value' => false]],
+            ]),
+            $modifier(1, 'text', 'Engraving', required: true, config: ['text_characters_limited' => true, 'text_max_length' => 20]),
+            $modifier(3, 'multi_line_text', 'Card', config: ['text_characters_limited' => false, 'text_max_length' => 99]),
+            $modifier(4, 'numbers_only_text', 'Year'),
+            $modifier(5, 'swatch', 'Rim', option_values: [
+                ['id' => 3, 'label' => 'Brass', 'sort_order' => 1, ...$price('percentage', 10)],
+                ['id' => 4, 'label' => 'Steel', 'sort_order' => 0],
+                ['id' => 5, 'label' => 'Gold', 'sort_order' => 2, 'adjusters' => ['purchasing_disabled' => ['status' => true, 'message' => 'Sold out']]],
+            ]),
+            $modifier(6, 'product_list', 'Add a spoon', config: ['product_list_adjusts_pricing' => true], option_values: [['id' => 6, 'label' => 'Spoon', 'sort_order' => 0]]),
+            $modifier(7, 'product_list', 'Free sample', config: ['product_list_adjusts_inventory' => true], option_values: [['id' => 7, 'label' => 'Tea', 'sort_order' => 0]]),
+            $modifier(8, 'date', 'Deliver on'),
+            $modifier(9, 'file', 'Logo'),
+        ]], $mug->id()));
+        self::assertNotNull($mapped);
+
+        self::assertSame([
+            ['Engraving', 'text', true, '0', 'flat', 20, []],
+            ['Gift wrap', 'checkboxes', false, '0', 'flat', null, ['Wrap it 5 flat']],
+            ['Card', 'textarea', false, '0', 'flat', null, []],
+            ['Year', 'text', false, '0', 'flat', null, []],
+            ['Rim', 'choice', false, '0', 'flat', null, ['Steel 0 flat', 'Brass 10 percent']],
+            ['Free sample', 'choice', false, '0', 'flat', null, ['Tea 0 flat']],
+            ['Deliver on', 'date', false, '0', 'flat', null, []],
+            ['Logo', 'file', false, '0', 'flat', null, []],
+        ], self::options($mapped));
+        self::assertCount(3, array_filter($mapped->warnings, static fn(string $warning): bool => preg_match('/"(Year|Add a spoon|Free sample)"/', $warning) === 1));
+    }
+
+    /** @return list<array{string, string, bool, string, string, ?int, list<string>}> each option: label, type, required, price, price type, longest text, choices */
+    private static function options(Desired $product): array
+    {
+        return array_map(static fn(Values $option): array => [
+            $option->string('label'),
+            $option->string('type'),
+            $option->bool('required'),
+            $option->string('price'),
+            $option->string('price_type'),
+            $option->nullableInt('max_length'),
+            array_map(static fn(Values $choice): string => "{$choice->string('label')} {$choice->string('price')} {$choice->string('price_type')}", $option->records('choices')),
+        ], Values::of($product)->records('product_options'));
+    }
+
     public function testCustomers(): void
     {
         [$ingrid, $tomas] = $this->mapAll('v1', Kind::Customer, new CustomerMapper());

@@ -21,9 +21,9 @@ use IdempotentImporter\Source\SourceReader;
 /**
  * Reads the seller's account from the Square API (cursor paging everywhere). Every node carries its
  * identity as `id` (`gid://square_online/<Type>/<Square id>`). Catalog items arrive with the objects they
- * reference — images, categories and item options — and their in-stock counts at the main location (the
- * location Square Online sells from), injected as `image_objects`, `category_objects`, `option_objects`
- * and `inventory_counts`. Orders are searched location by location (Square takes at most ten per search)
+ * reference — images, categories, item options and modifier lists — and their in-stock counts at the main location (the
+ * location Square Online sells from), injected as `image_objects`, `category_objects`, `option_objects`,
+ * `modifier_list_objects` and `inventory_counts`. Orders are searched location by location (Square takes at most ten per search)
  * and carry `variation_items` (each line's variation id → its item id), since a line names only the
  * variation. Return orders (itemized returns, and the return half of exchanges) are read from the same
  * searches as `Return` nodes. Every kind is incremental: catalog objects by `begin_time` (deleted ones included, so they are
@@ -228,6 +228,7 @@ final class SquareOnlineReader implements SourceReader
             $extra += [
                 'category_objects' => $referenced('CATEGORY'),
                 'option_objects' => $referenced('ITEM_OPTION'),
+                'modifier_list_objects' => $referenced('MODIFIER_LIST'),
                 'inventory_counts' => $variationCounts,
                 'main_location_id' => $this->mainLocationId(),
                 'locations' => array_map(static fn(Node $location): array => ['id' => $location->string('id'), 'name' => $location->optionalString('name')], $this->locations()),
@@ -550,7 +551,7 @@ final class SquareOnlineReader implements SourceReader
     }
 
     /**
-     * The ids of the images, categories and item options catalog objects reference, sorted.
+     * The ids of the images, categories, item options and modifier lists catalog objects reference, sorted.
      *
      * @param list<Node> $objects
      *
@@ -574,6 +575,9 @@ final class SquareOnlineReader implements SourceReader
             }
             foreach ($item->list('item_options') as $option) {
                 $ids[] = $option->optionalString('item_option_id');
+            }
+            foreach ($item->list('modifier_list_info') as $modifiers) {
+                $ids[] = $modifiers->optionalString('modifier_list_id');
             }
             foreach ($item->list('variations') as $variation) {
                 $ids = [...$ids, ...($variation->child('item_variation_data')?->strings('image_ids') ?? [])];

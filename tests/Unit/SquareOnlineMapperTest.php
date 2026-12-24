@@ -8,6 +8,7 @@ namespace IdempotentImporter\Tests\Unit;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Unsupported;
@@ -137,6 +138,65 @@ final class SquareOnlineMapperTest extends TestCase
         $changed = $this->reader('v2')->page(Kind::Product, null, new DateTimeImmutable('2026-09-05T00:00:00Z'), '')->nodes;
         self::assertSame('gid://square_online/Item/ITEM_SAMPLE', $changed[1]->id());
         self::assertNull($mapper->map($changed[1]), 'a deleted item maps to nothing, so its copy is retired, never re-created');
+    }
+
+    public function testModifierLists(): void
+    {
+        $cad = static fn(int $amount): array => ['amount' => $amount, 'currency' => 'CAD'];
+        /** @param array<string, mixed> $data */
+        $modifier = static fn(string $id, array $data): array => ['type' => 'MODIFIER', 'id' => $id, 'modifier_data' => $data];
+        /** @param array<string, mixed> $data */
+        $list = static fn(string $id, array $data): array => ['type' => 'MODIFIER_LIST', 'id' => $id, 'modifier_list_data' => $data];
+        $mug = $this->nodes('v1', Kind::Product)[0];
+        $main = $mug->string('main_location_id');
+        $mapped = (new ItemMapper(false))->map(new Node([
+            ...$mug->raw(),
+            'item_data' => [...$mug->requiredChild('item_data')->raw(), 'modifier_list_info' => [
+                ['modifier_list_id' => 'ML_EXTRAS', 'ordinal' => 2, 'min_selected_modifiers' => 2, 'max_selected_modifiers' => 0, 'modifier_overrides' => [['modifier_id' => 'M_LID', 'hidden_online_override' => 'NO'], ['modifier_id' => 'M_BOX', 'hidden_online_override' => 'YES']]],
+                ['modifier_list_id' => 'ML_GLAZE', 'ordinal' => 1, 'min_selected_modifiers' => -1, 'max_selected_modifiers' => -1],
+                ['modifier_list_id' => 'ML_NAME', 'ordinal' => 3],
+                ['modifier_list_id' => 'ML_OFF', 'enabled' => false],
+                ['modifier_list_id' => 'ML_DELETED'],
+            ]],
+            'modifier_list_objects' => [
+                $list('ML_GLAZE', ['name' => 'Glaze', 'selection_type' => 'SINGLE', 'modifiers' => [
+                    $modifier('M_GREEN', ['name' => 'Green', 'ordinal' => 2, 'price_money' => $cad(100), 'location_overrides' => [['location_id' => $main, 'price_money' => $cad(150)]]]),
+                    $modifier('M_BLUE', ['name' => 'Blue', 'ordinal' => 1]),
+                    $modifier('M_RED', ['name' => 'Red', 'ordinal' => 3, 'location_overrides' => [['location_id' => $main, 'sold_out' => true]]]),
+                ]]),
+                $list('ML_EXTRAS', ['name' => 'Extras', 'allow_quantities' => true, 'modifiers' => [
+                    $modifier('M_LID', ['name' => 'Lid', 'hidden_online' => true, 'price_money' => $cad(400)]),
+                    $modifier('M_BOX', ['name' => 'Box']),
+                ]]),
+                $list('ML_NAME', ['name' => 'Name on the mug', 'modifier_type' => 'TEXT', 'max_length' => 20, 'text_required' => true]),
+                $list('ML_OFF', ['name' => 'Off', 'modifier_type' => 'TEXT']),
+            ],
+        ], $mug->id()));
+        self::assertNotNull($mapped);
+
+        self::assertSame([
+            ['Glaze', 'choice', false, '0', 'flat', null, ['Blue 0 flat', 'Green 1.5 flat']],
+            ['Extras', 'checkboxes', true, '0', 'flat', null, ['Lid 4 flat']],
+            ['Name on the mug', 'text', true, '0', 'flat', 20, []],
+        ], self::options($mapped));
+        self::assertSame([
+            '"Ocean mug": Square limits how many "Extras" a buyer picks (at least 2, at most any number); WooCommerce lets them pick any number.',
+            '"Ocean mug": Square lets a buyer pick the same "Extras" several times; WooCommerce lets them pick it once.',
+        ], array_slice($mapped->warnings, -2));
+    }
+
+    /** @return list<array{string, string, bool, string, string, ?int, list<string>}> each option: label, type, required, price, price type, longest text, choices */
+    private static function options(Desired $product): array
+    {
+        return array_map(static fn(Values $option): array => [
+            $option->string('label'),
+            $option->string('type'),
+            $option->bool('required'),
+            $option->string('price'),
+            $option->string('price_type'),
+            $option->nullableInt('max_length'),
+            array_map(static fn(Values $choice): string => "{$choice->string('label')} {$choice->string('price')} {$choice->string('price_type')}", $option->records('choices')),
+        ], Values::of($product)->records('product_options'));
     }
 
     public function testCustomers(): void

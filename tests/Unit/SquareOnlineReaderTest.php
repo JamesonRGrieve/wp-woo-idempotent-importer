@@ -58,6 +58,7 @@ final class SquareOnlineReaderTest extends TestCase
             array_map(static fn(Node $node): string => $node->id(), $items),
         );
         $apron = $items[1];
+        self::assertSame(['ML_WRAP'], self::ids($items[0]->list('modifier_list_objects')), 'modifier lists');
         self::assertSame(['OPT_COLOR'], self::ids($apron->list('option_objects')), 'item options are read in a batch (not among related objects)');
         self::assertSame(['IMG_APRON', 'IMG_APRON_CHAR'], self::ids($apron->list('image_objects')), 'the variation image is read too');
         self::assertSame(['CAT_LINEN'], self::ids($apron->list('category_objects')));

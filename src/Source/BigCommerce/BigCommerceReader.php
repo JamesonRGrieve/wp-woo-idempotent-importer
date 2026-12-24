@@ -38,7 +38,7 @@ final class BigCommerceReader implements SourceReader
     public const PAGE_SIZE = 250;
     /** Each product is followed by a read of its variants, so product pages are kept small. */
     public const PRODUCT_PAGE_SIZE = 50;
-    public const PRODUCT_INCLUDES = 'images,custom_fields';
+    public const PRODUCT_INCLUDES = 'images,custom_fields,modifiers';
     public const CUSTOMER_INCLUDES = 'addresses,storecredit,attributes,formfields';
     /** The v2 order sub-resources read for every order, each injected under its own name. */
     public const ORDER_PARTS = ['products', 'shipping_addresses', 'taxes', 'coupons', 'shipments'];

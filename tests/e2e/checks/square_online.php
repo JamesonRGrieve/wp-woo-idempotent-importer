@@ -38,6 +38,12 @@ return [
         expect($mug->get_image_id() > 0 && count($mug->get_gallery_image_ids()) === 1, 'images in order: featured + gallery');
         expect(wp_get_post_terms($mug->get_id(), 'product_cat', ['fields' => 'names']) === ['Mugs'], 'category → product category');
         expect($mug->get_meta('_mirror_square_product_type') === 'REGULAR', 'Square product type mirrored as meta');
+        if (class_exists(WooProductOptions\Wp\ProductOptions::class)) {
+            $options = WooProductOptions\Wp\ProductOptions::get($mug)->options ?? [];
+            expect(count($options) === 1 && $options[0]->label === 'Gift wrap' && $options[0]->choices[0]->label === 'Paper' && $options[0]->choices[0]->price === 3.0, 'modifier list → a product option with its price');
+        } else {
+            expect($mug->get_meta('_mirror_product_options') !== '', 'without wp-woo-product-options its options are kept as meta');
+        }
         expect(get_term_meta(target(Kind::Collection, 'gid://square_online/Category/CAT_MUGS'), 'thumbnail_id', true) !== '', 'category image');
 
         $apron = product('gid://square_online/Item/ITEM_APRON');

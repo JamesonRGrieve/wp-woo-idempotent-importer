@@ -10,6 +10,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\LegacyPaths;
 use IdempotentImporter\Mapping\LocationStockContract;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\ProductOptionsContract;
 use IdempotentImporter\Mapping\SquareLimits;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\VariantAttributes;
@@ -25,8 +26,8 @@ use IdempotentImporter\Source\SquareOnline\SquareOnlineReader;
  * attribute). Price, stock tracking and sold-out state are read at the main location (its override wins);
  * stock is the main location's in-stock count, and the count at every location is `location_stock`
  * (LocationStockContract; only the main location sellable). Archived items, and items not sold at the main location,
- * are kept private. A deleted item maps to nothing, so its copy is retired. Square's other item fields
- * (modifier lists, taxes, channels, location presence, per-variation settings) are mirrored as meta.
+ * are kept private. Its modifier lists are product options, as they are sold at the main location. A deleted item maps to nothing, so its copy is retired. Square's other item fields
+ * (taxes, channels, location presence, per-variation settings) are mirrored as meta.
  */
 final class ItemMapper implements Mapper
 {
@@ -34,7 +35,11 @@ final class ItemMapper implements Mapper
     /** The attribute that tells variations apart when an item has no item options. */
     public const VARIATION_ATTRIBUTE = 'Variation';
 
-    private const VERSION = 2;
+    private const VERSION = 3;
+    private const TEXT_MODIFIER = 'TEXT';
+    private const SINGLE_SELECTION = 'SINGLE';
+    private const YES = 'YES';
+    private const NO = 'NO';
     /** Product types WooCommerce sells as ordinary products; gift cards, appointments, events, donations and legacy Square Online services and memberships have no WooCommerce equivalent. */
     private const PRODUCT_TYPES = ['REGULAR', 'FOOD_AND_BEV', 'DIGITAL'];
     private const DEFAULT_PRODUCT_TYPE = 'REGULAR';
@@ -97,6 +102,7 @@ final class ItemMapper implements Mapper
         if ($variablePriced > 0) {
             $warnings[] = "\"{$title}\" has {$variablePriced} variable-priced variation(s); WooCommerce has no price for them, so they can't be bought.";
         }
+        [$productOptions, $optionWarnings] = self::productOptions($node, $item, $title);
 
         return new Desired(Kind::Product, $node->id(), [
             'title' => $title,
@@ -114,6 +120,7 @@ final class ItemMapper implements Mapper
             'simple' => $simple,
             'seo' => ['title' => $seo?->optionalString('page_title'), 'description' => $seo?->optionalString('page_description')],
             'square_product_type' => $type,
+            'product_options' => $productOptions,
             'taxable' => self::taxable($item),
             'present_at_all_locations' => $node->raw()['present_at_all_locations'] ?? null,
             'present_at_location_ids' => $node->strings('present_at_location_ids'),
@@ -124,7 +131,102 @@ final class ItemMapper implements Mapper
                 array_map(static fn(Node $variation): string => $variation->string('id'), $variations),
                 array_map(static fn(Node $variation): array => array_intersect_key(self::variationData($variation)->raw(), array_flip(self::VARIATION_DETAILS)), $variations),
             ),
-        ], $legacyPaths, $warnings);
+        ], $legacyPaths, [...$warnings, ...$optionWarnings]);
+    }
+
+    /**
+     * The item's modifier lists, in the item's order. The item's own limits win over the list's; -1 means not set.
+     *
+     * @return array{0: list<array{key: string, label: string, type: string, required: bool, choices: list<array{label: string, price: string, price_type: string}>, price: string, price_type: string, max_length: ?int}>|null, 1: list<string>}
+     */
+    private static function productOptions(Node $itemNode, Node $item, string $title): array
+    {
+        $lists = [];
+        foreach ($itemNode->list('modifier_list_objects') as $object) {
+            $lists[$object->string('id')] = $object->requiredChild('modifier_list_data');
+        }
+        $references = array_values(array_filter($item->list('modifier_list_info'), static fn(Node $info): bool => self::flag($info, 'enabled') ?? true));
+        usort($references, self::byOrdinal(...));
+        $options = [];
+        $warnings = [];
+        foreach ($references as $info) {
+            $id = $info->string('modifier_list_id');
+            $list = $lists[$id] ?? null;
+            if ($list === null) {
+                continue;
+            }
+            $name = $list->optionalString('name') ?? '';
+            if ($list->optionalString('modifier_type') === self::TEXT_MODIFIER) {
+                $options[] = ProductOptionsContract::option($id, $name, ProductOptionsContract::TEXT, self::flag($list, 'text_required') ?? false, maxLength: $list->optionalInt('max_length'));
+                continue;
+            }
+            [$least, $most] = self::selections($info, $list);
+            $choices = self::choices($info, $list, $itemNode->string('main_location_id'));
+            $options[] = ProductOptionsContract::option($id, $name, $most === 1 ? ProductOptionsContract::CHOICE : ProductOptionsContract::CHECKBOXES, $least > 0, $choices);
+            if ($least > 1 || $most > 1 && $most < count($choices)) {
+                $warnings[] = "\"{$title}\": Square limits how many \"{$name}\" a buyer picks (at least {$least}, at most " . ($most === 0 ? 'any number' : $most) . '); WooCommerce lets them pick any number.';
+            }
+            $quantities = $info->optionalString('allow_quantities');
+            if ($most !== 1 && ($quantities === self::YES || $quantities !== self::NO && self::flag($list, 'allow_quantities') === true)) {
+                $warnings[] = "\"{$title}\": Square lets a buyer pick the same \"{$name}\" several times; WooCommerce lets them pick it once.";
+            }
+        }
+        [$options, $refused] = ProductOptionsContract::fit($title, $options);
+
+        return [$options, [...$warnings, ...$refused]];
+    }
+
+    /** @return array{int, int} the least and the most modifiers a buyer picks from a list; 0 for no limit */
+    private static function selections(Node $info, Node $list): array
+    {
+        $least = $info->optionalInt('min_selected_modifiers') ?? -1;
+        $most = $info->optionalInt('max_selected_modifiers') ?? -1;
+        if ($least < 0 && $most < 0) {
+            $least = $list->optionalInt('min_selected_modifiers') ?? -1;
+            $most = $list->optionalInt('max_selected_modifiers') ?? -1;
+            if ($least < 0 && $most < 0 && $list->optionalString('selection_type') === self::SINGLE_SELECTION) {
+                $most = 1;
+            }
+        }
+
+        return [max(0, $least), max(0, $most)];
+    }
+
+    /**
+     * The modifiers sold online at the main location, in the list's order, at that location's price.
+     *
+     * @return list<array{label: string, price: string, price_type: string}>
+     */
+    private static function choices(Node $info, Node $list, string $mainLocation): array
+    {
+        $hidden = [];
+        foreach ($info->list('modifier_overrides') as $override) {
+            $hidden[$override->string('modifier_id')] = $override->optionalString('hidden_online_override');
+        }
+        $choices = [];
+        foreach ($list->list('modifiers') as $modifier) {
+            if (!Fields::isDeleted($modifier)) {
+                $choices[$modifier->string('id')] = $modifier->requiredChild('modifier_data');
+            }
+        }
+        uasort($choices, self::byOrdinal(...));
+        $mapped = [];
+        foreach ($choices as $id => $choice) {
+            $setting = $hidden[$id] ?? null;
+            $location = self::override($choice, $mainLocation);
+            if ($setting === self::YES || $setting !== self::NO && self::flag($choice, 'hidden_online') === true || self::flag($location, 'sold_out') === true) {
+                continue;
+            }
+            $price = $location === null ? null : Fields::money($location, 'price_money');
+            $mapped[] = ProductOptionsContract::choice($choice->optionalString('name') ?? '', $price ?? Fields::moneyOrZero($choice, 'price_money'));
+        }
+
+        return $mapped;
+    }
+
+    private static function byOrdinal(Node $a, Node $b): int
+    {
+        return ($a->optionalInt('ordinal') ?? 0) <=> ($b->optionalInt('ordinal') ?? 0);
     }
 
     /**

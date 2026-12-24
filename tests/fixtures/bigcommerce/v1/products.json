@@ -2,7 +2,7 @@
   "request": {
     "path": "/stores/bcfix123/v3/catalog/products",
     "query": {
-      "include": "images,custom_fields",
+      "include": "images,custom_fields,modifiers",
       "page": 1
     }
   },
@@ -113,7 +113,25 @@
         "date_created": "2026-09-01T09:00:00+00:00",
         "date_modified": "2026-09-01T09:00:00+00:00",
         "base_variant_id": 1110,
-        "calculated_price": 24.0
+        "calculated_price": 24.0,
+        "modifiers": [
+          {
+            "id": 31,
+            "product_id": 111,
+            "name": "Engraving31",
+            "display_name": "Engraving",
+            "type": "text",
+            "required": false,
+            "sort_order": 0,
+            "config": {
+              "default_value": "",
+              "text_characters_limited": true,
+              "text_min_length": 0,
+              "text_max_length": 20
+            },
+            "option_values": []
+          }
+        ]
       },
       {
         "id": 112,
@@ -203,7 +221,8 @@
         "date_created": "2026-09-01T09:00:00+00:00",
         "date_modified": "2026-09-01T09:00:00+00:00",
         "base_variant_id": null,
-        "calculated_price": 30.0
+        "calculated_price": 30.0,
+        "modifiers": []
       },
       {
         "id": 113,
@@ -279,7 +298,8 @@
         "date_created": "2026-09-01T09:00:00+00:00",
         "date_modified": "2026-09-01T09:00:00+00:00",
         "base_variant_id": 1130,
-        "calculated_price": 99.99
+        "calculated_price": 99.99,
+        "modifiers": []
       }
     ],
     "meta": {

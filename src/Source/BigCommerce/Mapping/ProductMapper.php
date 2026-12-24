@@ -10,6 +10,7 @@ use IdempotentImporter\Mapping\CatalogContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\PreorderContract;
+use IdempotentImporter\Mapping\ProductOptionsContract;
 use IdempotentImporter\Mapping\SquareLimits;
 use IdempotentImporter\Mapping\VariantAttributes;
 use IdempotentImporter\Model\Kind;
@@ -36,7 +37,24 @@ final class ProductMapper implements Mapper
     public const GENERATED_SKU_PREFIX = 'bigcommerce-';
     public const DIGITAL = 'digital';
 
-    private const VERSION = 3;
+    private const VERSION = 4;
+    /** BigCommerce's modifier types. A list of products is a choice only while it doesn't add the picked product's price. */
+    private const MODIFIER_TYPES = [
+        'text' => ProductOptionsContract::TEXT,
+        'numbers_only_text' => ProductOptionsContract::TEXT,
+        'multi_line_text' => ProductOptionsContract::TEXTAREA,
+        'date' => ProductOptionsContract::DATE,
+        'file' => ProductOptionsContract::FILE,
+        'checkbox' => ProductOptionsContract::CHECKBOXES,
+        'dropdown' => ProductOptionsContract::CHOICE,
+        'radio_buttons' => ProductOptionsContract::CHOICE,
+        'rectangles' => ProductOptionsContract::CHOICE,
+        'swatch' => ProductOptionsContract::CHOICE,
+        'product_list' => ProductOptionsContract::CHOICE,
+        'product_list_with_images' => ProductOptionsContract::CHOICE,
+    ];
+    private const NUMBER_MODIFIER = 'numbers_only_text';
+    private const PERCENTAGE = 'percentage';
     /** BigCommerce's availability for a product that can be browsed but not bought. */
     private const UNAVAILABLE = 'disabled';
     /** BigCommerce's availability for a pre-order product. */
@@ -53,7 +71,7 @@ final class ProductMapper implements Mapper
         'is_featured', 'is_free_shipping', 'fixed_cost_shipping_price', 'width', 'depth', 'height',
         'order_quantity_minimum', 'order_quantity_maximum', 'gift_wrapping_options_type', 'gift_wrapping_options_list',
         'related_products', 'bulk_pricing_rules', 'bin_picking_number', 'layout_file', 'sort_order', 'brand_id',
-        'inventory_tracking', 'inventory_level', 'inventory_warning_level', 'open_graph_type', 'open_graph_title',
+        'modifiers', 'inventory_tracking', 'inventory_level', 'inventory_warning_level', 'open_graph_type', 'open_graph_title',
         'open_graph_description', 'open_graph_use_meta_description', 'open_graph_use_product_name',
         'open_graph_use_image', 'videos', 'option_set_id', 'option_set_display', 'base_variant_id', 'channels',
     ];
@@ -97,6 +115,7 @@ final class ProductMapper implements Mapper
         if ($weightUnit === null && !Decimal::isZero($node->optionalDecimal('weight'))) {
             $warnings[] = "\"{$title}\" is weighed in {$node->optionalString('weight_units')}, which WooCommerce has no unit for; its weight is meta.";
         }
+        [$options, $optionWarnings] = self::modifiers($node, $title);
 
         return new Desired(Kind::Product, $node->id(), [
             'title' => $title,
@@ -131,11 +150,12 @@ final class ProductMapper implements Mapper
                 'value' => $field->string('value'),
             ], $node->list('custom_fields')),
             'product' => Fields::details($node, self::DETAILS),
+            'product_options' => $options,
             'variant_details' => array_combine(
                 array_map(static fn(Node $variant): string => (string) $variant->int('id'), $variantNodes),
                 array_map(static fn(Node $variant): array => Fields::details($variant, self::VARIANT_DETAILS), $variantNodes),
             ),
-        ], Fields::legacyPaths($url), $warnings);
+        ], Fields::legacyPaths($url), [...$warnings, ...$optionWarnings]);
     }
 
     /**
@@ -182,6 +202,96 @@ final class ProductMapper implements Mapper
                 purchaseMessage: $variant->optionalString('purchasing_disabled_message'),
             ),
         ];
+    }
+
+    /**
+     * The product's modifiers, in their order.
+     *
+     * @return array{0: list<array{key: string, label: string, type: string, required: bool, choices: list<array{label: string, price: string, price_type: string}>, price: string, price_type: string, max_length: ?int}>|null, 1: list<string>}
+     */
+    private static function modifiers(Node $product, string $title): array
+    {
+        $modifiers = $product->list('modifiers');
+        usort($modifiers, self::bySortOrder(...));
+        $options = [];
+        $unknown = [];
+        $warnings = [];
+        foreach ($modifiers as $modifier) {
+            $label = $modifier->optionalString('display_name') ?? '';
+            $source = $modifier->string('type');
+            $type = self::MODIFIER_TYPES[$source] ?? null;
+            $config = $modifier->child('config') ?? new Node([]);
+            if ($type === null || $type === ProductOptionsContract::CHOICE && ($config->raw()['product_list_adjusts_pricing'] ?? false) === true) {
+                $unknown[] = $label;
+                continue;
+            }
+            if ($source === self::NUMBER_MODIFIER) {
+                $warnings[] = "\"{$title}\": BigCommerce accepts only numbers for its option \"{$label}\"; WooCommerce accepts any text.";
+            }
+            if (($config->raw()['product_list_adjusts_inventory'] ?? false) === true) {
+                $warnings[] = "\"{$title}\": picking a product for its option \"{$label}\" lowers that product's stock in BigCommerce; in WooCommerce it doesn't.";
+            }
+            $options[] = ProductOptionsContract::option(
+                "modifier-{$modifier->int('id')}",
+                $label,
+                $type,
+                ($modifier->raw()['required'] ?? false) === true,
+                match ($type) {
+                    ProductOptionsContract::CHOICE => self::modifierChoices($modifier),
+                    ProductOptionsContract::CHECKBOXES => self::checkbox($modifier, $config->optionalString('checkbox_label') ?? $label),
+                    default => [],
+                },
+                maxLength: ($config->raw()['text_characters_limited'] ?? false) === true ? $config->optionalInt('text_max_length') : null,
+            );
+        }
+        [$options, $refused] = ProductOptionsContract::fit($title, $options, $unknown);
+
+        return [$options, [...$warnings, ...$refused]];
+    }
+
+    /**
+     * A modifier's values, without those that can't be bought.
+     *
+     * @return list<array{label: string, price: string, price_type: string}>
+     */
+    private static function modifierChoices(Node $modifier): array
+    {
+        $values = array_values(array_filter(
+            $modifier->list('option_values'),
+            static fn(Node $value): bool => ($value->child('adjusters')?->child('purchasing_disabled')?->raw()['status'] ?? false) !== true,
+        ));
+        usort($values, self::bySortOrder(...));
+
+        return array_map(static fn(Node $value): array => self::modifierChoice($value, $value->string('label')), $values);
+    }
+
+    /**
+     * A checkbox is one choice, at the price of its checked value.
+     *
+     * @return list<array{label: string, price: string, price_type: string}>
+     */
+    private static function checkbox(Node $modifier, string $label): array
+    {
+        foreach ($modifier->list('option_values') as $value) {
+            if (($value->child('value_data')?->raw()['checked_value'] ?? false) === true) {
+                return [self::modifierChoice($value, $label)];
+            }
+        }
+
+        return [ProductOptionsContract::choice($label)];
+    }
+
+    /** @return array{label: string, price: string, price_type: string} */
+    private static function modifierChoice(Node $value, string $label): array
+    {
+        $price = $value->child('adjusters')?->child('price');
+
+        return ProductOptionsContract::choice($label, $price?->optionalDecimal('adjuster_value') ?? '0', $price?->optionalString('adjuster') === self::PERCENTAGE ? ProductOptionsContract::PERCENT : ProductOptionsContract::FLAT);
+    }
+
+    private static function bySortOrder(Node $a, Node $b): int
+    {
+        return ($a->optionalInt('sort_order') ?? 0) <=> ($b->optionalInt('sort_order') ?? 0);
     }
 
     /**

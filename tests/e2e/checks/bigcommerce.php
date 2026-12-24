@@ -48,6 +48,12 @@ return [
         expect(wp_get_post_terms($mug->get_id(), 'product_cat', ['fields' => 'names']) === ['Camp Kitchen'], 'category → product category');
         expect(wp_get_post_terms($mug->get_id(), 'product_brand', ['fields' => 'names']) === ['Northern Trail'], 'brand → WooCommerce brand');
         expect($mug->get_meta('_mirror_custom_fields') === [['name' => 'Material', 'value' => 'Enamel steel']], 'custom fields mirrored as meta');
+        if (class_exists(WooProductOptions\Wp\ProductOptions::class)) {
+            $options = WooProductOptions\Wp\ProductOptions::get($mug)->options ?? [];
+            expect(count($options) === 1 && $options[0]->label === 'Engraving' && $options[0]->maxLength === 20 && !$options[0]->required, 'modifier → a product option');
+        } else {
+            expect($mug->get_meta('_mirror_product_options') !== '', 'without wp-woo-product-options its options are kept as meta');
+        }
         expect(get_term_meta(target(Kind::Collection, 'gid://bigcommerce/Category/21'), 'thumbnail_id', true) !== '', 'category image');
 
         $toque = product('gid://bigcommerce/Product/112');
