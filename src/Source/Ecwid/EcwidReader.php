@@ -150,7 +150,7 @@ final class EcwidReader implements SourceReader
         if ($own === null || !is_array($enabled) || count($enabled) < 2) {
             return new Page([], false, null);
         }
-        [$path, $type, $query] = self::LISTS[$translated->value];
+        [$path, $type, $query] = self::LISTS[$translated->value] ?? throw new SourceError("Ecwid has no {$translated->value}.");
         [$items, $next] = $this->listed($path, $query, $offset);
         $nodes = [];
         foreach ($items as $item) {

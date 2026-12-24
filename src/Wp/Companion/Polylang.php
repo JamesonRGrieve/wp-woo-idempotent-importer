@@ -59,13 +59,13 @@ final class Polylang
     /**
      * The terms in a language, those without a translation left out.
      *
-     * @param array<array-key, int> $termIds
+     * @param array<array-key, mixed> $termIds
      *
      * @return list<int>
      */
     public static function terms(array $termIds, string $language): array
     {
-        $translated = array_map(static fn(int $id): ?int => Translations::ofTerm($id)[$language] ?? null, $termIds);
+        $translated = array_map(static fn(mixed $id): ?int => is_numeric($id) ? Translations::ofTerm((int) $id)[$language] ?? null : null, $termIds);
 
         return array_values(array_filter($translated, static fn(?int $id): bool => $id !== null));
     }
@@ -77,8 +77,7 @@ final class Polylang
         $term = $known === null ? get_term_by('slug', $slug, $original->taxonomy) : get_term($known, $original->taxonomy);
         if (!$term instanceof WP_Term) {
             $made = wp_insert_term($name ?? $original->name, $original->taxonomy, ['slug' => $slug]);
-            $id = is_wp_error($made) ? null : ($made['term_id'] ?? null);
-            $term = is_numeric($id) ? get_term((int) $id, $original->taxonomy) : null;
+            $term = is_wp_error($made) ? null : get_term($made['term_id'], $original->taxonomy);
             if (!$term instanceof WP_Term) {
                 throw new SourceError("Could not save the option value \"{$original->name}\" in {$language}" . (is_wp_error($made) ? ': ' . $made->get_error_message() : '.'));
             }

@@ -171,7 +171,8 @@ final class ProductTranslationWriter implements Writer
             $variation->set_image_id($from->get_image_id('edit'));
             $attributes = [];
             foreach ($from->get_attributes('edit') as $name => $value) {
-                $attributes[$name] = is_string($value) ? ($values[$name][$value] ?? null)?->slug ?? $value : '';
+                $value = is_string($value) ? $value : '';
+                $attributes[$name] = isset($values[$name][$value]) ? $values[$name][$value]->slug : $value;
             }
             $variation->set_attributes($attributes);
             $this->shared($from, $variation, $language);
@@ -211,28 +212,27 @@ final class ProductTranslationWriter implements Writer
     /** The original's meta (what the other companions keep on a product), but for its identity and its SEO texts. */
     private static function copyMeta(WC_Product $original, WC_Product $translation): void
     {
-        $wanted = [];
-        foreach ($original->get_meta_data() as $meta) {
-            $key = self::key($meta);
-            if ($key !== null) {
-                $wanted[$key] = $meta->get_data()['value'];
-            }
-        }
-        foreach ($translation->get_meta_data() as $meta) {
-            $key = self::key($meta);
-            if ($key !== null && !array_key_exists($key, $wanted)) {
-                $translation->delete_meta_data($key);
-            }
+        $wanted = self::meta($original);
+        foreach (array_diff_key(self::meta($translation), $wanted) as $key => $value) {
+            $translation->delete_meta_data($key);
         }
         foreach ($wanted as $key => $value) {
             $translation->update_meta_data($key, is_array($value) || is_string($value) ? $value : (is_scalar($value) ? (string) $value : ''));
         }
     }
 
-    private static function key(WC_Meta_Data $meta): ?string
+    /** @return array<string, mixed> */
+    private static function meta(WC_Product $product): array
     {
-        $key = $meta->get_data()['key'] ?? null;
+        $values = [];
+        foreach ($product->get_meta_data() as $meta) {
+            $data = $meta instanceof WC_Meta_Data ? $meta->get_data() : [];
+            $key = $data['key'] ?? null;
+            if (is_string($key) && !in_array($key, [...self::IDENTITY, ...Seo::KEYS], true)) {
+                $values[$key] = $data['value'] ?? '';
+            }
+        }
 
-        return is_string($key) && !in_array($key, [...self::IDENTITY, ...Seo::KEYS], true) ? $key : null;
+        return $values;
     }
 }
