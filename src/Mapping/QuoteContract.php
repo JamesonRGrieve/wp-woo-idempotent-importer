@@ -60,15 +60,16 @@ final class QuoteContract
             return $lines;
         }
         $left = $discount;
+        $amounts = array_column($lines, 'amount');
         foreach ($discounted as $position => $index) {
-            $amount = $lines[$index]['amount'];
+            $amount = $amounts[$index];
             $share = $position === count($discounted) - 1
                 ? $left
                 : Decimal::round(Decimal::of((float) $discount * (float) $amount / (float) $whole), self::MONEY_PLACES);
             $left = Decimal::subtract($left, $share);
-            $lines[$index]['amount'] = Decimal::subtract($amount, $share);
+            $amounts[$index] = Decimal::subtract($amount, $share);
         }
 
-        return $lines;
+        return array_map(static fn(array $line, string $amount): array => [...$line, 'amount' => $amount], $lines, $amounts);
     }
 }

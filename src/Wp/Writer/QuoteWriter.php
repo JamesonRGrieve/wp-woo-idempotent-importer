@@ -121,7 +121,7 @@ final class QuoteWriter implements Writer
     /** @return array<string, string> */
     private static function address(Values $f): array
     {
-        $address = $f->record('billing')?->stringMap() ?? [];
+        $address = $f->stringMap('billing');
         $email = $f->nullableString('email');
 
         return $email === null ? $address : [...$address, 'email' => $email];

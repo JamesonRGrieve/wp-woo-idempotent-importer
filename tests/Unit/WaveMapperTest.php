@@ -92,7 +92,6 @@ final class WaveMapperTest extends TestCase
         self::assertSame(['Quantity' => '1.5', 'Unit price' => '9'], $partial->records('line_items')[0]->stringMap('attributes'));
     }
 
-    /** @return list<Desired> */
     public function testEstimates(): void
     {
         [$sent, $draft] = array_map(Values::of(...), $this->desired('v1', Kind::Quote, new EstimateMapper()));
@@ -112,6 +111,7 @@ final class WaveMapperTest extends TestCase
         return array_map(static fn(Values $line): array => [$line->string('name'), $line->string('quantity'), $line->string('price'), $line->string('amount'), $line->bool('taxable')], $quote->records('lines'));
     }
 
+    /** @return list<Desired> */
     private function desired(string $state, Kind $kind, Mapper $mapper): array
     {
         $desired = [];
