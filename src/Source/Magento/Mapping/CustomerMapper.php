@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Source\Magento\Mapping;
 
+use IdempotentImporter\Mapping\B2bContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Model\Kind;
@@ -21,7 +22,7 @@ final class CustomerMapper implements Mapper
 {
     public const USERNAME_PREFIX = 'magento-';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const DETAILS = [
         'group_id', 'website_id', 'store_id', 'created_in', 'updated_at', 'middlename', 'prefix', 'suffix', 'dob',
         'gender', 'taxvat', 'disable_auto_group_change', 'custom_attributes',
@@ -63,7 +64,23 @@ final class CustomerMapper implements Mapper
             ], $addresses),
             'is_subscribed' => $extension?->raw()['is_subscribed'] ?? null,
             'customer' => Fields::details($node, self::DETAILS),
+            'b2b_group' => self::group($node->child('customer_group')),
         ]);
+    }
+
+    /** @return array<string, mixed>|null the customer's group with its prices; null in the store's default group */
+    private static function group(?Node $group): ?array
+    {
+        if ($group === null) {
+            return null;
+        }
+        $prices = [];
+        foreach ($group->list('prices') as $price) {
+            $variant = $price->optionalString('variant_gid');
+            $prices[] = [...($variant === null ? ['product_gid' => $price->string('product_gid')] : ['variant_gid' => $variant]), 'price' => (float) $price->optionalDecimal('price')];
+        }
+
+        return B2bContract::group(Fields::id('CustomerGroup', $group->int('id')), $group->string('code'), prices: $prices);
     }
 
     /**

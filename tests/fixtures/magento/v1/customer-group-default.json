@@ -1,0 +1,11 @@
+{
+  "request": {
+    "path": "/rest/default/V1/customerGroups/default/1"
+  },
+  "response": {
+    "id": 1,
+    "code": "General",
+    "tax_class_id": 3,
+    "tax_class_name": "Retail Customer"
+  }
+}

@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Tests\Unit;
 
 use DateTimeImmutable;
+use IdempotentImporter\Mapping\B2bContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
@@ -328,6 +329,10 @@ final class EcwidMapperTest extends TestCase
         ], $rowan->record('billing')?->all(), "the street's two lines");
         self::assertSame('Rowan Pike', $rowan->record('shipping')?->string('first_name'), 'a saved address keeps the name whole');
         self::assertSame('General', $rowan->record('customer')?->string('customerGroupName'));
+        self::assertNull($rowan->record('b2b_group'), 'in the general group');
+        $node = $this->nodes('v1', Kind::Customer)[0];
+        $trade = Values::of((new CustomerMapper())->map(new Node([...$node->raw(), 'customerGroupId' => 77, 'customerGroupName' => 'Trade'], $node->id())));
+        self::assertSame(B2bContract::group('gid://ecwid/CustomerGroup/77', 'Trade'), $trade->record('b2b_group')?->all());
         self::assertSame('+1 587-555-0123', $jun->nullableString('phone'), 'the default phone contact');
         self::assertNull($jun->record('billing'), 'no address');
         self::assertNull($jun->record('shipping'));

@@ -93,7 +93,8 @@ final class MagentoReaderTest extends TestCase
         $customers = $this->all($this->reader($transport), Kind::Customer);
 
         self::assertSame(['gid://magento/Customer/41', 'gid://magento/Customer/42', 'gid://magento/Customer/43'], self::gids($customers));
-        self::assertSame(['1', '2'], array_map(static fn(array $request): string => self::query($request['url'])['searchCriteria[currentPage]'] ?? '', $transport->requests));
+        $searches = array_values(array_filter(array_column($transport->requests, 'url'), static fn(string $url): bool => str_contains($url, '/V1/customers/search')));
+        self::assertSame(['1', '2'], array_map(static fn(string $url): string => self::query($url)['searchCriteria[currentPage]'] ?? '', $searches));
     }
 
     public function testAPagePastTheEndIsNeverRequested(): void

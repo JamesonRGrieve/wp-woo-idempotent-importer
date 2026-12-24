@@ -77,7 +77,9 @@ final class B2bCompanies
         $prices = [];
         foreach ($group->records('prices') as $price) {
             $amount = $price->raw('price');
-            $prices[$this->targets->require(Kind::Product, $price->string('product_gid'))] = is_int($amount) || is_float($amount) ? (float) $amount : 0.0;
+            $variant = $price->nullableString('variant_gid');
+            $productId = $variant === null ? $this->targets->require(Kind::Product, $price->string('product_gid')) : $this->targets->require(Kind::Variant, $variant);
+            $prices[$productId] = is_int($amount) || is_float($amount) ? (float) $amount : 0.0;
         }
         $raw = $group->raw('discount');
         $discount = is_int($raw) || is_float($raw) ? (float) $raw : 0.0;

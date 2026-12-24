@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Source\Ecwid\Mapping;
 
+use IdempotentImporter\Mapping\B2bContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Model\Kind;
@@ -23,7 +24,7 @@ final class CustomerMapper implements Mapper
 {
     public const USERNAME_PREFIX = 'ecwid-';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const PHONE = 'PHONE';
     private const DETAILS = [
         'lang', 'customerGroupId', 'customerGroupName', 'taxId', 'taxIdValid', 'taxExempt', 'acceptMarketing', 'contacts',
@@ -60,7 +61,20 @@ final class CustomerMapper implements Mapper
             'billing' => Fields::hasStreet($billing) ? $billing : null,
             'shipping' => Fields::hasStreet($shipping) ? $shipping : null,
             'customer' => $node->only(self::DETAILS),
+            'b2b_group' => self::group($node),
         ]);
+    }
+
+    /**
+     * The customer's group; null in the general one (0). Ecwid's groups carry no prices of their own.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function group(Node $customer): ?array
+    {
+        $group = $customer->optionalInt('customerGroupId') ?? 0;
+
+        return $group === 0 ? null : B2bContract::group(Fields::id('CustomerGroup', $group), $customer->optionalString('customerGroupName') ?? '');
     }
 
     /** The default phone contact, else the first one. */

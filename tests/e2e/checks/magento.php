@@ -61,6 +61,12 @@ return [
         $maeve = user('gid://magento/Customer/41');
         expect($maeve->user_login === 'magento-41' && $maeve->user_email === 'maeve@example.com', 'customer and lower-cased email');
         expect(get_user_meta($maeve->ID, 'billing_postcode', true) === 'V8W 1T3' && get_user_meta($maeve->ID, 'billing_state', true) === 'BC', 'default billing address, region code');
+        $oskar = user('gid://magento/Customer/42');
+        $wholesale = class_exists(WooB2bCompanies\Wp\Store::class) ? WooB2bCompanies\Wp\Store::find(WooB2bCompanies\Wp\Store::GROUP, 'gid://magento/CustomerGroup/2') : null;
+        expect(
+            $wholesale !== null ? get_user_meta($oskar->ID, 'wcb2b_group', true) === (string) $wholesale : get_user_meta($oskar->ID, '_mirror_b2b_group', true) !== '',
+            'a customer group with its prices (in wp-woo-b2b-companies when active, else as meta)',
+        );
 
         $welcome = new WC_Coupon('MAG-WELCOME5');
         expect($welcome->get_discount_type() === 'fixed_cart' && money($welcome->get_amount()) === '5.00' && money($welcome->get_minimum_amount()) === '50.00', 'cart fixed amount with a minimum subtotal');

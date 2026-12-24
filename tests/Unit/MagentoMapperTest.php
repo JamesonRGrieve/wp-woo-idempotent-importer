@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Tests\Unit;
 
+use IdempotentImporter\Mapping\B2bContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\LocationStockContract;
@@ -19,6 +20,7 @@ use IdempotentImporter\Source\Magento\Mapping\CategoryMapper;
 use IdempotentImporter\Source\Magento\Mapping\CustomerMapper;
 use IdempotentImporter\Source\Magento\Mapping\DiscountMapper;
 use IdempotentImporter\Source\Magento\Mapping\Fields;
+use IdempotentImporter\Source\Magento\Mapping\GroupPrices;
 use IdempotentImporter\Source\Magento\Mapping\OrderMapper;
 use IdempotentImporter\Source\Magento\Mapping\PageMapper;
 use IdempotentImporter\Source\Magento\Mapping\ProductMapper;
@@ -301,6 +303,11 @@ final class MagentoMapperTest extends TestCase
         self::assertSame(1, $maeve->record('customer')?->int('group_id'));
         self::assertNull($oskar->record('billing'), 'no addresses');
         self::assertNull($oskar->nullableString('phone'));
+        self::assertNull($maeve->record('b2b_group'), "in the store's default group");
+        self::assertSame(B2bContract::group('gid://magento/CustomerGroup/2', 'Wholesale', prices: [
+            ['product_gid' => 'gid://magento/Product/11', 'price' => 70.0],
+            ['variant_gid' => 'gid://magento/Variant/122', 'price' => 119.625],
+        ]), $oskar->record('b2b_group')?->all(), 'the price of one, a fixed one and a percentage off; not what ten cost');
         self::assertCount(3, $this->mapAll('v2', Kind::Customer, new CustomerMapper()), 'a new customer');
     }
 
@@ -529,6 +536,28 @@ final class MagentoMapperTest extends TestCase
         $jacket = $products['gid://magento/Product/12@fr_CA'];
         self::assertSame([['Red' => 'Rouge', 'Navy' => 'Marine']], array_values((array) $jacket?->fields['options']), 'its colours alone are translated');
         self::assertNull($products['gid://magento/Product/13@fr_CA']);
+    }
+
+    public function testAGroupPriceIsListedOnlyWhereItIsLessThanEverybodysAndTheProductIsMirrored(): void
+    {
+        $products = [
+            [],
+            ['custom_attributes' => [['attribute_code' => 'special_price', 'value' => '12']]],
+            ['visibility' => 1],
+            ['type_id' => 'grouped'],
+            ['extension_attributes' => ['website_ids' => [2]]],
+            ['tier_prices' => [['customer_group_id' => 2, 'qty' => 1, 'value' => 15, 'extension_attributes' => ['website_id' => 2]]]],
+        ];
+        $nodes = [];
+        foreach ($products as $index => $of) {
+            $nodes[] = new Node(['id' => $index + 1, 'type_id' => 'simple', 'status' => 1, 'visibility' => 4, 'price' => 20, 'custom_attributes' => [], 'extension_attributes' => ['website_ids' => [1]], 'tier_prices' => [['customer_group_id' => 2, 'qty' => 1, 'value' => 15]], ...$of], (string) ($index + 1));
+        }
+
+        self::assertSame(
+            [2 => [['product_gid' => 'gid://magento/Product/1', 'price' => 15.0]]],
+            GroupPrices::byGroup($nodes, 1),
+            'on sale for less, sold by itself nowhere, of a type not mirrored, and of another website (twice) are left out',
+        );
     }
 
     public function testReturns(): void

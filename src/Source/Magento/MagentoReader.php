@@ -14,6 +14,7 @@ use IdempotentImporter\Http\Sleeper;
 use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Identity;
+use IdempotentImporter\Source\Magento\Mapping\GroupPrices;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\Page;
 use IdempotentImporter\Source\Rest\RestClient;
@@ -66,8 +67,11 @@ final class MagentoReader implements SourceReader
     private ?array $views = null;
     /** @var list<Node>|null */
     private ?array $groups = null;
-    /** @var list<int>|null */
+    /** @var list<Node>|null every customer group */
     private ?array $customerGroups = null;
+    private ?int $defaultGroup = null;
+    /** @var array<int, list<array{product_gid?: string, variant_gid?: string, price: float}>>|null customer group id → its prices */
+    private ?array $groupPrices = null;
     /** @var list<array{code: string, name: ?string, sells: bool}>|null */
     private ?array $sources = null;
     /** @var array<int, array<array-key, mixed>> attribute id → attribute */
@@ -131,7 +135,7 @@ final class MagentoReader implements SourceReader
         return match ($kind) {
             Kind::Collection => $this->category($id),
             Kind::Product => $this->product($id),
-            Kind::Customer => $this->one("/V1/customers/{$id}", 'Customer', 'id'),
+            Kind::Customer => $this->withGroup($this->one("/V1/customers/{$id}", 'Customer', 'id')),
             Kind::Discount => $this->rule($id),
             Kind::Order => $this->order($id),
             default => $this->one("/V1/cmsPage/{$id}", 'CmsPage', 'id'),
@@ -294,7 +298,7 @@ final class MagentoReader implements SourceReader
     {
         [$customers, $next] = $this->searchPage('/V1/customers/search', self::changedSince($since), 'entity_id', $cursor);
 
-        return self::paged(array_map(static fn(Node $customer): Node => self::identified('Customer', $customer->int('id'), $customer->raw()), $customers), $next);
+        return self::paged(array_values(array_filter(array_map($this->withGroup(...), array_map(static fn(Node $customer): Node => self::identified('Customer', $customer->int('id'), $customer->raw()), $customers)))), $next);
     }
 
     private function rules(?string $cursor): Page
@@ -336,10 +340,52 @@ final class MagentoReader implements SourceReader
         ]), $rules);
     }
 
+    /** A customer with their group and its prices (`customer_group`), unless it is the store's default one. */
+    private function withGroup(?Node $customer): ?Node
+    {
+        if ($customer === null) {
+            return null;
+        }
+        $this->defaultGroup ??= $this->required('/V1/customerGroups/default/' . $this->storeView()->int('id'))->int('id');
+        $groupId = $customer->optionalInt('group_id') ?? $this->defaultGroup;
+        if ($groupId === $this->defaultGroup) {
+            return $customer;
+        }
+        $this->groupPrices ??= GroupPrices::byGroup($this->pricedProducts(), $this->storeView()->int('website_id'));
+        foreach ($this->customerGroupList() as $group) {
+            if ($group->int('id') === $groupId) {
+                return new Node([...$customer->raw(), 'customer_group' => [...$group->raw(), 'prices' => $this->groupPrices[$groupId] ?? []]], $customer->id());
+            }
+        }
+
+        return $customer;
+    }
+
+    /** @return list<Node> every product, with what its groups' prices are read from */
+    private function pricedProducts(): array
+    {
+        $products = [];
+        $page = self::FIRST_PAGE;
+        do {
+            $answer = $this->required('/V1/products', [...self::searchQuery([], 'entity_id', $page), 'fields' => 'items[' . GroupPrices::FIELDS . '],total_count']);
+            $found = $answer->list('items');
+            $products = [...$products, ...$found];
+            ++$page;
+        } while ($found !== [] && count($products) < $answer->int('total_count'));
+
+        return $products;
+    }
+
+    /** @return list<Node> */
+    private function customerGroupList(): array
+    {
+        return $this->customerGroups ??= $this->all('/V1/customerGroups/search', []);
+    }
+
     /** @return list<int> every customer group's id */
     private function customerGroups(): array
     {
-        return $this->customerGroups ??= array_map(static fn(Node $group): int => $group->int('id'), $this->all('/V1/customerGroups/search', []));
+        return array_map(static fn(Node $group): int => $group->int('id'), $this->customerGroupList());
     }
 
     /** Orders placed in the store views of the store's website. */
