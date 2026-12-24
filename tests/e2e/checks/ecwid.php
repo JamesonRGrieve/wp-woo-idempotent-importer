@@ -46,6 +46,7 @@ return [
         expect($fir instanceof WC_Product_Variation && $fir->get_backorders() === 'yes' && $fir->get_stock_quantity() === 20 && $fir->get_image_id() > 0, 'pre-orders allow backorders; stock and image');
         $birch = wc_get_product(target(Kind::Variant, 'gid://ecwid/Variant/920202'));
         expect($birch instanceof WC_Product_Variation && !$birch->get_manage_stock(), 'unlimited stock is unmanaged');
+        translated('gid://ecwid/Product/9202', 'fr', 'Assortiment de fondants');
         expect(get_post_status(target(Kind::Product, 'gid://ecwid/Product/9203')) === 'private', 'a disabled product is kept, private');
 
         $order = order(Kind::Order, $orderGid);

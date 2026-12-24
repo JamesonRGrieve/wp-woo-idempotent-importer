@@ -62,6 +62,7 @@ SHIPMENT_TRACKING_VERSION=4.1.1
 FLEXIBLE_SHIPPING_VERSION=6.13.13
 WISHLIST_VERSION=4.22.0
 CART_RECOVERY_VERSION=2.2.4
+POLYLANG_VERSION=3.9.3
 
 # Optional: keep the image/container store somewhere else (e.g. local disk when $HOME is on NFS).
 if [ -n "${E2E_PODMAN_ROOT:-}" ]; then
@@ -178,6 +179,10 @@ podman run --rm --user 33:33 -v "$WP_VOLUME:/var/www/html" -v "$ROOT:/src:ro" "$
 # imports, so every source writes into them instead of keeping meta. Without it, the suite proves the importer
 # alone. They need no Composer packages at run time, so a PSR-4 autoloader for src/ stands in for vendor/.
 if [ "${E2E_COMPANIONS:-0}" = "1" ]; then
+    # The languages the fixtures' translations are in; the first is the site's own.
+    wp plugin install polylang --version="$POLYLANG_VERSION" --activate
+    wp eval 'foreach (["en_CA", "fr_CA"] as $locale) { $made = PLL()->model->languages->add(["locale" => $locale]); if (is_wp_error($made)) { fwrite(STDERR, $locale . ": " . $made->get_error_message() . "\n"); exit(1); } }'
+    wp eval 'if (pll_languages_list() !== ["en", "fr"] || pll_default_language() !== "en") { fwrite(STDERR, "Polylang has not the languages it was given\n"); exit(1); }'
     COMPANIONS_DIR="$STATE_DIR/companions"
     mkdir -p "$COMPANIONS_DIR"
     # Read on fd 3: wp() runs `podman run -i`, which would swallow the rest of the list from stdin.
@@ -200,7 +205,7 @@ if [ "${E2E_COMPANIONS:-0}" = "1" ]; then
     wp plugin install woo-cart-abandonment-recovery --version="$CART_RECOVERY_VERSION" --activate
     wp eval 'foreach (["acf_update_field_group", "ast_get_tracking_items"] as $f) { if (!function_exists($f)) { fwrite(STDERR, "$f() did not load\n"); exit(1); } }'
     wp plugin list --fields=name,status,version
-    wp eval 'foreach (["WooCatalogMode\\Wp\\Plugin", "WooReturns\\Wp\\Returns", "WooDiscountRules\\Wp\\Rules", "WooStockLocations\\Wp\\StockLocations", "WooBundles\\Wp\\Bundles", "WooB2bCompanies\\Wp\\Store", "WooPreOrders\\Wp\\Plugin", "WooProductOptions\\Wp\\ProductOptions", "WooCompositeProducts\\Wp\\Composites", "WooSellingPlans\\Wp\\Plans"] as $c) { if (!class_exists($c)) { fwrite(STDERR, "companion class $c did not load\n"); exit(1); } }'
+    wp eval 'foreach (["WooCatalogMode\\Wp\\Plugin", "WooReturns\\Wp\\Returns", "WooDiscountRules\\Wp\\Rules", "WooStockLocations\\Wp\\StockLocations", "WooBundles\\Wp\\Bundles", "WooB2bCompanies\\Wp\\Store", "WooPreOrders\\Wp\\Plugin", "WooProductOptions\\Wp\\ProductOptions", "WooCompositeProducts\\Wp\\Composites", "WooSellingPlans\\Wp\\Plans", "WooPolylang\\Wp\\Translations"] as $c) { if (!class_exists($c)) { fwrite(STDERR, "companion class $c did not load\n"); exit(1); } }'
 fi
 wp plugin activate "$PLUGIN_SLUG"
 

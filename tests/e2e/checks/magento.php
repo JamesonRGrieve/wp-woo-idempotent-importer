@@ -28,6 +28,7 @@ return [
 
         $kettle = product('gid://magento/Product/11');
         expect($kettle instanceof WC_Product_Simple && $kettle->get_name() === 'Copper kettle', 'the kettle is a simple product');
+        translated('gid://magento/Product/11', 'fr_CA', 'Bouilloire en cuivre');
         expect($kettle->get_regular_price() === '89.99' && $kettle->get_sale_price() === '79.99', 'price and special price → sale price');
         expect($kettle->get_sku() === 'MAG-KETTLE-1' && $kettle->get_stock_quantity() === 12, 'SKU and what the website\'s sources have');
         expect($kettle->get_weight() === '1.4', 'weight in kilograms');

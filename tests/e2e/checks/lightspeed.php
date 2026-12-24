@@ -22,6 +22,7 @@ return [
 
         $mug = product($mugGid);
         expect($mug instanceof WC_Product_Simple && $mug->get_name() === 'Stoneware mug', 'the mug is a simple product (one variant, no options)');
+        translated($mugGid, 'fr_CA', 'Tasse en grès');
         expect($mug->get_regular_price() === '26.25' && $mug->get_sku() === 'LS-MUG-1' && $mug->get_stock_quantity() === 14, 'price with tax, SKU and stock');
         expect($mug->get_global_unique_id() === '0881122330011', 'EAN → GTIN');
         expect($mug->get_weight() === '0.35', 'weight in kilograms');

@@ -36,6 +36,7 @@ use IdempotentImporter\Wp\Fluent\FluentCrm;
 use IdempotentImporter\Wp\Options;
 use IdempotentImporter\Wp\Scheduler;
 use IdempotentImporter\Wp\WebhookController;
+use WooPolylang\Wp\Translations;
 
 /** WordPress + WooCommerce tables holding site content; the plugin's own bookkeeping is excluded. */
 const CONTENT_TABLES = [
@@ -130,6 +131,28 @@ function variation(string $gid): WC_Product_Variation
     $variation = wc_get_product(target(Kind::Variant, $gid));
 
     return $variation instanceof WC_Product_Variation ? $variation : throw new RuntimeException("FAILED: {$gid} is not a variation");
+}
+
+/**
+ * A product's translation (gid `<product>@<language>`): a product of its own, linked to the original, at its price and
+ * SKU, and known to the other companions as the same goods. Without wp-woo-polylang there is none.
+ */
+function translated(string $gid, string $language, string $name): void
+{
+    $translationGid = "{$gid}@{$language}";
+    if (!class_exists(Translations::class)) {
+        expect(services()->links()->targetId(Kind::ProductTranslation, $translationGid) === null, 'without wp-woo-polylang a translation is left out');
+
+        return;
+    }
+    $original = product($gid);
+    $id = target(Kind::ProductTranslation, $translationGid);
+    $translation = wc_get_product($id);
+    expect($translation instanceof WC_Product && $translation->get_name() === $name, "{$gid} in {$language}");
+    expect((Translations::of($original->get_id())['fr'] ?? 0) === $id, 'linked to the original in Polylang');
+    expect($translation instanceof WC_Product && $translation->get_price() === $original->get_price() && $translation->get_sku() === $original->get_sku(), "the original's price and SKU");
+    $same = apply_filters('wp_woo_same_products', [$id], $id);
+    expect(is_array($same) && in_array($original->get_id(), $same, true), 'what is set for the original holds for it');
 }
 
 /** A mirrored FluentCRM contact. */
