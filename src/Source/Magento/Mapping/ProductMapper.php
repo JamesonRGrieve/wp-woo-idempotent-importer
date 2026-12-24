@@ -110,7 +110,7 @@ final class ProductMapper implements Mapper
             : $this->children($node, $title, $weightUnit);
         if ($contents !== null) {
             // A bundle's stock is its items'; Magento keeps none of its own.
-            $variants[0] = [...$variants[0], ...self::bundlePrice($node), 'manage_stock' => false, 'stock_quantity' => null, 'backorders' => false];
+            $variants[0] = [...$variants[0], ...self::bundlePrice($node), 'manage_stock' => false, 'stock_quantity' => null, 'location_stock' => null, 'backorders' => false];
         }
         if ($variants === []) {
             throw new Unsupported("\"{$title}\" is a configurable product with no enabled child products, so nothing of it can be sold.");

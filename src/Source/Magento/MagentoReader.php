@@ -6,10 +6,12 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Source\Magento;
 
+use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use IdempotentImporter\Http\HttpTransport;
 use IdempotentImporter\Http\Sleeper;
+use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Node;
@@ -42,6 +44,8 @@ final class MagentoReader implements SourceReader
     /** Categories at levels 0 and 1 are the root catalog and each store's root category, never shown. */
     public const ROOT_LEVEL = 1;
 
+    private const SHOWN_CATEGORIES = [['level', '1', 'gt']];
+    private const SHOWN_PRODUCTS = [['visibility', '1', 'neq']];
     private const REST_PATH = '/rest/';
     private const TIME_FORMAT = 'Y-m-d H:i:s';
     private const FIRST_PAGE = 1;
@@ -53,7 +57,10 @@ final class MagentoReader implements SourceReader
     private const INCREMENTAL = [Kind::Customer, Kind::Order];
     private const SINGLY_READABLE = [Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order, Kind::Page];
 
-    private ?Node $config = null;
+    /** @var list<Node>|null every store view's settings */
+    private ?array $configs = null;
+    /** @var array<string, self>|null language → a reader of the store view in it */
+    private ?array $translations = null;
     private ?Node $storeView = null;
     /** @var list<Node>|null */
     private ?array $views = null;
@@ -66,7 +73,8 @@ final class MagentoReader implements SourceReader
     /** @var array<int, array<array-key, mixed>> attribute id → attribute */
     private array $attributes = [];
 
-    public function __construct(private readonly RestClient $client, private readonly string $storeCode) {}
+    /** @param ?Closure(string): RestClient $clientFor a client that reads as another store view */
+    public function __construct(private readonly RestClient $client, private readonly string $storeCode, private readonly ?Closure $clientFor = null) {}
 
     public static function connect(string $storeUrl, string $storeCode, #[\SensitiveParameter] string $accessToken, HttpTransport $transport, Sleeper $sleeper): self
     {
@@ -80,7 +88,9 @@ final class MagentoReader implements SourceReader
         }
         $authorizer = new MagentoAuthorizer($accessToken);
 
-        return new self(new RestClient('Magento', $storeUrl . self::REST_PATH . $storeCode, $authorizer, $transport, $sleeper), $storeCode);
+        $clientFor = static fn(string $code): RestClient => new RestClient('Magento', $storeUrl . self::REST_PATH . $code, $authorizer, $transport, $sleeper);
+
+        return new self($clientFor($storeCode), $storeCode, $clientFor);
     }
 
     public function shop(): Node
@@ -101,6 +111,7 @@ final class MagentoReader implements SourceReader
         return match ($kind) {
             Kind::Collection => $this->categories($cursor),
             Kind::Product => $this->products($cursor),
+            Kind::CollectionTranslation, Kind::ProductTranslation => $this->translated($kind, $cursor),
             Kind::Customer => $this->customers($cursor, $since),
             Kind::Discount => $this->rules($cursor),
             Kind::Order => $this->orders($cursor, $since),
@@ -135,7 +146,7 @@ final class MagentoReader implements SourceReader
     /** Categories below the store roots, with the store's URLs (their images are store paths). */
     private function categories(?string $cursor): Page
     {
-        [$categories, $next] = $this->searchPage('/V1/categories/list', [['level', (string) self::ROOT_LEVEL, 'gt']], 'entity_id', $cursor);
+        [$categories, $next] = $this->searchPage('/V1/categories/list', self::SHOWN_CATEGORIES, 'entity_id', $cursor);
 
         return self::paged(array_map($this->withStore(...), $categories), $next);
     }
@@ -154,7 +165,7 @@ final class MagentoReader implements SourceReader
 
     private function products(?string $cursor): Page
     {
-        [$products, $next] = $this->searchPage('/V1/products', [['visibility', (string) self::NOT_VISIBLE_INDIVIDUALLY, 'neq']], 'entity_id', $cursor);
+        [$products, $next] = $this->searchPage('/V1/products', self::SHOWN_PRODUCTS, 'entity_id', $cursor);
 
         return self::paged($this->withSources(array_map($this->assembleProduct(...), $products)), $next);
     }
@@ -436,7 +447,80 @@ final class MagentoReader implements SourceReader
 
     private function config(): Node
     {
-        return $this->config ??= $this->withCode($this->required('/V1/store/storeConfigs')->list(RestClient::LIST_KEY), 'store configuration');
+        return $this->withCode($this->configs(), 'store configuration');
+    }
+
+    /** @return list<Node> */
+    private function configs(): array
+    {
+        return $this->configs ??= $this->required('/V1/store/storeConfigs')->list(RestClient::LIST_KEY);
+    }
+
+    /**
+     * Readers of the store's other views, by their language: the active views of the same store (so the same categories
+     * and products) in another one, the first of each.
+     *
+     * @return array<string, self>
+     */
+    private function translations(): array
+    {
+        if ($this->translations !== null) {
+            return $this->translations;
+        }
+        $locales = [];
+        foreach ($this->configs() as $config) {
+            $locales[$config->string('code')] = $config->optionalString('locale');
+        }
+        $seen = [$locales[$this->storeCode] ?? null];
+        $readers = [];
+        foreach ($this->clientFor === null ? [] : $this->views() as $view) {
+            $code = $view->string('code');
+            $locale = $locales[$code] ?? null;
+            if ($locale === null || in_array($locale, $seen, true) || $view->int('store_group_id') !== $this->storeView()->int('store_group_id') || (int) ($view->optionalInt('is_active') ?? 1) !== 1) {
+                continue;
+            }
+            $seen[] = $locale;
+            $reader = new self(($this->clientFor)($code), $code);
+            [$reader->configs, $reader->views, $reader->groups] = [$this->configs(), $this->views(), $this->groups()];
+            $readers[$locale] = $reader;
+        }
+
+        return $this->translations = $readers;
+    }
+
+    /** One page of categories or products, each beside itself in every other language of the store. */
+    private function translated(Kind $kind, ?string $cursor): Page
+    {
+        $views = $this->translations();
+        $from = $this->config()->optionalString('locale');
+        if ($views === [] || $from === null) {
+            return new Page([], false, null);
+        }
+        [$originals, $next] = $this->translatable($kind, $cursor);
+        $nodes = [];
+        foreach ($views as $language => $view) {
+            foreach ($view->translatable($kind, $cursor)[0] as $id => $translated) {
+                if (isset($originals[$id])) {
+                    $nodes[] = PairTranslationMapper::node($originals[$id], $from, $translated, $language);
+                }
+            }
+        }
+
+        return self::paged($nodes, $next);
+    }
+
+    /** @return array{0: array<string, Node>, 1: ?string} one page of categories or products by identity, and the next */
+    private function translatable(Kind $kind, ?string $cursor): array
+    {
+        [$found, $next] = $kind === Kind::CollectionTranslation
+            ? $this->searchPage('/V1/categories/list', self::SHOWN_CATEGORIES, 'entity_id', $cursor)
+            : $this->searchPage('/V1/products', self::SHOWN_PRODUCTS, 'entity_id', $cursor);
+        $items = [];
+        foreach (array_map($kind === Kind::CollectionTranslation ? $this->withStore(...) : $this->assembleProduct(...), $found) as $item) {
+            $items[$item->id()] = $item;
+        }
+
+        return [$items, $next];
     }
 
     private function storeView(): Node

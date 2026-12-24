@@ -3,7 +3,7 @@
     "path": "/rest/default/V1/returns",
     "query": {
       "searchCriteria[filterGroups][0][filters][0][field]": "store_id",
-      "searchCriteria[filterGroups][0][filters][0][value]": "1",
+      "searchCriteria[filterGroups][0][filters][0][value]": "1,2",
       "searchCriteria[filterGroups][0][filters][0][conditionType]": "in",
       "searchCriteria[currentPage]": 1
     }
@@ -45,7 +45,7 @@
           "filters": [
             {
               "field": "store_id",
-              "value": "1",
+              "value": "1,2",
               "condition_type": "in"
             }
           ]

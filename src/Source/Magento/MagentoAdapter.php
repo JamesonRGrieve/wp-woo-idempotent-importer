@@ -10,6 +10,7 @@ use IdempotentImporter\Config\Credentials;
 use IdempotentImporter\Config\Settings;
 use IdempotentImporter\Http\HttpTransport;
 use IdempotentImporter\Http\SystemSleeper;
+use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Adapter;
 use IdempotentImporter\Source\Magento\Mapping\CategoryMapper;
@@ -53,7 +54,7 @@ final class MagentoAdapter implements Adapter
 
     public function kinds(): array
     {
-        return [Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order, Kind::Return, Kind::Page];
+        return [Kind::Shop, Kind::Collection, Kind::CollectionTranslation, Kind::Product, Kind::ProductTranslation, Kind::Customer, Kind::Discount, Kind::Order, Kind::Return, Kind::Page];
     }
 
     public function mappers(Settings $settings): array
@@ -61,7 +62,9 @@ final class MagentoAdapter implements Adapter
         return [
             new ShopMapper(),
             new CategoryMapper(),
+            new PairTranslationMapper(Kind::CollectionTranslation, new CategoryMapper()),
             new ProductMapper($settings->generateMissingSkus),
+            new PairTranslationMapper(Kind::ProductTranslation, new ProductMapper($settings->generateMissingSkus)),
             new CustomerMapper(),
             new DiscountMapper(),
             new OrderMapper(),

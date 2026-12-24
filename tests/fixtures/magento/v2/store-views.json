@@ -18,6 +18,14 @@
       "website_id": 1,
       "store_group_id": 1,
       "is_active": 1
+    },
+    {
+      "id": 2,
+      "code": "fr",
+      "name": "Français",
+      "website_id": 1,
+      "store_group_id": 1,
+      "is_active": 1
     }
   ]
 }

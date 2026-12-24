@@ -10,6 +10,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\LocationStockContract;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
@@ -509,6 +510,25 @@ final class MagentoMapperTest extends TestCase
     private function mapAll(string $state, Kind $kind, Mapper $mapper): array
     {
         return array_map(Values::of(...), $this->desired($state, $kind, $mapper));
+    }
+
+    public function testTranslations(): void
+    {
+        $categories = array_map((new PairTranslationMapper(Kind::CollectionTranslation, new CategoryMapper()))->map(...), $this->nodes('v1', Kind::CollectionTranslation));
+        self::assertCount(3, $categories);
+        self::assertSame(['Cuisine', 'cuisine-fr-ca', 'en_CA', 'fr_CA'], [$categories[0]?->fields['name'], $categories[0]?->fields['slug'], $categories[0]?->fields['from'], $categories[0]?->fields['language']]);
+        self::assertNull($categories[1], 'a category the other store view has no words of its own for has no translation');
+
+        $mapper = new PairTranslationMapper(Kind::ProductTranslation, new ProductMapper(false));
+        $products = [];
+        foreach ($this->nodes('v1', Kind::ProductTranslation) as $node) {
+            $products[$node->id()] = $mapper->map($node);
+        }
+        $kettle = $products['gid://magento/Product/11@fr_CA'];
+        self::assertSame(['Bouilloire en cuivre', 'bouilloire-en-cuivre', 'gid://magento/Product/11'], [$kettle?->fields['name'], $kettle?->fields['slug'], $kettle?->fields['of']]);
+        $jacket = $products['gid://magento/Product/12@fr_CA'];
+        self::assertSame([['Red' => 'Rouge', 'Navy' => 'Marine']], array_values((array) $jacket?->fields['options']), 'its colours alone are translated');
+        self::assertNull($products['gid://magento/Product/13@fr_CA']);
     }
 
     public function testReturns(): void

@@ -118,7 +118,7 @@ final class MagentoReaderTest extends TestCase
         $customers = self::query($transport->requests[0]['url']);
         self::assertSame(['updated_at', '2026-09-05 13:00:00', 'gt'], [$customers[self::FILTER . '[field]'], $customers[self::FILTER . '[value]'], $customers[self::FILTER . '[conditionType]']]);
         $orders = self::query((string) array_values(array_filter(array_column($transport->requests, 'url'), static fn(string $url): bool => str_contains($url, '/V1/orders?')))[0]);
-        self::assertSame(['store_id', '1', 'in'], [$orders[self::FILTER . '[field]'], $orders[self::FILTER . '[value]'], $orders[self::FILTER . '[conditionType]']], "the website's store views");
+        self::assertSame(['store_id', '1,2', 'in'], [$orders[self::FILTER . '[field]'], $orders[self::FILTER . '[value]'], $orders[self::FILTER . '[conditionType]']], "the website's store views");
         self::assertSame(['updated_at', '2026-09-05 13:00:00', 'gt'], [$orders[self::SECOND_FILTER . '[field]'], $orders[self::SECOND_FILTER . '[value]'], $orders[self::SECOND_FILTER . '[conditionType]']]);
         foreach (Kind::SYNC_ORDER as $kind) {
             self::assertSame(in_array($kind, [Kind::Customer, Kind::Order], true), $reader->isIncremental($kind), $kind->value);
