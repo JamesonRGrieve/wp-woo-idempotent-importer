@@ -516,9 +516,10 @@ final class WixMapperTest extends TestCase
 
     public function testMapperVersionsStartAtOne(): void
     {
-        foreach ([new SiteMapper(), new CategoryMapper(), new ContactMapper(), new CouponMapper(), new OrderMapper(), new BlogMapper(), new ArticleMapper(), new RedirectMapper(), new ReviewMapper()] as $mapper) {
+        foreach ([new SiteMapper(), new CategoryMapper(), new ContactMapper(), new CouponMapper(), new BlogMapper(), new ArticleMapper(), new RedirectMapper(), new ReviewMapper()] as $mapper) {
             self::assertSame(1, $mapper->version(), $mapper::class);
         }
+        self::assertSame(2, (new OrderMapper())->version(), 'tracking numbers for the customer');
         self::assertSame(6, (new ProductMapper(false))->version(), 'hidden variants became catalog flags, then pre-orders their own settings, then modifiers product options, then products sold by subscription only, then stock by location');
     }
 
