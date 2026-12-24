@@ -18,6 +18,7 @@ use IdempotentImporter\Source\Page;
 use IdempotentImporter\Source\Rest\RestClient;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Source\SourceReader;
+use IdempotentImporter\Source\Wix\Mapping\PlanMapper;
 
 /**
  * Reads a site from Wix's REST APIs (JSON POST queries; cursor paging where Wix has it, offset paging for
@@ -86,6 +87,7 @@ final class WixReader implements SourceReader
                 Catalog::V1 => $this->collections($cursor),
                 Catalog::None => new Page([], false, null),
             },
+            Kind::SellingPlan => $this->plans($cursor),
             Kind::Product => match ($this->catalog()) {
                 Catalog::V3 => $this->v3Products($cursor, $since),
                 Catalog::V1 => $this->v1Products($cursor),
@@ -186,6 +188,24 @@ final class WixReader implements SourceReader
         $nodes = $ids === [] ? [] : $this->assembleV3($this->allCursor('/stores/v3/products/query', 'query', ['filter' => ['id' => ['$in' => $ids]]], ['fields' => self::PRODUCT_FIELDS], 'products', 'pagingMetadata'));
 
         return self::paged($nodes, $next === null ? null : self::PHASE_STOCK . self::CURSOR_SEPARATOR . $next);
+    }
+
+    /** One page of a V3 catalog's products, as what their subscriptions sell. A V1 catalog has none. */
+    private function plans(?string $cursor): Page
+    {
+        if ($this->catalog() !== Catalog::V3) {
+            return new Page([], false, null);
+        }
+        [$products, $next] = $this->cursorPage('/stores/v3/products/query', 'query', self::listQuery('createdDate', null), ['fields' => self::PRODUCT_FIELDS], 'products', 'pagingMetadata', $cursor);
+        $sold = array_values(array_filter($products, static fn(Node $product): bool => ($product->child('subscriptionDetails')?->list('subscriptions') ?? []) !== []));
+        $nodes = [];
+        foreach ($this->assembleV3($sold) as $product) {
+            foreach (PlanMapper::offers($product) as $id => $offer) {
+                $nodes[] = self::identified('SellingPlan', (string) $id, $offer);
+            }
+        }
+
+        return self::paged($nodes, $next);
     }
 
     private function product(string $id): ?Node

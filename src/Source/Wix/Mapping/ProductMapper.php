@@ -38,7 +38,7 @@ final class ProductMapper implements Mapper
     public const GENERATED_SKU_PREFIX = 'wix-';
     public const PRODUCT_PAGE_PATH = '/product-page/';
 
-    private const VERSION = 4;
+    private const VERSION = 5;
     private const DIGITAL_V3 = 'DIGITAL';
     private const DIGITAL_V1 = 'digital';
     private const IMAGE_V3 = 'IMAGE';
@@ -130,6 +130,7 @@ final class ProductMapper implements Mapper
             'simple' => $simple,
             'seo' => Fields::seo($node->child('seoData')),
             'brand' => $node->child('brand')?->optionalString('name'),
+            'plan_only' => PlanMapper::only($node),
             'product' => $node->only(self::V3_DETAILS),
             'product_options' => $options,
             'variant_details' => $details,

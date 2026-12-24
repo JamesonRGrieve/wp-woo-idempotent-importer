@@ -1189,8 +1189,7 @@
             "additionalProperties": true
           },
           "subscriptionDetails": {
-            "type": "object",
-            "additionalProperties": true
+            "$ref": "#/components/schemas/SubscriptionDetails"
           },
           "variantSummary": {
             "type": "object",
@@ -4852,6 +4851,87 @@
           },
           "idempotencyKey": {
             "type": "string"
+          }
+        }
+      },
+      "SubscriptionDetails": {
+        "type": "object",
+        "description": "Transcribed from https://dev.wix.com/docs/rest/business-solutions/stores/catalog-v3/products-v3/get-product.md",
+        "properties": {
+          "subscriptions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "$ref": "#/components/schemas/ProductSubscription"
+            }
+          },
+          "allowOneTimePurchases": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProductSubscription": {
+        "type": "object",
+        "description": "Transcribed from https://dev.wix.com/docs/rest/business-solutions/stores/catalog-v3/products-v3/get-product.md",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "UNDEFINED",
+              "DAY",
+              "WEEK",
+              "MONTH",
+              "YEAR"
+            ]
+          },
+          "interval": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "autoRenewal": {
+            "type": "boolean"
+          },
+          "billingCycles": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 999
+          },
+          "discount": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "AMOUNT",
+                  "PERCENT"
+                ]
+              },
+              "amountOff": {
+                "type": "string"
+              },
+              "percentOff": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 99.9
+              }
+            }
           }
         }
       }

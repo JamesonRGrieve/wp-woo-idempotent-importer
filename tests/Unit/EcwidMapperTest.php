@@ -10,6 +10,8 @@ use DateTimeImmutable;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\SellingPlanContract;
+use IdempotentImporter\Mapping\SubscriptionContract;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
@@ -19,9 +21,11 @@ use IdempotentImporter\Source\Ecwid\Mapping\CustomerMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\DiscountMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\Fields;
 use IdempotentImporter\Source\Ecwid\Mapping\OrderMapper;
+use IdempotentImporter\Source\Ecwid\Mapping\PlanMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\ProductMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\ReviewMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\ShopMapper;
+use IdempotentImporter\Source\Ecwid\Mapping\SubscriptionMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\UrlRedirectMapper;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Tests\Support\FixtureResponder;
@@ -143,6 +147,54 @@ final class EcwidMapperTest extends TestCase
         self::assertNull($diffuser->nullableString('brand'));
         self::assertSame(['"Sample diffuser" has 1 variant(s) without a SKU; WooCommerce Square needs one on each.'], $desired[2]->warnings);
         self::assertSame('ecwid-9203', Values::of((new ProductMapper(true))->map($this->nodes('v1', Kind::Product)[2]))->records('variants')[0]->nullableString('sku'));
+    }
+
+    public function testSellingPlans(): void
+    {
+        $plans = $this->desired('v1', Kind::SellingPlan, new PlanMapper());
+        self::assertSame(['gid://ecwid/SellingPlan/9201-MONTH-1', 'gid://ecwid/SellingPlan/9201-MONTH-3'], array_column($plans, 'gid'));
+        self::assertSame(SellingPlanContract::plan('Every 3 months', 'month', 3, [Fields::productId(9201)], []), $plans[1]->fields, "the product's price");
+        self::assertSame([], $plans[1]->warnings);
+
+        [$node] = $this->nodes('v1', Kind::SellingPlan);
+        $product = $node->raw()['product'];
+        self::assertIsArray($product);
+        $settings = $product['subscriptionSettings'];
+        self::assertIsArray($settings);
+        $dearer = [...$product, 'subscriptionSettings' => [...$settings, 'oneTimePurchasePrice' => 35, 'signUpFee' => 5]];
+        $plan = (new PlanMapper())->map(new Node([...$node->raw(), 'product' => $dearer], $node->id()));
+        self::assertSame('28', $plan->fields['fixed_price'], 'a subscriber pays the product\'s price');
+        self::assertCount(1, $plan->warnings, 'the fee on the first order');
+        $once = Values::of((new ProductMapper(false))->map(new Node([...$dearer, 'id' => 'gid://ecwid/Product/9201'])));
+        self::assertSame('35', $once->records('variants')[0]->string('regular_price'), 'bought once it costs its one-time price');
+        self::assertFalse($once->raw('plan_only'));
+        self::assertTrue(PlanMapper::only(new Node([...$product, 'subscriptionSettings' => [...$settings, 'oneTimePurchaseAllowed' => false]])));
+    }
+
+    public function testSubscriptions(): void
+    {
+        [$node] = $this->nodes('v1', Kind::Subscription);
+        self::assertSame(SubscriptionContract::contract(
+            SubscriptionContract::OPEN,
+            Fields::customerId(9401),
+            'gid://ecwid/SellingPlan/9201-MONTH-1',
+            'month',
+            1,
+            null,
+            2,
+            '2026-10-15T16:00:00Z',
+            null,
+            '2026-08-15T16:00:00Z',
+            null,
+            'CAD',
+            [SubscriptionContract::line(Fields::variantId(9201, null), 2, '28')],
+        ), (new SubscriptionMapper())->map($node)->fields);
+
+        $cancelled = (new SubscriptionMapper())->map(new Node([...$node->raw(), 'status' => 'CANCELLED', 'cancelled' => '2026-09-20 16:00:00 +0000'], $node->id()));
+        self::assertSame([SubscriptionContract::CANCELLED, '2026-09-20T16:00:00Z'], [$cancelled->fields['state'], $cancelled->fields['ended_at']]);
+
+        $this->expectException(Unsupported::class);
+        (new SubscriptionMapper())->map(new Node([...$node->raw(), 'orderTemplate' => ['items' => []]], $node->id()));
     }
 
     public function testPriceChanges(): void

@@ -13,7 +13,7 @@ operator, tracked on the Deck card.
 ## Access
 
 A custom app created in the Ecwid admin, with the access scopes the reference names for each read:
-`read_store_profile`, `read_catalog`, `read_customers`, `read_orders`, `read_discount_coupons`,
+`read_store_profile`, `read_catalog`, `read_customers`, `read_orders`, `read_subscriptions`, `read_discount_coupons`,
 `read_promotion` and `read_reviews`, and, for Instant Site redirects, `manage_instant_site` (Ecwid documents no read-only scope
 for them; leave redirects out of the mirrored kinds rather than grant it, since a missing scope is refused
 with a 403, which stops the run like a rejected token). The operator enters the store ID and the app's secret access token
@@ -48,6 +48,8 @@ float arithmetic. Timestamps (`2024-09-04 07:20:11 +0000`) are converted to UTC.
 | Legal pages (`legalPagesSettings`) that are enabled and shown inline | A policy page each; the terms page is WooCommerce's terms page, the privacy statement WordPress's privacy page | Legal pages that link to an external URL are kept with the shop details. |
 | Categories (disabled ones too) | `product_cat` terms | Name, slug (custom, else generated), HTML description, full-size image with its alt text, SEO title and description, parent. Enabled, sort order, URL, origin and external id are meta. The old category URL 301s to the term. |
 | Products | Products | Enabled → publish, disabled → private. HTML description, slug (custom, else generated), creation time, categories, SEO title and description. The old product URL (clean URLs are asked for) 301s to the product. Subtitle, every attribute, options with their price modifiers, wholesale prices, dimensions, volume, shipping settings, files, tax settings, purchase limits, pre-order setting, subscription settings, related products, composite components and the store's weight unit are meta. |
+| Products sold by subscription (`subscriptionSettings`) | Selling plans (wp-woo-selling-plans) | One plan per way the product recurs. A subscriber pays the product's price; where buying once costs more, the product carries that price and the plan its own (not with variations: a warning). Without one-time purchase the product is sold on its plans only. A fee on the first order is warned about, not charged. |
+| Recurring subscriptions | wp-woo-selling-plans: contracts, on hold | Customer, items and prices of the order template, schedule, charges so far and the next one. Ecwid goes on charging them, so an open one never bills here and only the shop can resume it; from then on it is WooCommerce's. The card stays with Ecwid's provider, so the first renewal here is an invoice the customer pays. |
 | Product options that make no variation | Product options (wp-woo-product-options) | Asked for on the product page and priced in the cart through the wp-woo-product-options companion; without it they are `_mirror_product_options` meta and the run warns. Drop-downs, radio buttons, sizes and swatches are one choice; checkboxes any number; text, long text, date and file fields; required or not; each choice's price change, fixed or a percentage. Ecwid's date field also asks for a time, WooCommerce's doesn't (warned). An option of an unknown type is meta (warned). Ecwid gives options no id: a renamed one is a new one. The preselected choice is meta. |
 | Variations (`combinations`) | Simple product (no variations) or variable product with global attributes and variations | A variation is identified by its Ecwid id (stable across edits), the id an order item names (`combinationId`); a product without variations has a variant of its own. Options each variation selects → attributes. Price (a variation's own, else the product's); a compare-to (pre-sale) price above the price makes it the regular price and the price the sale price. SKU (an empty variation SKU is none; optional generated `ecwid-<id>`), UPC attribute as GTIN, cost (products without variations), variation image, weight in the store's unit (a variation without one takes the product's). |
 | Stock | Stock quantity per variant | `unlimited` → unmanaged; else managed at `quantity`. `ALLOW_PREORDER` → backorders allowed. |
@@ -76,7 +78,7 @@ float arithmetic. Timestamps (`2024-09-04 07:20:11 +0000`) are converted to UTC.
 | Instant Site pages and their content | The pages API (`vuega.ecwid.com/api/v1/{storeId}/page`) returns only titles, paths, SEO fields and tile ids, never the content; not read | An export of the site's content |
 | Blog | Ecwid has no blog API | — |
 | Option combinations not set up as variations | Ecwid prices them by option modifiers on the base product; WooCommerce sells only defined variations | Variations for every combination in Ecwid before the import |
-| Wholesale price tiers, "pay what you want" prices, subscriptions | No WooCommerce schema; kept as meta (tiers are warned about) | Tiered-pricing / subscriptions plugins |
+| Wholesale price tiers, "pay what you want" prices | No WooCommerce schema; kept as meta (tiers are warned about) | Tiered-pricing plugins |
 | Gift card products, gift card redemptions, store credit, loyalty | Unsupported (gift cards); redemptions and balances are order meta | A gift-card plugin |
 | Variation cost prices | Ecwid documents a cost price only for products | — |
 | Weights in carats | WooCommerce has no carat unit; the weight is meta and the product is warned about | — |
@@ -84,7 +86,7 @@ float arithmetic. Timestamps (`2024-09-04 07:20:11 +0000`) are converted to UTC.
 | Promotions with an amount off items or a fixed price, for some customer groups, on some days or times, limited to some shipping methods, attributes or a number of items, with exclusions, or depending on which products are in the cart | A discount rule can't express them, or Ecwid doesn't say exactly how they apply (reported as unsupported; orders keep what promotions took off) | More conditions in wp-woo-discount-rules |
 | Customer groups, favorites, order statistics | No WooCommerce schema; the group is meta, statistics and favorites are volatile | A customer-groups plugin |
 | A customer's language as a WordPress locale | Ecwid sends a bare language code (`fr`), not a locale (`fr_FR`); it is meta | A code → locale choice per store |
-| Abandoned carts, subscriptions, shipping and payment methods, tax rules as configuration | Not history; each order keeps its titles and amounts | Tax class mapping |
+| Abandoned carts, shipping and payment methods, tax rules as configuration | Not history; each order keeps its titles and amounts | Tax class mapping |
 | Category hierarchy | The term writer doesn't set term parents; the parent is mapped | Parent support in the term writer |
 | Content in other store languages (`…Translated`) | One language (the store's default) per import | A translation plugin |
 | Deleted-items history (`/<entity>/deleted`) | Not read; deletions are caught by the next full run | Reading it on incremental runs |

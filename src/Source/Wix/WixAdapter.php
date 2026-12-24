@@ -21,6 +21,7 @@ use IdempotentImporter\Source\Wix\Mapping\ContactMapper;
 use IdempotentImporter\Source\Wix\Mapping\CouponMapper;
 use IdempotentImporter\Source\Wix\Mapping\LoyaltyAccountMapper;
 use IdempotentImporter\Source\Wix\Mapping\OrderMapper;
+use IdempotentImporter\Source\Wix\Mapping\PlanMapper;
 use IdempotentImporter\Source\Wix\Mapping\ProductMapper;
 use IdempotentImporter\Source\Wix\Mapping\RedirectMapper;
 use IdempotentImporter\Source\Wix\Mapping\ReviewMapper;
@@ -56,7 +57,7 @@ final class WixAdapter implements Adapter
     public function kinds(): array
     {
         return [
-            Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order,
+            Kind::Shop, Kind::Collection, Kind::Product, Kind::SellingPlan, Kind::Customer, Kind::Discount, Kind::Order,
             Kind::LoyaltyAccount, Kind::Blog, Kind::Article, Kind::UrlRedirect, Kind::Review,
         ];
     }
@@ -67,6 +68,7 @@ final class WixAdapter implements Adapter
             new SiteMapper(),
             new CategoryMapper(),
             new ProductMapper($settings->generateMissingSkus),
+            new PlanMapper(),
             new ContactMapper(),
             new CouponMapper(),
             new OrderMapper(),

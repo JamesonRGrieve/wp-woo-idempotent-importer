@@ -257,6 +257,25 @@
           }
         }
       }
+    },
+    "/subscriptions": {
+      "get": {
+        "externalDocs": {
+          "url": "https://docs.ecwid.com/api-reference/rest-api/orders/recurring-subscriptions/search-recurring-subscriptions"
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionList"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1460,8 +1479,7 @@
             "type": "integer"
           },
           "subscriptionSettings": {
-            "type": "object",
-            "description": "Not read by the adapter; its properties are not transcribed."
+            "$ref": "#/components/schemas/SubscriptionSettings"
           },
           "isSampleProduct": {
             "type": "boolean"
@@ -3104,6 +3122,192 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Promotion"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "count",
+          "offset",
+          "limit",
+          "items"
+        ]
+      },
+      "RecurringCharge": {
+        "type": "object",
+        "description": "Transcribed from https://docs.ecwid.com/api-reference/rest-api/products/get-product",
+        "properties": {
+          "recurringInterval": {
+            "type": "string",
+            "enum": [
+              "DAY",
+              "WEEK",
+              "MONTH",
+              "YEAR"
+            ]
+          },
+          "recurringIntervalCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recurringInterval"
+        ]
+      },
+      "SubscriptionSettings": {
+        "type": "object",
+        "description": "Transcribed from https://docs.ecwid.com/api-reference/rest-api/products/get-product",
+        "properties": {
+          "subscriptionAllowed": {
+            "type": "boolean"
+          },
+          "oneTimePurchaseAllowed": {
+            "type": "boolean"
+          },
+          "oneTimePurchasePrice": {
+            "type": "number"
+          },
+          "oneTimePurchasePriceFormatted": {
+            "type": "string"
+          },
+          "oneTimePurchaseMarkup": {
+            "type": "number"
+          },
+          "oneTimePurchaseMarkupFormatted": {
+            "type": "string"
+          },
+          "oneTimePurchaseMarkupPercent": {
+            "type": "number"
+          },
+          "oneTimePurchaseMarkupPercentFormatted": {
+            "type": "string"
+          },
+          "recurringChargeSettings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecurringCharge"
+            }
+          },
+          "subscriptionPriceWithSignUpFee": {
+            "type": "number"
+          },
+          "signUpFee": {
+            "type": "number"
+          },
+          "signUpFeeFormatted": {
+            "type": "string"
+          }
+        }
+      },
+      "Subscription": {
+        "type": "object",
+        "description": "Transcribed from https://docs.ecwid.com/api-reference/rest-api/orders/recurring-subscriptions/search-recurring-subscriptions",
+        "properties": {
+          "subscriptionId": {
+            "type": "integer"
+          },
+          "customerId": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "CANCELLED",
+              "LAST_CHARGE_FAILED",
+              "REQUIRES_PAYMENT_CONFIRMATION"
+            ]
+          },
+          "statusUpdated": {
+            "type": "string"
+          },
+          "created": {
+            "type": "string"
+          },
+          "cancelled": {
+            "type": "string"
+          },
+          "nextCharge": {
+            "type": "string"
+          },
+          "createTimestamp": {
+            "type": "integer"
+          },
+          "updateTimestamp": {
+            "type": "integer"
+          },
+          "chargeSettings": {
+            "$ref": "#/components/schemas/RecurringCharge"
+          },
+          "paymentMethod": {
+            "type": "object",
+            "properties": {
+              "creditCardMaskedNumber": {
+                "type": "string"
+              },
+              "creditCardBrand": {
+                "type": "string"
+              }
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "total": {
+                  "type": "number"
+                },
+                "createDate": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "orderTemplate": {
+            "type": "object",
+            "description": "The page: an order in the format of get-order.",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OrderItem"
+                }
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "subscriptionId",
+          "status",
+          "created",
+          "chargeSettings"
+        ]
+      },
+      "SubscriptionList": {
+        "type": "object",
+        "description": "Transcribed from https://docs.ecwid.com/api-reference/rest-api/orders/recurring-subscriptions/search-recurring-subscriptions",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Subscription"
             }
           }
         },

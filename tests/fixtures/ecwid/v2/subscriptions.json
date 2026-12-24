@@ -1,0 +1,58 @@
+{
+  "request": {
+    "path": "/api/v3/7400100/subscriptions",
+    "query": {
+      "offset": 0
+    }
+  },
+  "response": {
+    "total": 1,
+    "count": 1,
+    "offset": 0,
+    "limit": 100,
+    "items": [
+      {
+        "subscriptionId": 9901,
+        "customerId": 9401,
+        "status": "ACTIVE",
+        "statusUpdated": "2026-08-15 16:00:00 +0000",
+        "created": "2026-08-15 16:00:00 +0000",
+        "nextCharge": "2026-10-15 16:00:00 +0000",
+        "createTimestamp": 1786809600000,
+        "updateTimestamp": 1789488000000,
+        "chargeSettings": {
+          "recurringInterval": "MONTH",
+          "recurringIntervalCount": 1
+        },
+        "paymentMethod": {
+          "creditCardMaskedNumber": "4242",
+          "creditCardBrand": "visa"
+        },
+        "orders": [
+          {
+            "id": "CW-0990",
+            "total": 56,
+            "createDate": "2026-08-15 16:00:00 +0000"
+          },
+          {
+            "id": "CW-0995",
+            "total": 56,
+            "createDate": "2026-09-15 16:00:00 +0000"
+          }
+        ],
+        "orderTemplate": {
+          "items": [
+            {
+              "id": 1,
+              "productId": 9201,
+              "price": 28,
+              "productPrice": 28,
+              "quantity": 2,
+              "name": "Cedar candle"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

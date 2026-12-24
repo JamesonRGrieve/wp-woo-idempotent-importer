@@ -11,6 +11,7 @@ use IdempotentImporter\Http\HttpTransport;
 use IdempotentImporter\Http\RateLimit;
 use IdempotentImporter\Http\Sleeper;
 use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Source\Ecwid\Mapping\PlanMapper;
 use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\Page;
@@ -101,6 +102,12 @@ final class EcwidReader implements SourceReader
         if ($kind === Kind::Discount && str_starts_with($cursor ?? '', self::PROMOTIONS_CURSOR)) {
             return $this->promotions(self::offset(substr((string) $cursor, strlen(self::PROMOTIONS_CURSOR))));
         }
+        if ($kind === Kind::SellingPlan) {
+            return $this->plans(self::offset($cursor));
+        }
+        if ($kind === Kind::Subscription) {
+            return $this->subscriptions(self::offset($cursor));
+        }
         [$path, $type, $query] = self::LISTS[$kind->value] ?? throw new SourceError("Ecwid has no {$kind->value}.");
         if ($since !== null && $this->isIncremental($kind)) {
             $query[self::SINCE_FILTER] = $since->getTimestamp();
@@ -111,6 +118,31 @@ final class EcwidReader implements SourceReader
         }
 
         return new Page(array_map(fn(Node $item): Node => $this->assemble($kind, $type, $item), $items), $next !== null, $next);
+    }
+
+    /** One page of products, as each way the ones sold by subscription recur. */
+    private function plans(int $offset): Page
+    {
+        [$path, , $query] = self::LISTS[Kind::Product->value];
+        [$products, $next] = $this->listed($path, $query, $offset);
+        $nodes = [];
+        foreach ($products as $product) {
+            foreach (PlanMapper::charges($product) as $charge) {
+                $gid = PlanMapper::gid($product->int('id'), $charge->string('recurringInterval'), $charge->optionalInt('recurringIntervalCount') ?? 1);
+                $nodes[] = new Node(['id' => $gid, 'product' => $product->raw(), 'charge' => $charge->raw()], $gid);
+            }
+        }
+
+        return new Page($nodes, $next !== null, $next);
+    }
+
+    /** One page of subscriptions, with the currency the store charges in. */
+    private function subscriptions(int $offset): Page
+    {
+        [$items, $next] = $this->listed('/subscriptions', [], $offset);
+        $currency = $this->profile()->requiredChild('formatsAndUnits')->string('currency');
+
+        return new Page(array_map(static fn(Node $item): Node => self::identified('Subscription', $item->int('subscriptionId'), [...$item->raw(), 'currency' => $currency]), $items), $next !== null, $next);
     }
 
     private function promotions(int $offset): Page

@@ -16,9 +16,11 @@ use IdempotentImporter\Source\Ecwid\Mapping\CategoryMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\CustomerMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\DiscountMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\OrderMapper;
+use IdempotentImporter\Source\Ecwid\Mapping\PlanMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\ProductMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\ReviewMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\ShopMapper;
+use IdempotentImporter\Source\Ecwid\Mapping\SubscriptionMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\UrlRedirectMapper;
 use IdempotentImporter\Source\SourceReader;
 use IdempotentImporter\Source\WebhookReceiver;
@@ -51,7 +53,7 @@ final class EcwidAdapter implements Adapter
 
     public function kinds(): array
     {
-        return [Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order, Kind::UrlRedirect, Kind::Review];
+        return [Kind::Shop, Kind::Collection, Kind::Product, Kind::SellingPlan, Kind::Customer, Kind::Subscription, Kind::Discount, Kind::Order, Kind::UrlRedirect, Kind::Review];
     }
 
     public function mappers(Settings $settings): array
@@ -60,6 +62,8 @@ final class EcwidAdapter implements Adapter
             new ShopMapper(),
             new CategoryMapper(),
             new ProductMapper($settings->generateMissingSkus),
+            new PlanMapper(),
+            new SubscriptionMapper(),
             new CustomerMapper(),
             new DiscountMapper(),
             new OrderMapper(),

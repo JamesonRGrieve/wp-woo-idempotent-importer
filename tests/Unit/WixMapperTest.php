@@ -8,6 +8,7 @@ namespace IdempotentImporter\Tests\Unit;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\SellingPlanContract;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
@@ -19,6 +20,7 @@ use IdempotentImporter\Source\Wix\Mapping\ContactMapper;
 use IdempotentImporter\Source\Wix\Mapping\CouponMapper;
 use IdempotentImporter\Source\Wix\Mapping\Fields;
 use IdempotentImporter\Source\Wix\Mapping\OrderMapper;
+use IdempotentImporter\Source\Wix\Mapping\PlanMapper;
 use IdempotentImporter\Source\Wix\Mapping\ProductMapper;
 use IdempotentImporter\Source\Wix\Mapping\RedirectMapper;
 use IdempotentImporter\Source\Wix\Mapping\ReviewMapper;
@@ -129,6 +131,25 @@ final class WixMapperTest extends TestCase
         self::assertNull($rust->nullableString('gtin'));
 
         self::assertSame('private', $bowl->string('status'), 'a hidden product is kept, private');
+    }
+
+    public function testSubscriptions(): void
+    {
+        $plans = $this->desired('v1', Kind::SellingPlan, new PlanMapper());
+        $towel = '1a7e5c10-0002-4c2e-9b41-6f0d2a1e0002';
+        $variant = static fn(int $number): string => Fields::variantId($towel, "7c1d3e20-000{$number}-4f8a-a3b2-1d9c4e5f000{$number}");
+        $quarterly = 'gid://wix/SellingPlan/5b0e7a40-0002-4d11-8c55-2a9f6d3b0002:7c1d3e20-000';
+
+        self::assertSame(['gid://wix/SellingPlan/5b0e7a40-0001-4d11-8c55-2a9f6d3b0001', $quarterly . '1-4f8a-a3b2-1d9c4e5f0001', $quarterly . '2-4f8a-a3b2-1d9c4e5f0002'], array_column($plans, 'gid'));
+        self::assertSame(SellingPlanContract::plan('Monthly towels', 'month', 1, [Fields::productId($towel)], [], discount: 10.0), $plans[0]->fields);
+        self::assertSame(SellingPlanContract::plan('A set a quarter', 'month', 3, [], [$variant(1)], fixedPrice: '15', maxCycles: 4), $plans[1]->fields, 'an amount off is a price on each variant');
+        self::assertSame('19', $plans[2]->fields['fixed_price']);
+
+        [, $product] = $this->nodes('v1', Kind::Product);
+        self::assertFalse((new ProductMapper(false))->map($product)->fields['plan_only'], 'also sold once');
+        $details = $product->raw()['subscriptionDetails'];
+        self::assertIsArray($details);
+        self::assertTrue((new ProductMapper(false))->map(new Node([...$product->raw(), 'subscriptionDetails' => [...$details, 'allowOneTimePurchases' => false]]))->fields['plan_only']);
     }
 
     public function testAPriceChange(): void

@@ -34,7 +34,7 @@ final class ProductMapper implements Mapper
 {
     public const GENERATED_SKU_PREFIX = 'ecwid-';
 
-    private const VERSION = 2;
+    private const VERSION = 3;
     private const UPC = 'UPC';
     private const BRAND = 'BRAND';
     private const PREORDER = 'ALLOW_PREORDER';
@@ -109,6 +109,7 @@ final class ProductMapper implements Mapper
             'seo' => ['title' => $node->optionalString('seoTitle'), 'description' => $node->optionalString('seoDescription')],
             'brand' => Fields::attribute($node, self::BRAND),
             'product_options' => $options,
+            'plan_only' => PlanMapper::only($node),
             'product' => [...$node->only(self::DETAILS), 'weight_unit' => $node->optionalString('weight_unit')],
             'variation_details' => array_combine(
                 array_map(static fn(Node $combination): string => (string) $combination->int('id'), $combinations),
@@ -133,7 +134,7 @@ final class ProductMapper implements Mapper
         if ($sku === null && $this->generateMissingSkus) {
             $sku = self::GENERATED_SKU_PREFIX . ($combinationId ?? $productId);
         }
-        $price = $source->optionalDecimal('price') ?? $product->decimal('price');
+        $price = ($combinationId === null ? PlanMapper::oncePrice($product) : null) ?? $source->optionalDecimal('price') ?? $product->decimal('price');
         $compareTo = Fields::setAmount($source, 'compareToPrice');
         [$regular, $sale] = $compareTo !== null && Decimal::compare($compareTo, $price) > 0 ? [$compareTo, $price] : [$price, null];
         $unlimited = $source->raw()['unlimited'] ?? $product->raw()['unlimited'] ?? true;

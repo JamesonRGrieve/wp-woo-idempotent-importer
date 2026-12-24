@@ -189,6 +189,22 @@
     "subtitle": "Burns for 45 hours",
     "subtitleTranslated": {
       "en": "Burns for 45 hours"
+    },
+    "subscriptionSettings": {
+      "subscriptionAllowed": true,
+      "oneTimePurchaseAllowed": true,
+      "oneTimePurchasePrice": 29.5,
+      "recurringChargeSettings": [
+        {
+          "recurringInterval": "MONTH",
+          "recurringIntervalCount": 1
+        },
+        {
+          "recurringInterval": "MONTH",
+          "recurringIntervalCount": 3
+        }
+      ],
+      "signUpFee": 0
     }
   }
 }
