@@ -1,0 +1,85 @@
+{
+  "request": {
+    "path": "/rest/default/V1/inventory/source-items",
+    "query": {
+      "searchCriteria[filterGroups][0][filters][0][field]": "sku",
+      "searchCriteria[filterGroups][0][filters][0][value]": "MAG-KETTLE-1,MAG-JACKET,MAG-JACKET-RED,MAG-JACKET-NAVY,MAG-APRON-1,MAG-PRINT-1,MAG-PICNIC-SET",
+      "searchCriteria[filterGroups][0][filters][0][conditionType]": "in",
+      "searchCriteria[currentPage]": 1
+    }
+  },
+  "response": {
+    "items": [
+      {
+        "sku": "MAG-KETTLE-1",
+        "source_code": "default",
+        "quantity": 7,
+        "status": 1
+      },
+      {
+        "sku": "MAG-KETTLE-1",
+        "source_code": "pier_9",
+        "quantity": 5,
+        "status": 1
+      },
+      {
+        "sku": "MAG-KETTLE-1",
+        "source_code": "showroom",
+        "quantity": 2,
+        "status": 1
+      },
+      {
+        "sku": "MAG-JACKET",
+        "source_code": "default",
+        "quantity": 0,
+        "status": 0
+      },
+      {
+        "sku": "MAG-JACKET-RED",
+        "source_code": "default",
+        "quantity": 4,
+        "status": 1
+      },
+      {
+        "sku": "MAG-JACKET-NAVY",
+        "source_code": "default",
+        "quantity": 0,
+        "status": 0
+      },
+      {
+        "sku": "MAG-APRON-1",
+        "source_code": "default",
+        "quantity": 15,
+        "status": 1
+      },
+      {
+        "sku": "MAG-PRINT-1",
+        "source_code": "default",
+        "quantity": 0,
+        "status": 0
+      },
+      {
+        "sku": "MAG-PICNIC-SET",
+        "source_code": "default",
+        "quantity": 0,
+        "status": 0
+      }
+    ],
+    "search_criteria": {
+      "filter_groups": [
+        {
+          "filters": [
+            {
+              "field": "sku",
+              "value": "MAG-KETTLE-1,MAG-JACKET,MAG-JACKET-RED,MAG-JACKET-NAVY,MAG-APRON-1,MAG-PRINT-1,MAG-PICNIC-SET",
+              "condition_type": "in"
+            }
+          ]
+        }
+      ],
+      "page_size": 100,
+      "current_page": 1
+    },
+    "total_count": 9
+  }
+}

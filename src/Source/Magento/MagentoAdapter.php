@@ -18,6 +18,7 @@ use IdempotentImporter\Source\Magento\Mapping\DiscountMapper;
 use IdempotentImporter\Source\Magento\Mapping\OrderMapper;
 use IdempotentImporter\Source\Magento\Mapping\PageMapper;
 use IdempotentImporter\Source\Magento\Mapping\ProductMapper;
+use IdempotentImporter\Source\Magento\Mapping\ReturnMapper;
 use IdempotentImporter\Source\Magento\Mapping\ShopMapper;
 use IdempotentImporter\Source\SourceReader;
 use IdempotentImporter\Source\WebhookReceiver;
@@ -52,7 +53,7 @@ final class MagentoAdapter implements Adapter
 
     public function kinds(): array
     {
-        return [Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order, Kind::Page];
+        return [Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order, Kind::Return, Kind::Page];
     }
 
     public function mappers(Settings $settings): array
@@ -64,6 +65,7 @@ final class MagentoAdapter implements Adapter
             new CustomerMapper(),
             new DiscountMapper(),
             new OrderMapper(),
+            new ReturnMapper(),
             new PageMapper(),
         ];
     }

@@ -46,6 +46,9 @@ final class MagentoReader implements SourceReader
     private const TIME_FORMAT = 'Y-m-d H:i:s';
     private const FIRST_PAGE = 1;
     private const STORE_CODE_PATTERN = '/^[a-z][a-z0-9_]*$/';
+    private const SALES_CHANNEL = '/V1/inventory/stock-resolver/website/';
+    /** Source items are asked for by SKU: this many keep the URL short (a SKU is up to 64 characters). */
+    private const SKUS_PER_REQUEST = 40;
     private const ID_PATTERN = '/^\d+$/';
     private const INCREMENTAL = [Kind::Customer, Kind::Order];
     private const SINGLY_READABLE = [Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order, Kind::Page];
@@ -58,6 +61,8 @@ final class MagentoReader implements SourceReader
     private ?array $groups = null;
     /** @var list<int>|null */
     private ?array $customerGroups = null;
+    /** @var list<array{code: string, name: ?string, sells: bool}>|null */
+    private ?array $sources = null;
     /** @var array<int, array<array-key, mixed>> attribute id → attribute */
     private array $attributes = [];
 
@@ -99,6 +104,7 @@ final class MagentoReader implements SourceReader
             Kind::Customer => $this->customers($cursor, $since),
             Kind::Discount => $this->rules($cursor),
             Kind::Order => $this->orders($cursor, $since),
+            Kind::Return => $this->returns($cursor),
             Kind::Page => $this->pages($cursor),
             default => throw new SourceError("Magento has no {$kind->value}."),
         };
@@ -150,14 +156,14 @@ final class MagentoReader implements SourceReader
     {
         [$products, $next] = $this->searchPage('/V1/products', [['visibility', (string) self::NOT_VISIBLE_INDIVIDUALLY, 'neq']], 'entity_id', $cursor);
 
-        return self::paged(array_map($this->assembleProduct(...), $products), $next);
+        return self::paged($this->withSources(array_map($this->assembleProduct(...), $products)), $next);
     }
 
     private function product(string $id): ?Node
     {
         $product = $this->search('/V1/products', [['entity_id', $id, 'eq']], null, self::FIRST_PAGE)->list('items')[0] ?? null;
 
-        return $product === null || $product->optionalInt('visibility') === self::NOT_VISIBLE_INDIVIDUALLY ? null : $this->assembleProduct($product);
+        return $product === null || $product->optionalInt('visibility') === self::NOT_VISIBLE_INDIVIDUALLY ? null : $this->withSources([$this->assembleProduct($product)])[0];
     }
 
     /** A product with the store's context and, when configurable, its child products and their attributes. */
@@ -183,6 +189,82 @@ final class MagentoReader implements SourceReader
             'children' => $children,
             'attributes' => $attributes,
         ]);
+    }
+
+    /**
+     * Products with the stock their SKUs and their children's have at each source (`sources`, `source_items`), when the
+     * store keeps stock at several.
+     *
+     * @param list<Node> $products
+     *
+     * @return list<Node>
+     */
+    private function withSources(array $products): array
+    {
+        $sources = $this->sources();
+        if ($sources === [] || $products === []) {
+            return $products;
+        }
+        $skus = [];
+        foreach ($products as $product) {
+            foreach ([$product, ...$product->list('children')] as $sold) {
+                $skus[] = $sold->string('sku');
+            }
+        }
+        // Magento splits an "in" filter at commas, so a SKU with one is asked for by itself.
+        $plain = array_values(array_filter(array_unique($skus), static fn(string $sku): bool => $sku !== '' && !str_contains($sku, ',')));
+        $filters = array_map(static fn(array $chunk): array => ['sku', implode(',', $chunk), 'in'], array_chunk($plain, self::SKUS_PER_REQUEST));
+        foreach (array_unique($skus) as $sku) {
+            if (str_contains($sku, ',')) {
+                $filters[] = ['sku', $sku, 'eq'];
+            }
+        }
+        $items = [];
+        foreach ($filters as $filter) {
+            foreach ($this->all('/V1/inventory/source-items', [$filter]) as $item) {
+                $items[mb_strtolower($item->string('sku'))][] = $item->raw();
+            }
+        }
+
+        return array_map(static function (Node $product) use ($sources, $items): Node {
+            $own = [];
+            foreach ([$product, ...$product->list('children')] as $sold) {
+                $own = [...$own, ...$items[mb_strtolower($sold->string('sku'))] ?? []];
+            }
+
+            return new Node([...$product->raw(), 'sources' => $sources, 'source_items' => $own], $product->id());
+        }, $products);
+    }
+
+    /**
+     * The store's enabled stock sources, and whether the store's website sells from each; none when it has only one, or
+     * no multi-source inventory (then a product's stock item says it all).
+     *
+     * @return list<array{code: string, name: ?string, sells: bool}>
+     */
+    private function sources(): array
+    {
+        if ($this->sources !== null) {
+            return $this->sources;
+        }
+        $website = $this->website();
+        $answer = $website === null ? null : $this->client->get('/V1/inventory/sources', self::searchQuery([], null, self::FIRST_PAGE));
+        $all = $answer?->list('items') ?? [];
+        if ($answer !== null && $answer->int('total_count') > count($all)) {
+            $all = $this->all('/V1/inventory/sources', []);
+        }
+        $enabled = array_values(array_filter($all, static fn(Node $source): bool => ($source->raw()['enabled'] ?? false) === true));
+        if ($website === null || count($enabled) < 2) {
+            return $this->sources = [];
+        }
+        $stock = $this->required(self::SALES_CHANNEL . rawurlencode($website->string('code')))->int('stock_id');
+        $links = array_map(static fn(Node $link): string => $link->string('source_code'), $this->all('/V1/inventory/stock-source-links', [['stock_id', (string) $stock, 'eq']]));
+
+        return $this->sources = array_map(static fn(Node $source): array => [
+            'code' => $source->string('source_code'),
+            'name' => $source->optionalString('name'),
+            'sells' => in_array($source->string('source_code'), $links, true),
+        ], $enabled);
     }
 
     /**
@@ -294,6 +376,34 @@ final class MagentoReader implements SourceReader
         }
 
         return $documents;
+    }
+
+    /**
+     * Return requests on the orders of the store's website (Adobe Commerce; Magento Open Source has none), each with
+     * which of the customer's lines its items belong to: a configurable product's line has a line for its child.
+     */
+    private function returns(?string $cursor): Page
+    {
+        $filters = [['store_id', implode(',', $this->websiteStoreIds()), 'in']];
+        $page = self::pageNumber($cursor);
+        $answer = $this->client->get('/V1/returns', self::searchQuery($filters, 'entity_id', $page));
+        if ($answer === null) {
+            return new Page([], false, null);
+        }
+        $returns = $answer->list('items');
+        $next = $returns !== [] && ($page - 1) * self::PAGE_SIZE + count($returns) < $answer->int('total_count') ? (string) ($page + 1) : null;
+        $orders = array_values(array_unique(array_map(static fn(Node $return): int => $return->int('order_id'), $returns)));
+        $parents = [];
+        foreach ($orders === [] ? [] : $this->all('/V1/orders', [['entity_id', implode(',', $orders), 'in']]) as $order) {
+            foreach ($order->list('items') as $item) {
+                $parents[$item->int('item_id')] = $item->optionalInt('parent_item_id') ?? $item->int('item_id');
+            }
+        }
+
+        return self::paged(array_map(static fn(Node $return): Node => self::identified('Return', $return->int('entity_id'), [
+            ...$return->raw(),
+            'items' => array_map(static fn(Node $item): array => [...$item->raw(), 'line_id' => $parents[$item->int('order_item_id')] ?? null], $return->list('items')),
+        ]), $returns), $next);
     }
 
     private function pages(?string $cursor): Page
@@ -437,6 +547,16 @@ final class MagentoReader implements SourceReader
      */
     private function search(string $path, array $filters, ?string $sortField, int $page): Node
     {
+        return $this->required($path, self::searchQuery($filters, $sortField, $page));
+    }
+
+    /**
+     * @param list<array{0: string, 1: string, 2: string}> $filters
+     *
+     * @return array<string, scalar>
+     */
+    private static function searchQuery(array $filters, ?string $sortField, int $page): array
+    {
         $query = [];
         foreach ($filters as $group => [$field, $value, $condition]) {
             $prefix = "searchCriteria[filterGroups][{$group}][filters][0]";
@@ -451,7 +571,7 @@ final class MagentoReader implements SourceReader
         $query['searchCriteria[pageSize]'] = self::PAGE_SIZE;
         $query['searchCriteria[currentPage]'] = $page;
 
-        return $this->required($path, $query);
+        return $query;
     }
 
     /** @return list<array{0: string, 1: string, 2: string}> the updated_at filter of an incremental read */

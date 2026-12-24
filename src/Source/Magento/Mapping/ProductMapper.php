@@ -9,6 +9,7 @@ namespace IdempotentImporter\Source\Magento\Mapping;
 use IdempotentImporter\Mapping\BundleContract;
 use IdempotentImporter\Mapping\CompositeContract;
 use IdempotentImporter\Mapping\Desired;
+use IdempotentImporter\Mapping\LocationStockContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\ProductOptionsContract;
 use IdempotentImporter\Mapping\Slugs;
@@ -40,7 +41,9 @@ final class ProductMapper implements Mapper
 {
     public const GENERATED_SKU_PREFIX = 'magento-';
 
-    private const VERSION = 4;
+    private const VERSION = 5;
+    /** A source item's status: 1 is in stock. */
+    private const OUT_OF_STOCK = 0;
     private const WHOLE_PERCENT = '100';
     /** Bundle option types a buyer can pick several products of. */
     private const SEVERAL_CHOICES = ['checkbox', 'multi'];
@@ -191,6 +194,7 @@ final class ProductMapper implements Mapper
         $special = Fields::attribute($attributes, 'special_price');
         $stock = $sold->child('extension_attributes')?->child('stock_item');
         $manageStock = $stock !== null && (($stock->raw()['use_config_manage_stock'] ?? true) === true || ($stock->raw()['manage_stock'] ?? false) === true);
+        $levels = $manageStock ? self::locationStock($product, $sold->string('sku')) : null;
         $weight = $sold->optionalDecimal('weight') ?? $product->optionalDecimal('weight');
         $virtual = in_array($sold->optionalString('type_id'), self::VIRTUAL_TYPES, true);
         $sku = $sold->string('sku');
@@ -209,7 +213,9 @@ final class ProductMapper implements Mapper
             'virtual' => $virtual,
             'taxable' => Fields::attribute($attributes, 'tax_class_id') !== self::NOT_TAXABLE,
             'manage_stock' => $manageStock,
-            'stock_quantity' => $stock === null || !$manageStock ? null : max(0, Fields::quantity($stock, 'qty')),
+            // A stock item counts the default source only.
+            'stock_quantity' => $stock === null || !$manageStock ? null : ($levels === null ? max(0, Fields::quantity($stock, 'qty')) : array_sum(array_map(static fn(array $level): int => $level['sellable'] ? $level['quantity'] : 0, $levels))),
+            'location_stock' => $levels,
             'backorders' => $stock !== null && ($stock->raw()['use_config_backorders'] ?? true) !== true && ($stock->optionalInt('backorders') ?? 0) > 0,
             'image' => $options === [] ? null : $images[0]['url'] ?? null,
             'options' => $options,
@@ -218,6 +224,30 @@ final class ProductMapper implements Mapper
             'hs_code' => null,
             'meta' => [],
         ];
+    }
+
+    /**
+     * What a SKU has at each source it is assigned to, in a store with several; an item marked out of stock has nothing to
+     * sell. Null in a store with one source, and for a SKU assigned to none.
+     *
+     * @return list<array{key: string, name: string, quantity: int, sellable: bool}>|null
+     */
+    private static function locationStock(Node $product, string $sku): ?array
+    {
+        $sources = [];
+        foreach ($product->list('sources') as $source) {
+            $sources[$source->string('code')] = $source;
+        }
+        $levels = [];
+        foreach ($product->list('source_items') as $item) {
+            $source = $sources[$item->string('source_code')] ?? null;
+            if ($source !== null && mb_strtolower($item->string('sku')) === mb_strtolower($sku)) {
+                $quantity = $item->optionalInt('status') === self::OUT_OF_STOCK ? 0 : max(0, Fields::quantity($item, 'quantity'));
+                $levels[] = LocationStockContract::level($source->string('code'), $source->optionalString('name'), $quantity, ($source->raw()['sells'] ?? false) === true);
+            }
+        }
+
+        return LocationStockContract::stock($levels);
     }
 
     /**

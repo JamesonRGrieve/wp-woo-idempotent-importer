@@ -8,6 +8,7 @@ namespace IdempotentImporter\Tests\Unit;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\DiscountRuleContract;
+use IdempotentImporter\Mapping\LocationStockContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
@@ -20,6 +21,7 @@ use IdempotentImporter\Source\Magento\Mapping\Fields;
 use IdempotentImporter\Source\Magento\Mapping\OrderMapper;
 use IdempotentImporter\Source\Magento\Mapping\PageMapper;
 use IdempotentImporter\Source\Magento\Mapping\ProductMapper;
+use IdempotentImporter\Source\Magento\Mapping\ReturnMapper;
 use IdempotentImporter\Source\Magento\Mapping\ShopMapper;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Tests\Support\FixtureResponder;
@@ -102,7 +104,12 @@ final class MagentoMapperTest extends TestCase
         self::assertSame('41.5', $base->nullableString('cost'));
         self::assertSame(['value' => '1.4', 'unit' => 'kg'], $base->record('weight')?->all());
         self::assertTrue($base->bool('manage_stock'), "the configuration's default: stock managed");
-        self::assertSame(7, $base->nullableInt('stock_quantity'));
+        self::assertSame(12, $base->nullableInt('stock_quantity'), "what the website's sources have, not the default source's stock item alone");
+        self::assertSame([
+            LocationStockContract::level('default', 'Default Source', 7, true),
+            LocationStockContract::level('pier_9', 'Pier 9 warehouse', 5, true),
+            LocationStockContract::level('showroom', 'Showroom', 2, false),
+        ], $base->raw('location_stock'));
         self::assertFalse($base->bool('backorders'));
         self::assertTrue($base->bool('taxable'));
         self::assertFalse($base->bool('virtual'));
@@ -502,6 +509,17 @@ final class MagentoMapperTest extends TestCase
     private function mapAll(string $state, Kind $kind, Mapper $mapper): array
     {
         return array_map(Values::of(...), $this->desired($state, $kind, $mapper));
+    }
+
+    public function testReturns(): void
+    {
+        [$return] = $this->nodes('v1', Kind::Return);
+        $request = Values::of((new ReturnMapper())->map($return))->record('request');
+
+        self::assertSame(['order_gid' => 'gid://magento/Order/501', 'status' => 'approved', 'items' => [['line_item_gid' => 'gid://magento/OrderItem/1002', 'quantity' => 1]], 'created_at' => '2026-09-02T17:30:00Z'], $request?->all(), "the child's return is of the customer's line");
+
+        $this->expectException(Unsupported::class);
+        (new ReturnMapper())->map(new Node([...$return->raw(), 'status' => 'own_status'], $return->id()));
     }
 
     /** @return list<Desired> */

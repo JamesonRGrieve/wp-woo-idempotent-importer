@@ -54,6 +54,14 @@ final class ReturnWriter implements Writer
         if ($orderIds === [] && $noReceipt === null) {
             throw new SourceError("{$desired->gid} returns from no order.");
         }
+        $request = $f->record('request');
+        if ($request !== null) {
+            $order = wc_get_order($this->targets->require(Kind::Order, $request->string('order_gid')));
+            if (!$order instanceof WC_Order) {
+                throw new UnresolvedDependency("{$request->string('order_gid')} is no longer a WooCommerce order.");
+            }
+            $this->returns->request($desired->gid, $order, $request);
+        }
         $previous = $this->entryGids($desired->gid);
         $this->removeRefunds($desired->gid);
         $entries = $f->records('refunds');
@@ -73,9 +81,13 @@ final class ReturnWriter implements Writer
         return wc_get_order($targetId) instanceof WC_Order || Returns::exists($targetId);
     }
 
-    /** The return is gone at the source: its refunds are kept, marked deleted (nothing mirrored is deleted). */
+    /**
+     * The return is gone at the source: its refunds are kept, marked deleted (nothing mirrored is deleted), and a return
+     * with no refund of its own is kept as cancelled.
+     */
     public function retire(Link $link): void
     {
+        Returns::cancel($link->gid);
         foreach ($this->refundIds($link->gid) as $refundId) {
             $refund = wc_get_order($refundId);
             if ($refund instanceof WC_Order_Refund) {

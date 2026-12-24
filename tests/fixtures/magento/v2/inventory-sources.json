@@ -1,0 +1,39 @@
+{
+  "request": {
+    "path": "/rest/default/V1/inventory/sources",
+    "query": {
+      "searchCriteria[currentPage]": 1
+    }
+  },
+  "response": {
+    "items": [
+      {
+        "source_code": "default",
+        "name": "Default Source",
+        "enabled": true,
+        "country_id": "CA",
+        "postcode": "V6B 1A1"
+      },
+      {
+        "source_code": "pier_9",
+        "name": "Pier 9 warehouse",
+        "enabled": true,
+        "country_id": "CA",
+        "postcode": "V6B 2B2"
+      },
+      {
+        "source_code": "showroom",
+        "name": "Showroom",
+        "enabled": true,
+        "country_id": "CA",
+        "postcode": "V6B 3C3"
+      }
+    ],
+    "search_criteria": {
+      "filter_groups": [],
+      "page_size": 100,
+      "current_page": 1
+    },
+    "total_count": 3
+  }
+}

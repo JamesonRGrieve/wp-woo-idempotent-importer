@@ -25,7 +25,6 @@ use WC_Order_Item_Fee;
 use WC_Order_Item_Product;
 use WC_Order_Item_Shipping;
 use WC_Order_Item_Tax;
-use WC_Order_Refund;
 
 /**
  * Orders and draft orders → WooCommerce orders, through the CRUD API (HPOS-safe). Totals are the source's,
@@ -68,6 +67,8 @@ final class OrderWriter implements Writer
         $order = $existing !== null ? wc_get_order($existing->targetId) : null;
         $order = $order instanceof WC_Order ? $order : new WC_Order();
         $taxKeys = self::taxKeys($f);
+        // Old line item id → its source line, so returns can follow it to the rebuilt line.
+        $previousLines = $order->get_id() === 0 ? [] : array_flip(self::lineItemIds($order));
         $this->clear($order);
         foreach ($f->records('line_items') as $line) {
             $order->add_item($this->lineItem($line, $taxKeys));
@@ -93,6 +94,8 @@ final class OrderWriter implements Writer
         $order->update_meta_data(self::ORDER_NUMBER_META, $f->string('name'));
         $id = $order->save();
         self::repointReturns($order);
+        $lines = self::lineItemIds($order);
+        Returns::repoint($order, array_map(static fn(string $gid): int => $lines[$gid], array_filter($previousLines, static fn(string $gid): bool => isset($lines[$gid]))));
         $this->refunds($order, $f->records('refunds'), self::lineItemIds($order), $taxKeys);
         $order = wc_get_order($id);
         if (!$order instanceof WC_Order) {
@@ -175,7 +178,7 @@ final class OrderWriter implements Writer
         }
     }
 
-    /** Points the items of the order's return refunds, and the returns kept from them, at its rebuilt line items (by their source line). */
+    /** Points the items of the order's return refunds at its rebuilt line items (by their source line). */
     private static function repointReturns(WC_Order $order): void
     {
         $lineItemIds = self::lineItemIds($order);
@@ -189,10 +192,6 @@ final class OrderWriter implements Writer
                     $item->update_meta_data(self::REFUNDED_ITEM_META, (string) $lineItemIds[$gid]);
                     $item->save();
                 }
-            }
-            $repointed = wc_get_order($refund->get_id());
-            if ($repointed instanceof WC_Order_Refund) {
-                Returns::onOrder($order, $repointed);
             }
         }
     }

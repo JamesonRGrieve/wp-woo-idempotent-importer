@@ -1,0 +1,41 @@
+{
+  "request": {
+    "path": "/rest/default/V1/inventory/stock-source-links",
+    "query": {
+      "searchCriteria[filterGroups][0][filters][0][field]": "stock_id",
+      "searchCriteria[filterGroups][0][filters][0][value]": "2",
+      "searchCriteria[filterGroups][0][filters][0][conditionType]": "eq",
+      "searchCriteria[currentPage]": 1
+    }
+  },
+  "response": {
+    "items": [
+      {
+        "stock_id": 2,
+        "source_code": "default",
+        "priority": 1
+      },
+      {
+        "stock_id": 2,
+        "source_code": "pier_9",
+        "priority": 2
+      }
+    ],
+    "search_criteria": {
+      "filter_groups": [
+        {
+          "filters": [
+            {
+              "field": "stock_id",
+              "value": "2",
+              "condition_type": "eq"
+            }
+          ]
+        }
+      ],
+      "page_size": 100,
+      "current_page": 1
+    },
+    "total_count": 2
+  }
+}

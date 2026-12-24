@@ -93,7 +93,79 @@ final class Returns
         }
     }
 
-    /** The source no longer has the return a refund was written for: it is kept as cancelled. */
+    /**
+     * Keeps a return request on an order: a return its source keeps apart from any refund.
+     *
+     * @throws Unsupported when the companion isn't active (a refund would say money went back)
+     * @throws SourceError when wp-woo-returns refuses it
+     */
+    public function request(string $gid, WC_Order $order, Values $request): void
+    {
+        if (!self::active()) {
+            throw new Unsupported('a return request; activate wp-woo-returns to keep it.');
+        }
+        $lines = OrderWriter::lineItemIds($order);
+        $items = [];
+        foreach ($request->records('items') as $item) {
+            $line = $item->string('line_item_gid');
+            $items[] = new ReturnItem($lines[$line] ?? throw new SourceError("{$gid}: order {$order->get_id()} has no line {$line}."), $item->int('quantity'), false);
+        }
+        $createdAt = $request->nullableString('created_at');
+        try {
+            ReturnsApi::upsert($gid, new ReturnRequest(
+                $order->get_id(),
+                $items,
+                ReturnStatus::from($request->string('status')),
+                externalId: $gid,
+                requestedAt: $createdAt === null ? null : new DateTimeImmutable($createdAt),
+            ));
+        } catch (InvalidArgumentException $e) {
+            throw new SourceError("{$gid}: wp-woo-returns refused the return: {$e->getMessage()}");
+        }
+    }
+
+    /**
+     * Points the returns on a rebuilt order at its new line items.
+     *
+     * @param array<int, int> $lines old line item id → the new one of the same source line
+     */
+    public static function repoint(WC_Order $order, array $lines): void
+    {
+        foreach (self::active() ? ReturnsApi::forOrder($order->get_id()) : [] as $id => $return) {
+            $items = array_map(static fn(ReturnItem $item): ReturnItem => $item->orderItemId === null || !isset($lines[$item->orderItemId]) ? $item
+                : new ReturnItem($lines[$item->orderItemId], $item->quantity, $item->restock, $item->productId, $item->name, $item->amount), $return->items);
+            try {
+                ReturnsApi::save(self::with($return, $items, $return->status, $return->refundIds), $id);
+            } catch (InvalidArgumentException $e) {
+                throw new SourceError("Return {$id} no longer fits order {$order->get_id()}: {$e->getMessage()}");
+            }
+        }
+    }
+
+    /**
+     * @param list<ReturnItem> $items
+     * @param list<int> $refundIds
+     */
+    private static function with(ReturnRequest $return, array $items, ReturnStatus $status, array $refundIds): ReturnRequest
+    {
+        return new ReturnRequest(
+            $return->orderId,
+            $items,
+            $status,
+            $return->reason,
+            $return->note,
+            $return->resolution,
+            $refundIds,
+            $return->exchangeOrderId,
+            $return->externalId,
+            $return->requestedAt,
+            $return->customerId,
+            $return->refundTotal,
+            $return->currency,
+        );
+    }
+
+    /** The source no longer has the return: it is kept as cancelled. */
     public static function cancel(string $gid): void
     {
         $id = self::active() ? ReturnsApi::find($gid) : null;
@@ -101,21 +173,7 @@ final class Returns
         if ($return === null || $return->status === ReturnStatus::Cancelled) {
             return;
         }
-        ReturnsApi::save(new ReturnRequest(
-            $return->orderId,
-            $return->items,
-            ReturnStatus::Cancelled,
-            $return->reason,
-            $return->note,
-            $return->resolution,
-            [],
-            $return->exchangeOrderId,
-            $return->externalId,
-            $return->requestedAt,
-            $return->customerId,
-            $return->refundTotal,
-            $return->currency,
-        ), $id);
+        ReturnsApi::save(self::with($return, $return->items, ReturnStatus::Cancelled, []), $id);
     }
 
     /** Whether $id is a return in wp-woo-returns. */
@@ -140,13 +198,13 @@ final class Returns
             throw new Unsupported('a return with no original order (no receipt); activate wp-woo-returns to keep it (kept in the ' . self::PENDING_OPTION . ' option until then).');
         }
         try {
-            return ReturnsApi::upsert($gid, $this->request($gid, $return));
+            return ReturnsApi::upsert($gid, $this->withoutOrder($gid, $return));
         } catch (InvalidArgumentException $e) {
             throw new SourceError("{$gid}: wp-woo-returns refused the return with no original order: {$e->getMessage()}");
         }
     }
 
-    private function request(string $gid, Values $return): ReturnRequest
+    private function withoutOrder(string $gid, Values $return): ReturnRequest
     {
         $customerGid = $return->nullableString('customer_gid');
         $createdAt = $return->nullableString('created_at');

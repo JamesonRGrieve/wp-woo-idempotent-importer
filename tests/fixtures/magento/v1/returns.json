@@ -1,0 +1,59 @@
+{
+  "request": {
+    "path": "/rest/default/V1/returns",
+    "query": {
+      "searchCriteria[filterGroups][0][filters][0][field]": "store_id",
+      "searchCriteria[filterGroups][0][filters][0][value]": "1",
+      "searchCriteria[filterGroups][0][filters][0][conditionType]": "in",
+      "searchCriteria[currentPage]": 1
+    }
+  },
+  "response": {
+    "items": [
+      {
+        "increment_id": "000000031",
+        "entity_id": 31,
+        "order_id": 501,
+        "order_increment_id": "000000501",
+        "store_id": 1,
+        "customer_id": 1,
+        "date_requested": "2026-09-02 17:30:00",
+        "customer_custom_email": "",
+        "items": [
+          {
+            "entity_id": 41,
+            "rma_entity_id": 31,
+            "order_item_id": 1003,
+            "qty_requested": 1,
+            "qty_authorized": 1,
+            "qty_approved": 0,
+            "qty_returned": 0,
+            "reason": "12",
+            "condition": "15",
+            "resolution": "4",
+            "status": "authorized"
+          }
+        ],
+        "status": "authorized",
+        "comments": [],
+        "tracks": []
+      }
+    ],
+    "search_criteria": {
+      "filter_groups": [
+        {
+          "filters": [
+            {
+              "field": "store_id",
+              "value": "1",
+              "condition_type": "in"
+            }
+          ]
+        }
+      ],
+      "page_size": 100,
+      "current_page": 1
+    },
+    "total_count": 1
+  }
+}
