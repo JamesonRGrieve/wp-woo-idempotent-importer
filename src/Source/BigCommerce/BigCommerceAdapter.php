@@ -24,12 +24,13 @@ use IdempotentImporter\Source\BigCommerce\Mapping\ProductMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\ReviewMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\ShopMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\UrlRedirectMapper;
+use IdempotentImporter\Source\BigCommerce\Mapping\WishlistMapper;
 use IdempotentImporter\Source\SourceReader;
 use IdempotentImporter\Source\WebhookReceiver;
 
 /**
  * BigCommerce, through the REST Management API (v3, and v2 where BigCommerce has no v3 yet): the store's
- * settings, categories, products with their variants, images and custom fields, customers, coupons and
+ * settings, categories, products with their variants, images and custom fields, customers and their wishlists, coupons and
  * coupon promotions, orders with their lines, shipping, taxes, shipments and refunds, content pages, the
  * blog and its posts, storefront redirects, and product reviews. Old storefront URLs 301 to the mirrored
  * objects. The operator creates a store-level API account (read-only scopes) and enters the store hash and
@@ -56,7 +57,7 @@ final class BigCommerceAdapter implements Adapter
     public function kinds(): array
     {
         return [
-            Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order, Kind::GiftCard,
+            Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Wishlist, Kind::Discount, Kind::Order, Kind::GiftCard,
             Kind::Page, Kind::Blog, Kind::Article, Kind::UrlRedirect, Kind::Review,
         ];
     }
@@ -68,6 +69,7 @@ final class BigCommerceAdapter implements Adapter
             new CategoryMapper(),
             new ProductMapper($settings->generateMissingSkus),
             new CustomerMapper(),
+            new WishlistMapper(),
             new DiscountMapper(),
             new OrderMapper(),
             new PageMapper(),

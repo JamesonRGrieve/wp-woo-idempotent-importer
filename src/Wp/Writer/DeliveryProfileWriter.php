@@ -138,7 +138,8 @@ final class DeliveryProfileWriter implements Writer
             $value = $weight
                 ? number_format((float) wc_get_weight((float) $band->string('value'), $unit, $band->string('unit')), self::WEIGHT_DECIMALS, '.', '')
                 : $band->string('value');
-            $conditions[] = ['condition_id' => $weight ? 'weight' : 'value', 'min' => '', 'max' => '', $band->string('limit') === 'from' ? 'min' : 'max' => $value];
+            $from = $band->string('limit') === 'from';
+            $conditions[] = ['condition_id' => $weight ? 'weight' : 'value', 'min' => $from ? $value : '', 'max' => $from ? '' : $value];
         }
 
         return [

@@ -25,6 +25,7 @@ use IdempotentImporter\Source\BigCommerce\Mapping\ProductMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\ReviewMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\ShopMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\UrlRedirectMapper;
+use IdempotentImporter\Source\BigCommerce\Mapping\WishlistMapper;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Tests\Support\FixtureResponder;
 use IdempotentImporter\Tests\Support\RecordingSleeper;
@@ -614,6 +615,23 @@ final class BigCommerceMapperTest extends TestCase
         self::assertSame('/enamel-trail-mug', $product->redirectTarget, "to the product's own old path, which redirects to the mirrored product");
         self::assertSame('https://northerntrail.example/sale', $external->redirectTarget);
         self::assertSame('/camp-kitchen', $category->redirectTarget);
+    }
+
+    public function testAWishlistNamesItsCustomerAndProducts(): void
+    {
+        $nodes = $this->reader('v1')->page(Kind::Wishlist, null, null, '')->nodes;
+        $birthday = (new WishlistMapper())->map($nodes[1]) ?? self::fail('a customer has it');
+
+        self::assertSame([
+            'customer_gid' => 'gid://bigcommerce/Customer/41',
+            'name' => 'Birthday',
+            'public' => false,
+            'items' => [
+                ['product_gid' => 'gid://bigcommerce/Product/112', 'variant_gid' => 'gid://bigcommerce/Variant/1122'],
+                ['product_gid' => 'gid://bigcommerce/Product/113', 'variant_gid' => null],
+            ],
+        ], $birthday->fields);
+        self::assertNull((new WishlistMapper())->map($nodes[2]), 'a list nobody owns');
     }
 
     public function testReviews(): void

@@ -191,6 +191,14 @@ final class BigCommerceReaderTest extends TestCase
         self::assertCount(3, $transport->requests, 'the review counts, then the reviews of the two reviewed products (not the unreviewed lantern)');
     }
 
+    public function testWishlistsAreReadInFull(): void
+    {
+        $reader = $this->reader(self::transport('v1'));
+
+        self::assertSame(['gid://bigcommerce/Wishlist/1', 'gid://bigcommerce/Wishlist/2', 'gid://bigcommerce/Wishlist/3'], self::gids($this->all($reader, Kind::Wishlist)));
+        self::assertFalse($reader->isIncremental(Kind::Wishlist));
+    }
+
     public function testRedirectsIncludeTheirResolvedTargets(): void
     {
         $transport = self::transport('v1');

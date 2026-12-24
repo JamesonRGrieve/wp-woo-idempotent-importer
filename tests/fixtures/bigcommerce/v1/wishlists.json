@@ -1,0 +1,71 @@
+{
+  "request": {
+    "path": "/stores/bcfix123/v3/wishlists",
+    "query": {
+      "page": 1
+    }
+  },
+  "response": {
+    "data": [
+      {
+        "id": 1,
+        "customer_id": 41,
+        "name": "My wish list",
+        "is_public": false,
+        "token": "02d55481-13eb-4d1e-9d79-9062b5185701",
+        "items": [
+          {
+            "id": 10,
+            "product_id": 111,
+            "variant_id": 1110
+          },
+          {
+            "id": 11,
+            "product_id": 112,
+            "variant_id": 1122
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "customer_id": 41,
+        "name": "Birthday",
+        "is_public": false,
+        "token": "02d55481-13eb-4d1e-9d79-9062b5185702",
+        "items": [
+          {
+            "id": 20,
+            "product_id": 112,
+            "variant_id": 1122
+          },
+          {
+            "id": 21,
+            "product_id": 113
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "customer_id": 0,
+        "name": "Nobody",
+        "is_public": true,
+        "token": "02d55481-13eb-4d1e-9d79-9062b5185703",
+        "items": [
+          {
+            "id": 30,
+            "product_id": 111
+          }
+        ]
+      }
+    ],
+    "meta": {
+      "pagination": {
+        "total": 3,
+        "count": 3,
+        "per_page": 250,
+        "current_page": 1,
+        "total_pages": 1
+      }
+    }
+  }
+}

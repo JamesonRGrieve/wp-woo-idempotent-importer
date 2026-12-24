@@ -73,6 +73,7 @@ use IdempotentImporter\Wp\Writer\SubscriptionWriter;
 use IdempotentImporter\Wp\Writer\Targets;
 use IdempotentImporter\Wp\Writer\TermWriter;
 use IdempotentImporter\Wp\Writer\UrlRedirectWriter;
+use IdempotentImporter\Wp\Writer\WishlistWriter;
 use IdempotentImporter\Wp\Writer\Writer;
 use wpdb;
 
@@ -262,6 +263,7 @@ final class Services
             new LoyaltyWriter($targets, $this->giftCards(), $this->transport, self::storeCountry()),
             new OrderWriter(Kind::DraftOrder, $targets),
             new QuoteWriter($targets),
+            new WishlistWriter($targets),
             new PageWriter($targets),
             new TermWriter(Kind::Blog, 'category', $targets),
             new ArticleWriter($targets),

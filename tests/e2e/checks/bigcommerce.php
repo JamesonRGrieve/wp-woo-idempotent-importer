@@ -81,6 +81,13 @@ return [
         $ingrid = user('gid://bigcommerce/Customer/41');
         expect($ingrid->user_login === 'bigcommerce-41' && $ingrid->user_email === 'ingrid@example.com', 'customer and email');
         expect(get_user_meta($ingrid->ID, 'billing_postcode', true) === 'T1W 2B2', 'first saved address → billing');
+        if (class_exists(YITH_WCWL_Wishlist_Factory::class)) {
+            $wishes = YITH_WCWL_Wishlist_Factory::get_default_wishlist($ingrid->ID);
+            expect(
+                $wishes !== false && $wishes->has_product(target(Kind::Variant, 'gid://bigcommerce/Variant/1110')) && $wishes->has_product(target(Kind::Variant, 'gid://bigcommerce/Variant/1122')) && $wishes->has_product(target(Kind::Product, 'gid://bigcommerce/Product/113')),
+                "both of a customer's wishlists are on their one list",
+            );
+        }
         $tomas = user('gid://bigcommerce/Customer/42');
         $trade = class_exists(WooB2bCompanies\Wp\Store::class) ? WooB2bCompanies\Wp\Store::find(WooB2bCompanies\Wp\Store::GROUP, 'gid://bigcommerce/CustomerGroup/3') : null;
         expect(
@@ -125,6 +132,10 @@ return [
         expect($storefront->target(LegacyPaths::normalise('/about-us/')) === get_permalink(target(Kind::Page, 'gid://bigcommerce/Page/81')), 'old page URL → page');
     },
     'v2' => static function (): void {
+        if (class_exists(YITH_WCWL_Wishlist_Factory::class)) {
+            $wishes = YITH_WCWL_Wishlist_Factory::get_default_wishlist(user('gid://bigcommerce/Customer/41')->ID);
+            expect($wishes !== false && $wishes->has_product(target(Kind::Variant, 'gid://bigcommerce/Variant/1110')) && !$wishes->has_product(target(Kind::Variant, 'gid://bigcommerce/Variant/1122')), 'a product no wishlist has any more leaves the list');
+        }
         $card = services()->giftCards()->find('gid://bigcommerce/GiftCertificate/901') ?? throw new RuntimeException('FAILED: the gift certificate has no card');
         expect($card->sourceBalance === '30' && $card->loadedBalance === '30', 'a balance spent at BigCommerce is deducted from the Square card');
         $kinds = array_map(static fn($entry): string => $entry->kind, services()->giftCards()->ledger($card->id));

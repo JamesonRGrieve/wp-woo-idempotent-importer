@@ -22,7 +22,7 @@ final class SpecCache
     /**
      * The BigCommerce documents the adapter reads: name → [path under BIGCOMMERCE_BASE, SHA-256]. BigCommerce
      * publishes one OpenAPI 3 YAML document per API area and version at an unversioned URL, so each is pinned to
-     * the bytes fetched on 2026-12-22. (Their earlier JSON documents, at `<name>.json`, were withdrawn; every
+     * the bytes fetched on 2026-12-22 (wishlists: 2026-12-24). (Their earlier JSON documents, at `<name>.json`, were withdrawn; every
      * operation they held is in these, checked path by path.) Their paths are relative to a server of
      * `…/stores/{store_hash}/v2|v3`, so that prefix is stripped from request paths.
      */
@@ -34,6 +34,7 @@ final class SpecCache
         'admin-catalog-brands' => ['catalog-brands/brands.v3.yaml', '55336d2313b2ac1b863b853ef2e2e2b0f449acb17edabcb285d2b64ff89de1f4'],
         'admin-management-customers-v3' => ['management/customers.v3.yaml', 'a4a3e79b3b94ab08e5803c27dd8252b8f04d2cb52e90618dac8b94ab37a90ce7'],
         'admin-management-customers-v2' => ['management/customers.v2.yaml', 'be9d6eae8db4c5dbae00179795bf28d087f962c1bd9a71177578d99d9971e13d'],
+        'admin-management-wishlists' => ['management/wishlists.v3.yaml', '4830dda82b122ed05ac5464a3c2b7f86a02d40d94d80096eb70efcbdcb8faedb'],
         'admin-content-marketing' => ['content/marketing.v2.yaml', '6065eecf69c4ccb77b2f318b5ddf05d1eaf05bc856045375032914b02a934a02'],
         'admin-management-promotions' => ['management/promotions.v3.yaml', 'da17aae6ba0c092d38513840ffb64acabca2c97d54cdd0e487e1e3228f56143c'],
         'admin-management-orders' => ['management/orders.v2.yaml', '331eae341a18c0bbe175b4dc305e30162d8ba11b14ae3f00491967a42a02d58d'],

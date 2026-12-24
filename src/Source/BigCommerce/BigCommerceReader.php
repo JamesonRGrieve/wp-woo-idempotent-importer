@@ -96,6 +96,7 @@ final class BigCommerceReader implements SourceReader
             Kind::Collection => $this->categories($cursor),
             Kind::Product => $this->products($cursor, $since),
             Kind::Customer => $this->customers($cursor, $since),
+            Kind::Wishlist => $this->wishlists($cursor),
             Kind::Discount => $this->discounts($cursor),
             Kind::Order => $this->orders($cursor, $since),
             Kind::Page => $this->pages($cursor),
@@ -232,6 +233,13 @@ final class BigCommerceReader implements SourceReader
     private function groupOf(?Node $customer): ?Node
     {
         return $customer === null ? null : $this->customer(new Node([...$customer->raw(), 'id' => (int) self::numericId($customer->id())]));
+    }
+
+    private function wishlists(?string $cursor): Page
+    {
+        [$wishlists, $next] = $this->v3Page('/v3/wishlists', [], $cursor, self::PAGE_SIZE);
+
+        return self::paged(array_map(static fn(Node $wishlist): Node => self::identified('Wishlist', $wishlist->int('id'), $wishlist->raw()), $wishlists), $next);
     }
 
     /** Legacy coupons, then promotions; the cursor is "<phase>:<page>". */

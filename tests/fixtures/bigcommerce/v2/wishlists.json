@@ -1,0 +1,35 @@
+{
+  "request": {
+    "path": "/stores/bcfix123/v3/wishlists",
+    "query": {
+      "page": 1
+    }
+  },
+  "response": {
+    "data": [
+      {
+        "id": 1,
+        "customer_id": 41,
+        "name": "My wish list",
+        "is_public": false,
+        "token": "02d55481-13eb-4d1e-9d79-9062b5185701",
+        "items": [
+          {
+            "id": 10,
+            "product_id": 111,
+            "variant_id": 1110
+          }
+        ]
+      }
+    ],
+    "meta": {
+      "pagination": {
+        "total": 1,
+        "count": 1,
+        "per_page": 250,
+        "current_page": 1,
+        "total_pages": 1
+      }
+    }
+  }
+}

@@ -26,6 +26,8 @@ enum Kind: string
     /** A way to buy products every so often: a plan of wp-woo-selling-plans. */
     case SellingPlan = 'selling_plan';
     case Customer = 'customer';
+    /** A customer's wishlist: products on their list in YITH WooCommerce Wishlist. */
+    case Wishlist = 'wishlist';
     /** A customer's subscription: a contract of wp-woo-selling-plans, on hold while its source bills it. */
     case Subscription = 'subscription';
     case Discount = 'discount';
@@ -81,6 +83,7 @@ enum Kind: string
         self::ProductTranslation,
         self::SellingPlan,
         self::Customer,
+        self::Wishlist,
         self::Subscription,
         self::CrmCompany,
         self::CrmList,

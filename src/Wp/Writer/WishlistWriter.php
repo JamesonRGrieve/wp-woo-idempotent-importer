@@ -1,0 +1,130 @@
+<?php
+
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace IdempotentImporter\Wp\Writer;
+
+use IdempotentImporter\Mapping\Desired;
+use IdempotentImporter\Mapping\Unsupported;
+use IdempotentImporter\Mapping\Values;
+use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Store\Link;
+use YITH_WCWL_Wishlist;
+use YITH_WCWL_Wishlist_Factory;
+
+/**
+ * Wishlists → the customer's list in YITH WooCommerce Wishlist. That plugin's free version keeps one list per customer,
+ * so all of a customer's source lists go into it. What came from which list is kept on the customer: a product leaves
+ * the list when no source list has it any more, and one the customer added here stays.
+ */
+final class WishlistWriter implements Writer
+{
+    /** User meta: source list gid => the product ids it brought. */
+    private const BROUGHT = '_mirror_wishlists';
+    private const PRIVACY_PUBLIC = 0;
+    private const PRIVACY_PRIVATE = 2;
+
+    public function __construct(private readonly Targets $targets) {}
+
+    public function kind(): Kind
+    {
+        return Kind::Wishlist;
+    }
+
+    public function write(Desired $desired, ?Link $existing): int
+    {
+        if (!self::active()) {
+            throw new Unsupported('a wishlist; activate YITH WooCommerce Wishlist to keep it.');
+        }
+        $f = Values::of($desired);
+        $userId = $this->targets->require(Kind::Customer, $f->string('customer_gid'));
+        $products = [];
+        foreach ($f->records('items') as $item) {
+            $variant = $item->nullableString('variant_gid');
+            $products[] = ($variant === null ? null : $this->targets->links->targetId(Kind::Variant, $variant))
+                ?? $this->targets->require(Kind::Product, $item->string('product_gid'));
+        }
+        $list = YITH_WCWL_Wishlist_Factory::get_default_wishlist($userId);
+        if (!$list instanceof YITH_WCWL_Wishlist) {
+            // The plugin's own factory asks whether whoever is logged in has a default list, not the customer.
+            $list = new YITH_WCWL_Wishlist();
+            $list->set_user_id($userId);
+            $list->set_is_default(1);
+            $list->set_privacy($f->bool('public') ? self::PRIVACY_PUBLIC : self::PRIVACY_PRIVATE);
+        }
+        self::sync($list, $userId, $desired->gid, array_values(array_unique($products)));
+        // The plugin remembers that a customer has no default list, and doesn't forget it when one is made.
+        wp_cache_delete("wishlist-default-{$userId}", 'wishlists');
+
+        return $list->get_id();
+    }
+
+    public function exists(int $targetId): bool
+    {
+        return self::list($targetId) !== null;
+    }
+
+    public function retire(Link $link): void
+    {
+        $list = self::list($link->targetId);
+        if ($list !== null) {
+            self::sync($list, $list->get_user_id(), $link->gid, []);
+        }
+    }
+
+    /** @param list<int> $products */
+    private static function sync(YITH_WCWL_Wishlist $list, int $userId, string $gid, array $products): void
+    {
+        $brought = self::brought($userId);
+        $before = $brought[$gid] ?? [];
+        unset($brought[$gid]);
+        $others = array_merge(...array_values($brought));
+        $ours = [];
+        foreach ($products as $product) {
+            // Already there and not from a source list: the customer's own.
+            if (!$list->has_product($product) ? $list->add_product($product) !== false : in_array($product, [...$before, ...$others], true)) {
+                $ours[] = $product;
+            }
+        }
+        foreach (array_diff($before, $products, $others) as $gone) {
+            $list->remove_product($gone);
+        }
+        $list->save();
+        if ($ours !== []) {
+            $brought[$gid] = $ours;
+        }
+        if ($brought === []) {
+            delete_user_meta($userId, self::BROUGHT);
+        } else {
+            update_user_meta($userId, self::BROUGHT, $brought);
+        }
+    }
+
+    /** @return array<string, list<int>> */
+    private static function brought(int $userId): array
+    {
+        $stored = get_user_meta($userId, self::BROUGHT, true);
+        $brought = [];
+        foreach (is_array($stored) ? $stored : [] as $gid => $ids) {
+            if (is_string($gid) && is_array($ids)) {
+                $brought[$gid] = array_values(array_filter($ids, is_int(...)));
+            }
+        }
+
+        return $brought;
+    }
+
+    private static function list(int $id): ?YITH_WCWL_Wishlist
+    {
+        $list = self::active() && $id > 0 ? YITH_WCWL_Wishlist_Factory::get_wishlist($id) : false;
+
+        return $list instanceof YITH_WCWL_Wishlist && $list->get_id() > 0 ? $list : null;
+    }
+
+    private static function active(): bool
+    {
+        return class_exists(YITH_WCWL_Wishlist_Factory::class);
+    }
+}
