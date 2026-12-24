@@ -34,7 +34,9 @@ return [
         expect($loyalty->userId === user($mayaGid)->ID, "and it is the customer's");
         $mug = product($mugGid);
         expect($mug instanceof WC_Product_Simple && $mug->get_name() === 'Speckled clay mug', 'the mug is a simple product (its one variant)');
-        expect($mug->get_regular_price() === '28' && $mug->get_sku() === 'WIX-MUG-1' && $mug->get_stock_quantity() === 14, 'price, SKU and its inventory item\'s quantity');
+        expect($mug->get_regular_price() === '28' && $mug->get_sku() === 'WIX-MUG-1' && $mug->get_stock_quantity() === 14, 'price, SKU and its default location\'s quantity');
+        $levels = class_exists(WooStockLocations\Wp\StockLocations::class) ? WooStockLocations\Wp\StockLocations::levels($mug) : null;
+        expect($levels !== null ? $levels->levels === ['9d8c7b60-0001-4a5b-8c9d-0e1f2a3b0001' => 14, '9d8c7b60-0002-4a5b-8c9d-0e1f2a3b0002' => 3] : $mug->get_meta('_mirror_location_stock') !== '', 'stock at each Wix location');
         expect($mug->get_global_unique_id() === '0845511200019', 'barcode → GTIN');
         expect($mug->get_weight() === '0.45', 'weight in the product\'s unit');
         expect($mug->get_image_id() > 0 && count($mug->get_gallery_image_ids()) === 1, 'main media featured, the other in the gallery');

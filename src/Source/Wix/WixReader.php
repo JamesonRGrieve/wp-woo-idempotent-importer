@@ -48,6 +48,7 @@ final class WixReader implements SourceReader
         'URL', 'PLAIN_DESCRIPTION', 'MEDIA_ITEMS_INFO', 'DIRECT_CATEGORIES_INFO', 'WEIGHT_MEASUREMENT_UNIT_INFO', 'MERCHANT_DATA',
         'INFO_SECTION', 'INFO_SECTION_PLAIN_DESCRIPTION',
     ];
+    public const LOCATION_FIELDS = ['id', 'name', 'default'];
     public const VARIANT_FIELDS = ['MERCHANT_DATA'];
     public const CATEGORY_FIELDS = ['DESCRIPTION'];
     public const POST_FIELDSETS = ['URL', 'RICH_CONTENT', 'SEO'];
@@ -61,6 +62,8 @@ final class WixReader implements SourceReader
     private const SINGLY_READABLE = [Kind::Product, Kind::Customer, Kind::Order];
 
     private ?Catalog $catalog = null;
+    /** @var list<Node>|null the site's locations, read when a product is first found at several */
+    private ?array $locations = null;
 
     public function __construct(private readonly RestClient $client, private readonly string $siteId) {}
 
@@ -242,12 +245,35 @@ final class WixReader implements SourceReader
             $inventory[$item->string('productId')][] = $item->raw();
         }
 
-        return array_map(static fn(Node $product): Node => self::identified('Product', $product->string('id'), [
+        return array_map(fn(Node $product): Node => self::identified('Product', $product->string('id'), [
             ...$product->raw(),
             'catalog' => Catalog::V3->value,
             'variants' => $variants[$product->string('id')] ?? [],
             'inventory_items' => $inventory[$product->string('id')] ?? [],
+            'locations' => self::isKeptAtSeveral($inventory[$product->string('id')] ?? []) ? array_map(static fn(Node $location): array => $location->only(self::LOCATION_FIELDS), $this->locations()) : [],
         ]), $products);
+    }
+
+    /** @param list<array<array-key, mixed>> $items a product's inventory items */
+    private static function isKeptAtSeveral(array $items): bool
+    {
+        return count(array_unique(array_filter(array_column($items, 'locationId'), is_string(...)))) > 1;
+    }
+
+    /** @return list<Node> */
+    private function locations(): array
+    {
+        if ($this->locations === null) {
+            $locations = [];
+            $cursor = null;
+            do {
+                [$page, $cursor] = $this->offsetPage('/locations/v1/locations/query', [], [], 'locations', $cursor);
+                $locations = [...$locations, ...$page];
+            } while ($cursor !== null);
+            $this->locations = $locations;
+        }
+
+        return $this->locations;
     }
 
     /** A V1 catalog's products, hidden ones included, with their variants and merchant data (cost). */

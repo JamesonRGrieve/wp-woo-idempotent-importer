@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Tests\Unit;
 
 use IdempotentImporter\Mapping\Desired;
+use IdempotentImporter\Mapping\LocationStockContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\SellingPlanContract;
 use IdempotentImporter\Mapping\Unsupported;
@@ -112,7 +113,11 @@ final class WixMapperTest extends TestCase
         self::assertSame('9.5', $base->nullableString('cost'));
         self::assertSame(['value' => '0.45', 'unit' => 'kg'], $base->record('weight')?->all(), 'in the product\'s unit');
         self::assertTrue($base->bool('manage_stock'));
-        self::assertSame(14, $base->nullableInt('stock_quantity'), "its inventory item's quantity");
+        self::assertSame(14, $base->nullableInt('stock_quantity'), "its default location's quantity: Wix sells no other online");
+        self::assertSame([
+            LocationStockContract::level('9d8c7b60-0001-4a5b-8c9d-0e1f2a3b0001', 'Kiln Street shop', 14, true),
+            LocationStockContract::level('9d8c7b60-0002-4a5b-8c9d-0e1f2a3b0002', 'Studio', 3, false),
+        ], $base->raw('location_stock'));
         self::assertSame('Bestseller', $mug->record('product')?->record('ribbon')?->nullableString('name'), 'the ribbon is meta');
 
         self::assertFalse($towel->bool('simple'));
@@ -223,6 +228,17 @@ final class WixMapperTest extends TestCase
             ['release_date' => null, 'message' => 'Back in March', 'limit' => 20, 'payment' => 'upfront', 'ends_on_release' => true],
             $variant->raw('preorder'),
         );
+    }
+
+    public function testStockAtOtherLocationsOnlyIsNotSoldOnline(): void
+    {
+        $mug = $this->nodes('v1', Kind::Product)[0];
+        $items = array_values(array_filter(array_map(static fn(Node $item): array => $item->raw(), $mug->list('inventory_items')), static fn(array $item): bool => $item['locationId'] === '9d8c7b60-0002-4a5b-8c9d-0e1f2a3b0002'));
+        $variant = Values::of((new ProductMapper(false))->map(new Node([...$mug->raw(), 'inventory_items' => $items])))->records('variants')[0];
+
+        self::assertTrue($variant->bool('manage_stock'));
+        self::assertSame(0, $variant->nullableInt('stock_quantity'));
+        self::assertCount(2, $variant->records('location_stock'));
     }
 
     public function testV1CatalogProducts(): void
@@ -502,7 +518,7 @@ final class WixMapperTest extends TestCase
         foreach ([new SiteMapper(), new CategoryMapper(), new ContactMapper(), new CouponMapper(), new OrderMapper(), new BlogMapper(), new ArticleMapper(), new RedirectMapper(), new ReviewMapper()] as $mapper) {
             self::assertSame(1, $mapper->version(), $mapper::class);
         }
-        self::assertSame(5, (new ProductMapper(false))->version(), 'hidden variants became catalog flags, then pre-orders their own settings, then modifiers product options, then products sold by subscription only');
+        self::assertSame(6, (new ProductMapper(false))->version(), 'hidden variants became catalog flags, then pre-orders their own settings, then modifiers product options, then products sold by subscription only, then stock by location');
     }
 
     /** @return list<Values> */

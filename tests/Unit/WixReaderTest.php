@@ -60,7 +60,7 @@ final class WixReaderTest extends TestCase
         self::assertSame(Catalog::V3->value, $towel->string('catalog'));
         self::assertSame(['WIX-TOWEL-SAGE', 'WIX-TOWEL-RUST'], array_map(static fn(Node $variant): string => $variant->string('sku'), $towel->list('variants')));
         self::assertCount(2, $towel->list('inventory_items'));
-        self::assertSame(['/stores/v3/provision/version', '/stores/v3/products/query', '/stores/v3/products/query-variants', '/stores/v3/inventory-items/query'], self::paths($transport));
+        self::assertSame(['/stores/v3/provision/version', '/stores/v3/products/query', '/stores/v3/products/query-variants', '/stores/v3/inventory-items/query', '/locations/v1/locations/query'], self::paths($transport), 'the locations are read because a product is kept at two');
         self::assertSame([
             'query' => ['sort' => [['fieldName' => 'createdDate', 'order' => 'ASC']], 'cursorPaging' => ['limit' => WixReader::PAGE_SIZE]],
             'fields' => WixReader::PRODUCT_FIELDS,

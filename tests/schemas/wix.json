@@ -371,6 +371,25 @@
           }
         }
       }
+    },
+    "/locations/v1/locations/query": {
+      "post": {
+        "externalDocs": {
+          "url": "https://dev.wix.com/docs/api-reference/business-management/locations/query-locations.md"
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryLocationsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4931,6 +4950,108 @@
                 "minimum": 0.1,
                 "maximum": 99.9
               }
+            }
+          }
+        }
+      },
+      "Location": {
+        "type": "object",
+        "description": "Transcribed from https://dev.wix.com/docs/api-reference/business-management/locations/query-locations.md",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "description": {
+            "type": "string"
+          },
+          "default": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ]
+          },
+          "fax": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "address": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "businessSchedule": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "revision": {
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "locationTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "UNKNOWN",
+                "BRANCH",
+                "OFFICES",
+                "RECEPTION",
+                "HEADQUARTERS",
+                "INVENTORY"
+              ]
+            }
+          },
+          "extendedFields": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "QueryLocationsResponse": {
+        "type": "object",
+        "description": "Transcribed from https://dev.wix.com/docs/api-reference/business-management/locations/query-locations.md",
+        "properties": {
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Location"
+            }
+          },
+          "pagingMetadata": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer"
+              },
+              "offset": {
+                "type": "integer"
+              },
+              "hasNext": {
+                "type": "boolean"
+              }
+            }
+          },
+          "authorizedLocationEntities": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }

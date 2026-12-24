@@ -13,7 +13,7 @@ the operator, tracked on the Deck card.
 
 Access: an account owner generates an API key in the API Keys Manager with read permissions for Site
 Properties, Wix Stores (catalog read, including the admin scope for hidden products and cost), Contacts,
-Coupons, eCommerce orders and transactions, Blog, SEO redirects and Reviews, and enters it with the site
+Coupons, Locations (asked for only when a product is kept at several), eCommerce orders and transactions, Blog, SEO redirects and Reviews, and enters it with the site
 id; requests send the key in `Authorization` and the site in `wix-site-id`. The key is long-lived (no
 token to renew). Wix's webhooks aren't used; scheduled runs keep the mirror current. Contacts and orders
 are incremental (by update time), as are a V3 catalog's categories and products; an incremental product
@@ -44,7 +44,7 @@ milliseconds since the epoch.
 | Hidden variants (V3 `visible`, V1 `variant.visible`) | wp-woo-catalog-mode `hidden` flag on the variation | The storefront doesn't offer the variation and it can't be bought. Without the companion active the flag is `_mirror_catalog` meta and the run warns. |
 | Pre-order (V3 inventory `preorderInfo`) | wp-woo-pre-orders settings on the variation | Message and limit of the variant's first inventory item with pre-order on; Wix has no release date, so it stays a pre-order until turned off. Still also backorders. Without the companion active they are `_mirror_preorder` meta and the run warns. V1 inventory pre-order settings aren't read. |
 | Variants | Simple product (no options: its one variant) or variable product with global attributes and variations | A variation is identified by its product id and variant id (Wix variant ids repeat across products), the pair an order line names. Option name → choice name. A compare-at (V3) or undiscounted (V1) price above the selling price is the regular price, the selling price the sale price. SKU (optional generated `wix-<product>-<variant>`), barcode → GTIN (V3), cost (merchant data), variant image (V3). |
-| Inventory | Stock quantity, managed when Wix tracks quantities | V3: the variant's inventory items (summed over locations); tracked by status only → unmanaged. Pre-order enabled → backorders allowed (V3). V1: each variant's stock. |
+| Inventory | Stock quantity, managed when Wix tracks quantities | V3: the variant's inventory item at the default location, the only one Wix's checkout takes stock from; the stock at every location goes to wp-woo-stock-locations, the others shown on product pages and not sold online (without it, meta); tracked by status only → unmanaged. Pre-order enabled → backorders allowed (V3). V1: each variant's stock. |
 | Product media | Media library, featured image + gallery | Images in Wix's order (the first is the main media), alt text. Videos aren't images. |
 | Weight | Product weight in the product's unit | V3: KG → kg, LB → lbs. |
 | Handle, ribbons, info sections, options and modifiers, tax group, main category, physical and digital properties, purchase eligibility, currency (V3); SKU, weight, ribbon, additional info sections, custom text fields, discount, dimensions, price per unit, numeric id (V1); each variant's visibility, dimensions and pre-order settings | Product meta | No native WooCommerce field. Derived and volatile values (price and cost ranges, availability, item counts, revision, pre-order counters) aren't mirrored, so a sale doesn't rewrite a product. |
@@ -77,7 +77,6 @@ milliseconds since the epoch.
 | Fixed-price and buy-X-get-Y coupons, an amount off some products, coupons limited to one item or usable more than once per customer, coupons of other Wix apps (Bookings, Events, Pricing Plans) | WooCommerce coupons can't apply them the same way (reported as unsupported) | A dynamic-pricing plugin |
 | Automatic discounts (discount rules) | Not coupons; they appear on orders (in the discount total and meta) but aren't mirrored as rules | A dynamic-pricing plugin |
 | Variants out of stock without a tracked quantity | WooCommerce keeps them in stock (warned) | — |
-| Multi-location stock | Quantities are summed into one stock level; locations are meta | Multi-location inventory |
 | V1 catalog weight | The V1 API doesn't say the store's weight unit; weight is meta (warned) | The site's unit setting |
 | V1 inventory pre-order settings, V1 choice images | Not read | — |
 | Store category pages | Wix's API gives no category page URL, so old category URLs aren't redirected | — |

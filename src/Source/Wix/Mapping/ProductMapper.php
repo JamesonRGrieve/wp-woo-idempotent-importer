@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\Wix\Mapping;
 
 use IdempotentImporter\Mapping\CatalogContract;
 use IdempotentImporter\Mapping\Desired;
+use IdempotentImporter\Mapping\LocationStockContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\PreorderContract;
 use IdempotentImporter\Mapping\ProductOptionsContract;
@@ -38,7 +39,7 @@ final class ProductMapper implements Mapper
     public const GENERATED_SKU_PREFIX = 'wix-';
     public const PRODUCT_PAGE_PATH = '/product-page/';
 
-    private const VERSION = 5;
+    private const VERSION = 6;
     private const DIGITAL_V3 = 'DIGITAL';
     private const DIGITAL_V1 = 'digital';
     private const IMAGE_V3 = 'IMAGE';
@@ -86,11 +87,12 @@ final class ProductMapper implements Mapper
         $physical = $node->child('physicalProperties');
         $unit = Fields::weightUnit($physical?->child('weightMeasurementUnitInfo')?->optionalString('weightMeasurementUnit'));
         $inventory = self::inventoryByVariant($node->list('inventory_items'));
+        [$mainLocation, $locationNames] = self::locations($node);
         $variants = [];
         $details = [];
         foreach ($variantNodes as $index => $variant) {
             $variantId = $variant->string('variantId');
-            $variants[] = $this->v3Variant($node, $productId, $variant, $index + 1, $simple, $unit, $inventory[$variantId] ?? []);
+            $variants[] = $this->v3Variant($node, $productId, $variant, $index + 1, $simple, $unit, $inventory[$variantId] ?? [], $mainLocation, $locationNames);
             $details[$variantId] = [
                 ...$variant->only(self::V3_VARIANT_DETAILS),
                 'preorder' => self::preorder($inventory[$variantId] ?? []),
@@ -99,7 +101,7 @@ final class ProductMapper implements Mapper
         $slug = $node->string('slug');
         $soldOut = 0;
         foreach ($variantNodes as $variant) {
-            $items = $inventory[$variant->string('variantId')] ?? [];
+            $items = self::online($inventory[$variant->string('variantId')] ?? [], $mainLocation);
             $untracked = array_filter($items, static fn(Node $item): bool => ($item->raw()['trackQuantity'] ?? false) === true) === [];
             if ($untracked && $items !== [] && array_filter($items, static fn(Node $item): bool => ($item->raw()['inStock'] ?? true) !== false) === []) {
                 ++$soldOut;
@@ -139,10 +141,12 @@ final class ProductMapper implements Mapper
 
     /**
      * @param list<Node> $inventory the variant's inventory items (one per location)
+     * @param ?string $mainLocation the location Wix sells online from; null when the product is kept at one location
+     * @param array<string, string> $locationNames
      *
      * @return array<string, mixed>
      */
-    private function v3Variant(Node $product, string $productId, Node $variant, int $position, bool $simple, ?string $unit, array $inventory): array
+    private function v3Variant(Node $product, string $productId, Node $variant, int $position, bool $simple, ?string $unit, array $inventory, ?string $mainLocation, array $locationNames): array
     {
         $variantId = $variant->string('variantId');
         $options = [];
@@ -155,7 +159,11 @@ final class ProductMapper implements Mapper
         $compareAt = Fields::money($price->child('compareAtPrice'));
         $onSale = $compareAt !== null && Decimal::compare($compareAt, $actual) > 0;
         $weight = $variant->child('physicalProperties')?->optionalDecimal('weight');
-        $tracked = array_filter($inventory, static fn(Node $item): bool => ($item->raw()['trackQuantity'] ?? false) === true);
+        $everywhere = $inventory;
+        $inventory = self::online($everywhere, $mainLocation);
+        $tracked = array_filter($inventory, self::tracked(...));
+        // Kept at other locations only: Wix sells none of it online.
+        $elsewhere = $inventory === [] && array_filter($everywhere, self::tracked(...)) !== [];
         $sku = $variant->optionalString('sku');
         if ($sku === null && $this->generateMissingSkus) {
             $sku = self::GENERATED_SKU_PREFIX . "{$productId}-{$variantId}";
@@ -172,8 +180,9 @@ final class ProductMapper implements Mapper
             'cost' => Fields::setAmount(Fields::money($variant->child('revenueDetails')?->child('cost'))),
             'weight' => $unit === null || $weight === null || Decimal::isZero($weight) ? null : ['value' => $weight, 'unit' => $unit],
             'virtual' => $product->optionalString('productType') === self::DIGITAL_V3,
-            'manage_stock' => $tracked !== [],
-            'stock_quantity' => $tracked === [] ? null : max(0, array_sum(array_map(static fn(Node $item): int => $item->optionalInt('quantity') ?? 0, $tracked))),
+            'manage_stock' => $tracked !== [] || $elsewhere,
+            'location_stock' => $mainLocation !== null && ($tracked !== [] || $elsewhere) ? self::locationStock($everywhere, $mainLocation, $locationNames) : null,
+            'stock_quantity' => $tracked === [] && !$elsewhere ? null : max(0, array_sum(array_map(static fn(Node $item): int => $item->optionalInt('quantity') ?? 0, $tracked))),
             'backorders' => array_filter($inventory, static fn(Node $item): bool => ($item->child('preorderInfo')?->raw()['enabled'] ?? false) === true) !== [],
             'image' => $variant->child('media')?->child('image')?->optionalString('url'),
             'options' => $simple ? [] : $options,
@@ -370,6 +379,62 @@ final class ProductMapper implements Mapper
         }
 
         return $byVariant;
+    }
+
+    private static function tracked(Node $item): bool
+    {
+        return ($item->raw()['trackQuantity'] ?? false) === true;
+    }
+
+    /**
+     * Where a product kept at several locations is sold online from ("inventory automatically deducts from the default
+     * location"), and the locations' names; no location when the reader found it at one only.
+     *
+     * @return array{0: ?string, 1: array<string, string>}
+     */
+    private static function locations(Node $product): array
+    {
+        $main = null;
+        $names = [];
+        foreach ($product->list('locations') as $location) {
+            $names[$location->string('id')] = $location->optionalString('name') ?? '';
+            if (($location->raw()['default'] ?? false) === true) {
+                $main = $location->string('id');
+            }
+        }
+
+        return [$main, $names];
+    }
+
+    /**
+     * A variant's inventory items that Wix sells online: the main location's, or all of a product kept at one.
+     *
+     * @param list<Node> $inventory
+     *
+     * @return list<Node>
+     */
+    private static function online(array $inventory, ?string $mainLocation): array
+    {
+        return $mainLocation === null ? $inventory : array_values(array_filter($inventory, static fn(Node $item): bool => $item->optionalString('locationId') === $mainLocation));
+    }
+
+    /**
+     * @param list<Node> $inventory
+     * @param array<string, string> $names
+     *
+     * @return list<array{key: string, name: string, quantity: int, sellable: bool}>|null
+     */
+    private static function locationStock(array $inventory, string $mainLocation, array $names): ?array
+    {
+        $levels = [$mainLocation => LocationStockContract::level($mainLocation, $names[$mainLocation] ?? null, 0, true)];
+        foreach ($inventory as $item) {
+            $location = $item->optionalString('locationId');
+            if ($location !== null && self::tracked($item)) {
+                $levels[$location] = LocationStockContract::level($location, $names[$location] ?? null, max(0, $item->optionalInt('quantity') ?? 0), $location === $mainLocation);
+            }
+        }
+
+        return LocationStockContract::stock(array_values($levels));
     }
 
     /**

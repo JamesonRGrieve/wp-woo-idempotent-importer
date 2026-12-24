@@ -1,0 +1,42 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/locations/v1/locations/query",
+    "body": {
+      "query": {
+        "paging": {
+          "offset": 0
+        }
+      }
+    }
+  },
+  "response": {
+    "locations": [
+      {
+        "id": "9d8c7b60-0001-4a5b-8c9d-0e1f2a3b0001",
+        "name": "Kiln Street shop",
+        "default": true,
+        "status": "ACTIVE",
+        "archived": false,
+        "locationTypes": [
+          "BRANCH"
+        ]
+      },
+      {
+        "id": "9d8c7b60-0002-4a5b-8c9d-0e1f2a3b0002",
+        "name": "Studio",
+        "default": false,
+        "status": "ACTIVE",
+        "archived": false,
+        "locationTypes": [
+          "INVENTORY"
+        ]
+      }
+    ],
+    "pagingMetadata": {
+      "count": 2,
+      "offset": 0,
+      "hasNext": false
+    }
+  }
+}
