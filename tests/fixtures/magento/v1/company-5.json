@@ -1,0 +1,27 @@
+{
+  "request": {
+    "path": "/rest/default/V1/company/5"
+  },
+  "response": {
+    "id": 5,
+    "status": 1,
+    "company_name": "Lind Outfitters",
+    "legal_name": "Lind Outfitters Ltd.",
+    "company_email": "orders@lind.example",
+    "vat_tax_id": "123456789RT0001",
+    "street": [
+      "40 Quay Road"
+    ],
+    "city": "Nanaimo",
+    "country_id": "CA",
+    "region": "British Columbia",
+    "region_id": "67",
+    "postcode": "V9R 5B6",
+    "telephone": "+1 250-555-0160",
+    "customer_group_id": 2,
+    "sales_representative_id": 1,
+    "reject_reason": "",
+    "rejected_at": "",
+    "super_user_id": 42
+  }
+}

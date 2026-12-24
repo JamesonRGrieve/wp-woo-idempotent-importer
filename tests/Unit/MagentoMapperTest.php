@@ -307,7 +307,11 @@ final class MagentoMapperTest extends TestCase
         self::assertSame(B2bContract::group('gid://magento/CustomerGroup/2', 'Wholesale', prices: [
             ['product_gid' => 'gid://magento/Product/11', 'price' => 70.0],
             ['variant_gid' => 'gid://magento/Variant/122', 'price' => 119.625],
-        ]), $oskar->record('b2b_group')?->all(), 'the price of one, a fixed one and a percentage off; not what ten cost');
+        ], catalogProducts: ['gid://magento/Product/11', 'gid://magento/Product/12']), $oskar->record('b2b_group')?->all(), 'the price of one, a fixed one and a percentage off, not what ten cost; and the products of its shared catalog');
+        self::assertNull($maeve->record('b2b_company'));
+        self::assertSame(B2bContract::company('gid://magento/Company/5', 'Lind Outfitters', '123456789RT0001', [
+            'company' => 'Lind Outfitters', 'address_1' => '40 Quay Road', 'city' => 'Nanaimo', 'state' => 'British Columbia', 'postcode' => 'V9R 5B6', 'country' => 'CA', 'phone' => '+1 250-555-0160',
+        ]), $oskar->record('b2b_company')?->all());
         self::assertCount(3, $this->mapAll('v2', Kind::Customer, new CustomerMapper()), 'a new customer');
     }
 

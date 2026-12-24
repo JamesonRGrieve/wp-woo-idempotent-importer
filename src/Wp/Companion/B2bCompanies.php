@@ -14,7 +14,9 @@ use IdempotentImporter\Wp\Meta\WpMeta;
 use IdempotentImporter\Wp\Writer\Targets;
 use IdempotentImporter\Wp\Writer\UnresolvedDependency;
 use WooB2bCompanies\Catalog;
+use WooB2bCompanies\Company;
 use WooB2bCompanies\Group;
+use WooB2bCompanies\Location;
 use WooB2bCompanies\PriceList;
 use WooB2bCompanies\Terms;
 use WooB2bCompanies\Wp\Store;
@@ -32,6 +34,11 @@ final class B2bCompanies
     private const MIRROR_FIELD = '_mirror_b2b_group';
     /** User meta: the group this importer put the customer in, so only that membership is ever undone. */
     private const MIRRORED_GROUP = '_mirror_b2b_group_id';
+    private const COMPANY_FIELD = '_mirror_b2b_company';
+    /** User meta: the company this importer made the customer a buyer of. */
+    private const MIRRORED_COMPANY = '_mirror_b2b_company_id';
+    /** The company location made from its registered address; the shop's own locations are kept. */
+    private const REGISTERED = 'registered';
 
     public function __construct(private readonly Targets $targets, private readonly Log $log) {}
 
@@ -70,6 +77,63 @@ final class B2bCompanies
         }
     }
 
+    /**
+     * Makes the customer a buyer of their company, and no longer of the one an earlier run gave them. The company's other
+     * buyers, its terms and any location the shop added are the shop's.
+     */
+    public function company(int $userId, string $gid, ?Values $company): void
+    {
+        $meta = WpMeta::user($userId);
+        if (!self::active()) {
+            MetaSync::fields($meta, [self::COMPANY_FIELD => $company === null ? null : wp_json_encode($company->all())]);
+            if ($company !== null) {
+                $this->log->warning("{$gid}: buys for a company at its source; activate wp-woo-b2b-companies to keep it (kept as meta).");
+            }
+
+            return;
+        }
+        MetaSync::fields($meta, [self::COMPANY_FIELD => null]);
+        $mirrored = get_user_meta($userId, self::MIRRORED_COMPANY, true);
+        $before = is_numeric($mirrored) ? (int) $mirrored : 0;
+        $now = $company === null ? 0 : $this->buyer($userId, $company);
+        if ($before === $now) {
+            return;
+        }
+        $left = $before > 0 ? Store::company($before) : null;
+        if ($left !== null) {
+            Store::save(new Company($left->name, array_values(array_diff($left->buyers, [$userId])), $left->locations, $left->groupId, $left->terms, $left->taxId, $left->externalId), $before);
+        }
+        if ($now > 0) {
+            update_user_meta($userId, self::MIRRORED_COMPANY, (string) $now);
+        } else {
+            delete_user_meta($userId, self::MIRRORED_COMPANY);
+        }
+    }
+
+    private function buyer(int $userId, Values $company): int
+    {
+        $external = $company->string('gid');
+        $name = $company->string('name');
+        $id = Store::find(Store::COMPANY, $external);
+        $current = $id === null ? null : Store::company($id);
+        $address = $company->stringMap('address');
+        $locations = array_values(array_filter($current->locations ?? [], static fn(Location $location): bool => $location->key !== self::REGISTERED));
+        if ($address !== []) {
+            $locations = [new Location(self::REGISTERED, $name, $address), ...$locations];
+        }
+        $group = get_user_meta($userId, self::MIRRORED_GROUP, true);
+
+        return Store::upsert(Store::COMPANY, $external, new Company(
+            $name,
+            array_values(array_unique([...$current->buyers ?? [], $userId])),
+            $locations,
+            is_numeric($group) ? (int) $group : 0,
+            $current->terms ?? new Terms(),
+            $company->nullableString('tax_id') ?? '',
+            $external,
+        ));
+    }
+
     private function group(Values $group): int
     {
         $external = $group->string('gid');
@@ -89,11 +153,37 @@ final class B2bCompanies
         $catalog = $group->record('catalog');
         $catalogId = $catalog === null ? 0 : Store::upsert(Store::CATALOG, $external, new Catalog(
             $name,
-            [],
+            $this->products($name, $catalog->strings('product_gids')),
             $this->targets->requireAll(Kind::Collection, $catalog->strings('collection_gids')),
             $external,
         ));
 
         return Store::upsert(Store::GROUP, $external, new Group($name, new Terms(null, $group->bool('tax_exempt'), $priceList, $catalogId), $external));
+    }
+
+    /**
+     * The mirrored products of a catalog; one that couldn't be mirrored isn't in the shop to buy.
+     *
+     * @param list<string> $gids
+     *
+     * @return list<int>
+     */
+    private function products(string $name, array $gids): array
+    {
+        $ids = [];
+        $missing = 0;
+        foreach ($gids as $gid) {
+            $id = $this->targets->links->targetId(Kind::Product, $gid);
+            if ($id === null) {
+                ++$missing;
+            } else {
+                $ids[] = $id;
+            }
+        }
+        if ($missing > 0) {
+            $this->log->warning("Catalog \"{$name}\": {$missing} of its products aren't mirrored, so its buyers don't see them.");
+        }
+
+        return $ids;
     }
 }

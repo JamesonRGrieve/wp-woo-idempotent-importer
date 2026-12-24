@@ -1,0 +1,10 @@
+{
+  "request": {
+    "path": "/rest/default/V1/sharedCatalog/3/products"
+  },
+  "response": [
+    "MAG-KETTLE-1",
+    "MAG-JACKET",
+    "MAG-JACKET-NAVY"
+  ]
+}

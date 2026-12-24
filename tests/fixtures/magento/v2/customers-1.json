@@ -63,7 +63,14 @@
         "addresses": [],
         "disable_auto_group_change": 0,
         "extension_attributes": {
-          "is_subscribed": false
+          "is_subscribed": false,
+          "company_attributes": {
+            "customer_id": 42,
+            "company_id": 5,
+            "job_title": "Buyer",
+            "status": 1,
+            "telephone": ""
+          }
         }
       }
     ],

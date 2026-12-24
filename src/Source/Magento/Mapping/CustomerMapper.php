@@ -65,6 +65,7 @@ final class CustomerMapper implements Mapper
             'is_subscribed' => $extension?->raw()['is_subscribed'] ?? null,
             'customer' => Fields::details($node, self::DETAILS),
             'b2b_group' => self::group($node->child('customer_group')),
+            'b2b_company' => self::company($node->child('company')),
         ]);
     }
 
@@ -80,7 +81,18 @@ final class CustomerMapper implements Mapper
             $prices[] = [...($variant === null ? ['product_gid' => $price->string('product_gid')] : ['variant_gid' => $variant]), 'price' => (float) $price->optionalDecimal('price')];
         }
 
-        return B2bContract::group(Fields::id('CustomerGroup', $group->int('id')), $group->string('code'), prices: $prices);
+        return B2bContract::group(Fields::id('CustomerGroup', $group->int('id')), $group->string('code'), prices: $prices, catalogProducts: $group->has('catalog') ? $group->strings('catalog') : null);
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function company(?Node $company): ?array
+    {
+        if ($company === null) {
+            return null;
+        }
+        $name = $company->optionalString('company_name') ?? '';
+
+        return B2bContract::company(Fields::id('Company', $company->int('id')), $name, $company->optionalString('vat_tax_id') ?? '', ['company' => $name, ...Fields::address($company)]);
     }
 
     /**

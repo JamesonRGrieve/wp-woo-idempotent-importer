@@ -46,7 +46,7 @@ final class GroupPrices
             $id = $product->int('id');
             $named = [];
             if ($product->optionalInt('visibility') !== self::NOT_VISIBLE_INDIVIDUALLY) {
-                $named[] = ['product_gid' => Fields::id('Product', $id)];
+                $named[] = ['product_gid' => Fields::productId($id)];
             }
             if (isset($children[$id]) && $product->optionalInt('status') === self::ENABLED) {
                 $named[] = ['variant_gid' => Fields::variantId($id)];
@@ -62,6 +62,31 @@ final class GroupPrices
         }
 
         return $groups;
+    }
+
+    /**
+     * Of the products a shared catalog names by SKU, those sold by themselves on the website (a configurable product's
+     * variations come with it).
+     *
+     * @param list<Node> $products every product of the store
+     * @param list<string> $skus
+     *
+     * @return list<string> identities
+     */
+    public static function catalog(array $products, array $skus, int $websiteId): array
+    {
+        $named = array_fill_keys(array_map(mb_strtolower(...), $skus), true);
+        $gids = [];
+        foreach ($products as $product) {
+            if (isset($named[mb_strtolower($product->string('sku'))])
+                && $product->optionalInt('visibility') !== self::NOT_VISIBLE_INDIVIDUALLY
+                && in_array($websiteId, $product->child('extension_attributes')?->ints('website_ids') ?? [$websiteId], true)) {
+                $gids[] = Fields::productId($product->int('id'));
+            }
+        }
+        sort($gids);
+
+        return $gids;
     }
 
     /** @return array<int, string> customer group id → what one of the product costs it, when that is less than for everybody */

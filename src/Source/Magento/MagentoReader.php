@@ -46,6 +46,8 @@ final class MagentoReader implements SourceReader
     public const ROOT_LEVEL = 1;
 
     private const SHOWN_CATEGORIES = [['level', '1', 'gt']];
+    /** A company's status when approved, and its user's when active. */
+    private const ACTIVE = 1;
     private const SHOWN_PRODUCTS = [['visibility', '1', 'neq']];
     private const REST_PATH = '/rest/';
     private const TIME_FORMAT = 'Y-m-d H:i:s';
@@ -70,6 +72,14 @@ final class MagentoReader implements SourceReader
     /** @var list<Node>|null every customer group */
     private ?array $customerGroups = null;
     private ?int $defaultGroup = null;
+    /** @var list<Node>|null */
+    private ?array $pricedProducts = null;
+    /** @var array<int, array<array-key, mixed>|null> company id → company */
+    private array $companies = [];
+    /** @var array<int, int>|null customer group id → its shared catalog's id */
+    private ?array $sharedCatalogs = null;
+    /** @var array<int, list<string>> shared catalog id → its products */
+    private array $catalogProducts = [];
     /** @var array<int, list<array{product_gid?: string, variant_gid?: string, price: float}>>|null customer group id → its prices */
     private ?array $groupPrices = null;
     /** @var list<array{code: string, name: ?string, sells: bool}>|null */
@@ -347,6 +357,7 @@ final class MagentoReader implements SourceReader
             return null;
         }
         $this->defaultGroup ??= $this->required('/V1/customerGroups/default/' . $this->storeView()->int('id'))->int('id');
+        $customer = $this->withCompany($customer);
         $groupId = $customer->optionalInt('group_id') ?? $this->defaultGroup;
         if ($groupId === $this->defaultGroup) {
             return $customer;
@@ -354,16 +365,58 @@ final class MagentoReader implements SourceReader
         $this->groupPrices ??= GroupPrices::byGroup($this->pricedProducts(), $this->storeView()->int('website_id'));
         foreach ($this->customerGroupList() as $group) {
             if ($group->int('id') === $groupId) {
-                return new Node([...$customer->raw(), 'customer_group' => [...$group->raw(), 'prices' => $this->groupPrices[$groupId] ?? []]], $customer->id());
+                return new Node([...$customer->raw(), 'customer_group' => [...$group->raw(), 'prices' => $this->groupPrices[$groupId] ?? [], 'catalog' => $this->sharedCatalog($groupId)]], $customer->id());
             }
         }
 
         return $customer;
     }
 
+    /** An approved company's active user, with the company (`company`; Adobe Commerce's B2B extension). */
+    private function withCompany(Node $customer): Node
+    {
+        $membership = $customer->child('extension_attributes')?->child('company_attributes');
+        $id = $membership?->optionalInt('company_id') ?? 0;
+        if ($membership === null || $id === 0 || $membership->optionalInt('status') !== self::ACTIVE) {
+            return $customer;
+        }
+        if (!array_key_exists($id, $this->companies)) {
+            $this->companies[$id] = $this->client->get("/V1/company/{$id}")?->raw();
+        }
+        $company = $this->companies[$id];
+
+        return $company === null || ($company['status'] ?? null) !== self::ACTIVE ? $customer : new Node([...$customer->raw(), 'company' => $company], $customer->id());
+    }
+
+    /**
+     * The only products a customer group may buy, by identity: its shared catalog's (Adobe Commerce's B2B extension); null
+     * when it has none.
+     *
+     * @return list<string>|null
+     */
+    private function sharedCatalog(int $groupId): ?array
+    {
+        if ($this->sharedCatalogs === null) {
+            $this->sharedCatalogs = [];
+            $answer = $this->client->get('/V1/sharedCatalog/', self::searchQuery([], null, self::FIRST_PAGE));
+            foreach ($answer === null ? [] : $this->all('/V1/sharedCatalog/', []) as $catalog) {
+                $this->sharedCatalogs[$catalog->int('customer_group_id')] = $catalog->int('id');
+            }
+        }
+        $id = $this->sharedCatalogs[$groupId] ?? null;
+        if ($id === null) {
+            return null;
+        }
+
+        return $this->catalogProducts[$id] ??= GroupPrices::catalog($this->pricedProducts(), $this->required("/V1/sharedCatalog/{$id}/products")->strings(RestClient::LIST_KEY), $this->storeView()->int('website_id'));
+    }
+
     /** @return list<Node> every product, with what its groups' prices are read from */
     private function pricedProducts(): array
     {
+        if ($this->pricedProducts !== null) {
+            return $this->pricedProducts;
+        }
         $products = [];
         $page = self::FIRST_PAGE;
         do {
@@ -373,7 +426,7 @@ final class MagentoReader implements SourceReader
             ++$page;
         } while ($found !== [] && count($products) < $answer->int('total_count'));
 
-        return $products;
+        return $this->pricedProducts = $products;
     }
 
     /** @return list<Node> */

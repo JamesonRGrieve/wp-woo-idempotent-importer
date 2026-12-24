@@ -104,7 +104,7 @@ final class MagentoReaderTest extends TestCase
         $page = $this->reader($transport)->page(Kind::Customer, null, null, '');
 
         self::assertFalse($page->hasNextPage, 'two of two read: Magento would answer page 2 with page 1 again');
-        self::assertCount(1, $transport->requests);
+        self::assertCount(1, array_filter(array_column($transport->requests, 'url'), static fn(string $url): bool => str_contains($url, '/V1/customers/search')));
     }
 
     public function testIncrementalRunsAskForWhatChangedWhereMagentoCanFilter(): void

@@ -67,6 +67,11 @@ return [
             $wholesale !== null ? get_user_meta($oskar->ID, 'wcb2b_group', true) === (string) $wholesale : get_user_meta($oskar->ID, '_mirror_b2b_group', true) !== '',
             'a customer group with its prices (in wp-woo-b2b-companies when active, else as meta)',
         );
+        $lind = $wholesale !== null ? WooB2bCompanies\Wp\Store::find(WooB2bCompanies\Wp\Store::COMPANY, 'gid://magento/Company/5') : null;
+        expect(
+            $lind !== null ? in_array($oskar->ID, WooB2bCompanies\Wp\Store::company($lind)->buyers ?? [], true) : get_user_meta($oskar->ID, '_mirror_b2b_company', true) !== '',
+            'a buyer of their company',
+        );
 
         $welcome = new WC_Coupon('MAG-WELCOME5');
         expect($welcome->get_discount_type() === 'fixed_cart' && money($welcome->get_amount()) === '5.00' && money($welcome->get_minimum_amount()) === '50.00', 'cart fixed amount with a minimum subtotal');

@@ -1,0 +1,24 @@
+{
+  "request": {
+    "path": "/rest/default/V1/sharedCatalog/",
+    "query": {
+      "searchCriteria[currentPage]": 1
+    }
+  },
+  "response": {
+    "items": [
+      {
+        "id": 3,
+        "name": "Wholesale",
+        "description": "",
+        "customer_group_id": 2,
+        "type": 0,
+        "created_at": "2026-09-01 09:00:00",
+        "created_by": 1,
+        "store_id": 0,
+        "tax_class_id": 3
+      }
+    ],
+    "total_count": 1
+  }
+}

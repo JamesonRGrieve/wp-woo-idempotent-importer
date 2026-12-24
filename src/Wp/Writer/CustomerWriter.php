@@ -30,7 +30,7 @@ final class CustomerWriter implements Writer
     private const ROLE = 'customer';
     private const PASSWORD_LENGTH = 32;
     private const ADDRESS_FIELDS = ['first_name', 'last_name', 'company', 'address_1', 'address_2', 'city', 'state', 'postcode', 'country', 'phone'];
-    private const CONSUMED = ['email', 'username', 'first_name', 'last_name', 'phone', 'locale', 'note', 'created_at', 'billing', 'shipping', 'b2b_group'];
+    private const CONSUMED = ['email', 'username', 'first_name', 'last_name', 'phone', 'locale', 'note', 'created_at', 'billing', 'shipping', 'b2b_group', 'b2b_company'];
 
     public function __construct(private readonly B2bCompanies $b2b) {}
 
@@ -68,6 +68,7 @@ final class CustomerWriter implements Writer
         $id = $customer->save();
         $this->userFields($id, $f->nullableString('locale'), $f->nullableString('note'));
         $this->b2b->apply($id, $desired->gid, $f->record('b2b_group'));
+        $this->b2b->company($id, $desired->gid, $f->record('b2b_company'));
 
         return $id;
     }

@@ -56,6 +56,29 @@ namespace WooB2bCompanies {
         }
     }
 
+    final readonly class Location
+    {
+        /** @param array<string, string> $address */
+        public function __construct(public string $key, public string $name, public array $address = []) {}
+    }
+
+    final readonly class Company
+    {
+        /**
+         * @param list<int> $buyers
+         * @param list<Location> $locations
+         */
+        public function __construct(
+            public string $name,
+            public array $buyers = [],
+            public array $locations = [],
+            public int $groupId = 0,
+            public Terms $terms = new Terms(),
+            public string $taxId = '',
+            public ?string $externalId = null,
+        ) {}
+    }
+
     final readonly class Group
     {
         public function __construct(
@@ -68,11 +91,13 @@ namespace WooB2bCompanies {
 
 namespace WooB2bCompanies\Wp {
     use WooB2bCompanies\Catalog;
+    use WooB2bCompanies\Company;
     use WooB2bCompanies\Group;
     use WooB2bCompanies\PriceList;
 
     final class Store
     {
+        public const COMPANY = 'wcb2b_company';
         public const GROUP = 'wcb2b_group';
         public const PRICE_LIST = 'wcb2b_price_list';
         public const CATALOG = 'wcb2b_catalog';
@@ -82,7 +107,17 @@ namespace WooB2bCompanies\Wp {
             return null;
         }
 
-        public static function upsert(string $type, string $externalId, Group|PriceList|Catalog $record): int
+        public static function upsert(string $type, string $externalId, Company|Group|PriceList|Catalog $record): int
+        {
+            return 0;
+        }
+
+        public static function company(int $id): ?Company
+        {
+            return null;
+        }
+
+        public static function save(Company|Group|PriceList|Catalog $record, ?int $id = null): int
         {
             return 0;
         }
