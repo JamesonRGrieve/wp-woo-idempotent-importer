@@ -502,7 +502,7 @@ final class WixMapperTest extends TestCase
         foreach ([new SiteMapper(), new CategoryMapper(), new ContactMapper(), new CouponMapper(), new OrderMapper(), new BlogMapper(), new ArticleMapper(), new RedirectMapper(), new ReviewMapper()] as $mapper) {
             self::assertSame(1, $mapper->version(), $mapper::class);
         }
-        self::assertSame(4, (new ProductMapper(false))->version(), 'hidden variants became catalog flags, then pre-orders their own settings, then modifiers product options');
+        self::assertSame(5, (new ProductMapper(false))->version(), 'hidden variants became catalog flags, then pre-orders their own settings, then modifiers product options, then products sold by subscription only');
     }
 
     /** @return list<Values> */
