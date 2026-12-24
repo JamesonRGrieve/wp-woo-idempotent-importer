@@ -298,8 +298,12 @@ final class MapperTest extends TestCase
         self::assertSame(['CA:AB', 'CA:BC'], $zone->strings('locations'));
         self::assertSame('flat_rate', $zone->records('methods')[0]->string('type'));
         self::assertSame('100', $zone->records('methods')[1]->string('minimum_amount'));
-        self::assertCount(2, $zone->records('methods'));
-        self::assertStringContainsString('Heavy parcel', $desired->warnings[0]);
+        self::assertSame([], $zone->records('methods')[1]->records('bands'));
+        self::assertCount(3, $zone->records('methods'));
+        $heavy = $zone->records('methods')[2];
+        self::assertSame(['banded', '25'], [$heavy->string('type'), $heavy->string('cost')]);
+        self::assertSame([['by' => 'weight', 'limit' => 'from', 'value' => '5', 'unit' => 'kg']], $heavy->raw('bands'));
+        self::assertSame([], $desired->warnings);
     }
 
     /** @return list<Desired> */

@@ -109,7 +109,7 @@ return [
         foreach (WC_Shipping_Zones::get_zones() as $zone) {
             $methods += is_array($zone) && is_array($zone['shipping_methods'] ?? null) ? count($zone['shipping_methods']) : 0;
         }
-        expect(count(WC_Shipping_Zones::get_zones()) === 1 && $methods === 2, 'shipping zone with flat rate + free shipping (weight band reported)');
+        expect(count(WC_Shipping_Zones::get_zones()) === 1 && $methods === (class_exists(WPDesk\FS\TableRate\ShippingMethodSingle::class) ? 3 : 2), 'shipping zone with flat rate and free shipping, and the weight band in Flexible Shipping when active');
 
         $storefront = new Storefront(services()->settings(), services()->redirects(), services()->links());
         expect($storefront->target('/products/silk-scarf') === get_permalink($scarf->get_id()), 'old product URL → product');

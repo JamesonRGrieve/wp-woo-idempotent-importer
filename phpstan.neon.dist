@@ -35,6 +35,7 @@ parameters:
         - stubs/wp-woo-polylang.php
         - stubs/wp-woo-selling-plans.php
         - stubs/secure-custom-fields.php
+        - stubs/flexible-shipping.php
         - stubs/advanced-shipment-tracking.php
     bootstrapFiles:
         - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php

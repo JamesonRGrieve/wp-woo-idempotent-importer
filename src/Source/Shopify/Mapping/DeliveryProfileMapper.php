@@ -15,15 +15,18 @@ use IdempotentImporter\Support\Decimal;
 
 /**
  * Delivery profile → WooCommerce shipping zones. A flat price becomes flat rate; a zero price becomes
- * free shipping, with a minimum order amount when Shopify sets one. Every other rate (weight or price
- * bands, carrier-calculated) is reported, not approximated.
+ * free shipping, with a minimum order amount when Shopify sets one. A rate for a band of order weights or prices
+ * is a `banded` method, which needs Flexible Shipping (Wp\Writer\DeliveryProfileWriter). Carrier-calculated rates
+ * are reported, not approximated.
  */
 final class DeliveryProfileMapper implements Mapper
 {
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const RATE_DEFINITION = 'DeliveryRateDefinition';
     private const PRICE_FIELD = 'TOTAL_PRICE';
+    private const WEIGHT_FIELD = 'TOTAL_WEIGHT';
     private const AT_LEAST = 'GREATER_THAN_OR_EQUAL_TO';
+    private const AT_MOST = 'LESS_THAN_OR_EQUAL_TO';
 
     public function kind(): Kind
     {
@@ -94,24 +97,36 @@ final class DeliveryProfileMapper implements Mapper
             return "\"{$name}\" uses carrier-calculated rates.";
         }
         $price = $rate->requiredChild('price')->decimal('amount');
-        $conditions = $method->list('methodConditions');
-        $minimum = null;
-        foreach ($conditions as $condition) {
+        $bands = [];
+        foreach ($method->list('methodConditions') as $condition) {
             $criteria = $condition->requiredChild('conditionCriteria');
-            if ($condition->string('field') !== self::PRICE_FIELD || $condition->string('operator') !== self::AT_LEAST || !Decimal::isZero($price)) {
-                return "\"{$name}\" has a weight or price band, which needs a table-rate plugin.";
+            $field = $condition->string('field');
+            $operator = $condition->string('operator');
+            if (!in_array($field, [self::PRICE_FIELD, self::WEIGHT_FIELD], true) || !in_array($operator, [self::AT_LEAST, self::AT_MOST], true)) {
+                return "\"{$name}\" has a condition ({$field} {$operator}) that no shipping method here can express.";
             }
-            $minimum = $criteria->decimal('amount');
+            $weight = $field === self::WEIGHT_FIELD;
+            $bands[] = [
+                'by' => $weight ? 'weight' : 'price',
+                'limit' => $operator === self::AT_LEAST ? 'from' : 'to',
+                'value' => $criteria->decimal($weight ? 'value' : 'amount'),
+                'unit' => $weight ? (Fields::WEIGHT_UNITS[$criteria->string('unit')] ?? Fields::DEFAULT_WEIGHT_UNIT) : null,
+            ];
         }
+        $free = Decimal::isZero($price);
+        // WooCommerce's own free shipping knows one condition: a minimum amount.
+        $minimum = $free && count($bands) === 1 && $bands[0]['by'] === 'price' && $bands[0]['limit'] === 'from' ? $bands[0]['value'] : null;
+        $banded = $bands !== [] && $minimum === null;
 
         return [
             'gid' => $method->id(),
             'name' => $name,
             'description' => $method->optionalString('description'),
             'enabled' => $method->bool('active'),
-            'type' => Decimal::isZero($price) ? 'free_shipping' : 'flat_rate',
+            'type' => $banded ? 'banded' : ($free ? 'free_shipping' : 'flat_rate'),
             'cost' => $price,
             'minimum_amount' => $minimum,
+            'bands' => $banded ? $bands : [],
         ];
     }
 }

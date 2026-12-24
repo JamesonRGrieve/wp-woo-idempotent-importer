@@ -67,7 +67,8 @@ pauses and the credential hold).
 | Comments | Post comments: author name/email, body, status (published → approved, pending/unapproved → held, spam → spam, removed → trash), dates | |
 | Menus | WordPress navigation menus, nested items, links resolved to the mirrored product/category/page/post | |
 | URL redirects | 301 redirects served by the plugin | Plus automatic 301s from every old Shopify URL (`/products/…`, `/collections/…`, `/pages/…`, `/blogs/…`) to its new home. |
-| Delivery profiles (zones, flat rates, free-over-subtotal) | WooCommerce shipping zones with flat-rate and free-shipping methods | Opt-in (`shipping_zones`). Weight/price-banded rates: see Gaps. |
+| Delivery profiles (zones, flat rates, free-over-subtotal) | WooCommerce shipping zones with flat-rate and free-shipping methods | Opt-in (`shipping_zones`). |
+| Delivery rates for a band of order weights or prices | Methods of the free Flexible Shipping plugin, one rule each, in the same zones | Opt-in with the zones; the edges of a band belong to it, as in Shopify. Without that plugin the rate is left out and logged. |
 | Product reviews (no Shopify API — exported CSV from Judge.me or Shopify Product Reviews) | Product reviews (comments of type `review` with rating, verified flag) | `wp idempotent-import reviews <file.csv>`. |
 
 ## WooCommerce Square compatibility
@@ -93,7 +94,7 @@ off by default). Keep Square's system of record on WooCommerce while the importe
 | Multi-location inventory, locations, transfers, purchase orders, shipments | A multi-inventory plugin (WooCommerce Square syncs one Square location). |
 | Product video and 3D media in the product gallery | A product-video gallery plugin (files are in the media library). |
 | Returns, return policies, reverse fulfilment | A returns (RMA) plugin. |
-| Weight- or price-banded shipping rates, carrier-calculated rates | Table Rate Shipping / carrier plugins. |
+| Carrier-calculated shipping rates; delivery profiles for some products only | Carrier plugins; shipping classes. |
 | Tax configuration (Shopify calculates tax automatically) | Configure WooCommerce tax rates or WooCommerce Tax; order tax lines are mirrored. |
 | Translations, markets, multiple currencies, price lists, catalogs | WPML/Polylang + a multi-currency plugin. |
 | B2B companies, company locations, payment terms | A B2B plugin. |

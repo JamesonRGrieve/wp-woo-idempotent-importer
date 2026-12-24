@@ -13,11 +13,13 @@ use IdempotentImporter\Store\Link;
 use IdempotentImporter\Wp\Options;
 use WC_Shipping_Zone;
 use wpdb;
+use WPDesk\FS\TableRate\ShippingMethodSingle;
 
 /**
  * The default delivery profile → WooCommerce shipping zones. Rest-of-world rates go to WooCommerce's
  * "locations not covered" zone. Only methods this writer created are ever replaced or removed; methods
- * an operator added by hand stay.
+ * an operator added by hand stay. A rate for a band of weights or prices is a method of the free Flexible Shipping
+ * plugin; without that plugin it is left out and logged, never offered to every order.
  */
 final class DeliveryProfileWriter implements Writer
 {
@@ -25,6 +27,10 @@ final class DeliveryProfileWriter implements Writer
     private const REST_OF_WORLD_ZONE = 0;
     private const ZONE_SEPARATOR = '#';
     private const NO_OBJECT = 0;
+    private const BANDED = 'banded';
+    private const FLEXIBLE_SHIPPING = 'flexible_shipping_single';
+    /** Flexible Shipping rounds the cart's weight to as many decimals as its rules have. */
+    private const WEIGHT_DECIMALS = 4;
 
     public function __construct(private readonly Targets $targets, private readonly wpdb $db) {}
 
@@ -92,9 +98,14 @@ final class DeliveryProfileWriter implements Writer
         }
         $owned[$key] = [];
         foreach ($methods as $method) {
-            $type = $method->string('type');
+            $banded = $method->string('type') === self::BANDED;
+            if ($banded && !class_exists(ShippingMethodSingle::class)) {
+                $this->targets->log->warning("{$method->string('gid')}: \"{$method->string('name')}\" is for a band of order weights or prices; activate Flexible Shipping to offer it, then import again.");
+                continue;
+            }
+            $type = $banded ? self::FLEXIBLE_SHIPPING : $method->string('type');
             $instanceId = $zone->add_shipping_method($type);
-            update_option("woocommerce_{$type}_{$instanceId}_settings", array_filter([
+            update_option("woocommerce_{$type}_{$instanceId}_settings", $banded ? self::bandedSettings($method) : array_filter([
                 'title' => $method->string('name'),
                 'cost' => $type === 'flat_rate' ? $method->string('cost') : null,
                 'tax_status' => $type === 'flat_rate' ? 'taxable' : null,
@@ -111,6 +122,36 @@ final class DeliveryProfileWriter implements Writer
             $owned[$key][] = $instanceId;
         }
         update_option(self::OWNED_METHODS_OPTION, $owned, false);
+    }
+
+    /**
+     * A Flexible Shipping method with one rule: offered, at its cost, to an order inside every band.
+     *
+     * @return array<string, string>
+     */
+    private static function bandedSettings(Values $method): array
+    {
+        $unit = Options::string('woocommerce_weight_unit', 'kg');
+        $conditions = [];
+        foreach ($method->records('bands') as $band) {
+            $weight = $band->string('by') === 'weight';
+            $value = $weight
+                ? number_format((float) wc_get_weight((float) $band->string('value'), $unit, $band->string('unit')), self::WEIGHT_DECIMALS, '.', '')
+                : $band->string('value');
+            $conditions[] = ['condition_id' => $weight ? 'weight' : 'value', 'min' => '', 'max' => '', $band->string('limit') === 'from' ? 'min' : 'max' => $value];
+        }
+
+        return [
+            'method_title' => $method->string('name'),
+            'method_description' => $method->nullableString('description') ?? '',
+            'tax_status' => 'taxable',
+            'method_free_shipping' => '',
+            'method_free_shipping_label' => '',
+            'method_calculation_method' => 'sum',
+            // The package leaves out what isn't shipped.
+            'cart_calculation' => 'package',
+            'method_rules' => (string) wp_json_encode([['conditions' => $conditions, 'cost_per_order' => $method->string('cost'), 'additional_costs' => [], 'special_action' => 'none']]),
+        ];
     }
 
     /** @return array<string, list<int>> zone key => shipping method instance ids this writer created */
