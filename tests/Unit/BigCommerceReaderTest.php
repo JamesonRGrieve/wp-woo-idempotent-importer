@@ -61,7 +61,7 @@ final class BigCommerceReaderTest extends TestCase
         self::assertSame('KGS', $toque->string('weight_units'));
         self::assertNull($products[2]->optionalString('brand'), 'a product without a brand');
         self::assertSame([
-            self::STORE . '/v3/catalog/products?include=images%2Ccustom_fields&sort=id&direction=asc&page=1&limit=' . BigCommerceReader::PRODUCT_PAGE_SIZE,
+            self::STORE . '/v3/catalog/products?include=images%2Ccustom_fields%2Cmodifiers&sort=id&direction=asc&page=1&limit=' . BigCommerceReader::PRODUCT_PAGE_SIZE,
             self::STORE . '/v3/catalog/brands?id%3Ain=5&page=1&limit=250',
             self::STORE . '/v2/store',
             self::STORE . '/v3/catalog/products/111/variants?page=1&limit=250',
