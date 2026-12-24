@@ -87,12 +87,14 @@ trap 'exit 130' INT TERM
 # WP-CLI as www-data. The plugin is mounted only once WordPress has created wp-content itself (a bind
 # mount would otherwise create its parent directories as root).
 PLUGIN_MOUNT=()
+# --context=cli: `wp plugin` commands otherwise load an admin page, where a plugin just installed (WooCommerce, Polylang)
+# may redirect to its setup screen and end the command silently, with exit 0.
 wp() {
     podman run --rm -i --network "$NETWORK" --user 33:33 \
         -v "$WP_VOLUME:/var/www/html" \
         "${PLUGIN_MOUNT[@]}" \
         -v "$STATE_DIR:/state" \
-        "$WP_IMAGE" php -d memory_limit="$WP_CLI_MEMORY" /usr/local/bin/wp "$@"
+        "$WP_IMAGE" php -d memory_limit="$WP_CLI_MEMORY" /usr/local/bin/wp --context=cli "$@"
 }
 
 # MariaDB's image first runs a socket-only server to initialise, so readiness is a TCP ping: it only
@@ -164,8 +166,6 @@ wait_for_db
 wp core install --url=http://localhost --title=E2E --admin_user=e2e --admin_email=e2e@example.com --skip-email --quiet
 wp plugin install woocommerce --activate --quiet
 wp plugin install fluent-crm --version="$FLUENTCRM_VERSION" --activate
-# A FluentCRM install that silently did nothing broke every CRM source in CI (2026-12-23): say so here.
-wp plugin is-installed fluent-crm || { echo "FluentCRM $FLUENTCRM_VERSION did not install; retrying with --debug" >&2; wp plugin install fluent-crm --version="$FLUENTCRM_VERSION" --activate --debug; }
 wp plugin install fluent-boards --version="$FLUENTBOARDS_VERSION" --activate
 # A plugin can be "active" and still not load (a fatal on boot, a version it refuses): fail here, with what
 # WordPress says, rather than at the first CRM source.
