@@ -112,6 +112,11 @@ return [
         expect($refunded->get_status() === 'completed', 'the sale keeps its own status');
         $mugLine = array_values($refunded->get_items())[0];
         expect($refunded->get_qty_refunded_for_item($mugLine->get_id()) === -1, 'the returned mug is a refunded line of the sale');
+        if (class_exists(\WooReturns\Wp\Returns::class)) {
+            $kept = array_values(\WooReturns\Wp\Returns::forOrder($refunded->get_id()));
+            expect(count($kept) === 2 && $kept[0]->status->value === 'completed' && !$kept[0]->items[0]->restock, 'both returns are kept in wp-woo-returns, restocking nothing');
+            expect(in_array($mugLine->get_id(), array_map(static fn(\WooReturns\ReturnItem $item): ?int => $item->orderItemId, array_merge(...array_map(static fn(\WooReturns\ReturnRequest $return): array => $return->items, $kept))), true), 'on the line that came back');
+        }
         expect(count($returns) === 2 && services()->links()->targetId(Kind::Order, 'gid://square_online/Order/ORDER_4') === null, 'the return-only order is no order of its own');
         expect(product('gid://square_online/Item/ITEM_MUG')->get_stock_quantity() === 4, 'returns restocked nothing (Square keeps stock)');
         // ORDER_7, a no-receipt return: a return with no original order in wp-woo-returns, else kept until it's active.

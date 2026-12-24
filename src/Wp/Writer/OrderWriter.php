@@ -13,6 +13,7 @@ use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Store\Link;
 use IdempotentImporter\Support\Decimal;
 use IdempotentImporter\Wp\Comments;
+use IdempotentImporter\Wp\Companion\Returns;
 use IdempotentImporter\Wp\Dates;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
@@ -24,6 +25,7 @@ use WC_Order_Item_Fee;
 use WC_Order_Item_Product;
 use WC_Order_Item_Shipping;
 use WC_Order_Item_Tax;
+use WC_Order_Refund;
 
 /**
  * Orders and draft orders → WooCommerce orders, through the CRUD API (HPOS-safe). Totals are the source's,
@@ -173,7 +175,7 @@ final class OrderWriter implements Writer
         }
     }
 
-    /** Points the items of the order's return refunds at its rebuilt line items (by their source line). */
+    /** Points the items of the order's return refunds, and the returns kept from them, at its rebuilt line items (by their source line). */
     private static function repointReturns(WC_Order $order): void
     {
         $lineItemIds = self::lineItemIds($order);
@@ -187,6 +189,10 @@ final class OrderWriter implements Writer
                     $item->update_meta_data(self::REFUNDED_ITEM_META, (string) $lineItemIds[$gid]);
                     $item->save();
                 }
+            }
+            $repointed = wc_get_order($refund->get_id());
+            if ($repointed instanceof WC_Order_Refund) {
+                Returns::onOrder($order, $repointed);
             }
         }
     }

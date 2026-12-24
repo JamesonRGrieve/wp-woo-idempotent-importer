@@ -27,6 +27,8 @@ use WC_Order_Refund;
  * mirrors (the same Square refund) isn't counted again: the return then refunds its lines at no amount. The
  * sale order keeps the status its own source gives it. The link's target is the first sale order.
  *
+ * With wp-woo-returns active, each return on a sale is also kept there as a return, made from its refund.
+ *
  * A no-receipt return (`no_receipt`, goods sold on no order) has no sale to refund: it is written to wp-woo-returns
  * as a return with no original order (Companion\Returns). When a return has nothing else, that is the link's target.
  */
@@ -52,9 +54,14 @@ final class ReturnWriter implements Writer
         if ($orderIds === [] && $noReceipt === null) {
             throw new SourceError("{$desired->gid} returns from no order.");
         }
+        $previous = $this->entryGids($desired->gid);
         $this->removeRefunds($desired->gid);
-        foreach ($f->records('refunds') as $entry) {
+        $entries = $f->records('refunds');
+        foreach ($entries as $entry) {
             $this->refund($desired->gid, $f, $entry);
+        }
+        foreach (array_diff($previous, array_map(static fn(Values $entry): string => $entry->string('gid'), $entries)) as $gone) {
+            Returns::cancel($gone);
         }
 
         return $orderIds[0] ?? $noReceipt ?? throw new SourceError("{$desired->gid} returns from no order.");
@@ -127,6 +134,10 @@ final class ReturnWriter implements Writer
             $order->set_status($status);
             $order->save();
         }
+        $refund = wc_get_order($created->get_id());
+        if ($order instanceof WC_Order && $refund instanceof WC_Order_Refund) {
+            Returns::onOrder($order, $refund);
+        }
     }
 
     /**
@@ -135,6 +146,10 @@ final class ReturnWriter implements Writer
     private function mark(WC_Order_Refund $refund, string $gid, Values $f, Values $entry, array $lineGids): void
     {
         $refund->update_meta_data(OrderWriter::RETURN_META, $gid);
+        $refund->update_meta_data(Returns::ENTRY_META, $entry->string('gid'));
+        if ($entry->strings('refund_gids') === []) {
+            $refund->update_meta_data(Returns::EXCHANGED_META, '1');
+        }
         $meta = new WcDataMeta($refund);
         $meta->set(self::SOURCE_META, array_filter([
             'name' => $f->nullableString('name'),
@@ -198,6 +213,21 @@ final class ReturnWriter implements Writer
                 $refund->delete(true);
             }
         }
+    }
+
+    /** @return list<string> the entries of return $gid that refunds were written for */
+    private function entryGids(string $gid): array
+    {
+        $entries = [];
+        foreach ($this->refundIds($gid) as $refundId) {
+            $refund = wc_get_order($refundId);
+            $entry = $refund instanceof WC_Order_Refund ? $refund->get_meta(Returns::ENTRY_META) : '';
+            if (is_string($entry) && $entry !== '') {
+                $entries[] = $entry;
+            }
+        }
+
+        return $entries;
     }
 
     /** @return list<int> the refunds written for return $gid */

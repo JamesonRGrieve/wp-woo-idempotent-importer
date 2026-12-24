@@ -92,6 +92,12 @@ namespace WooReturns\Wp {
         }
 
         /** @throws \InvalidArgumentException */
+        public static function save(ReturnRequest $return, ?int $id = null): int
+        {
+            return 0;
+        }
+
+        /** @throws \InvalidArgumentException */
         public static function upsert(string $externalId, ReturnRequest $return): int
         {
             return 0;
