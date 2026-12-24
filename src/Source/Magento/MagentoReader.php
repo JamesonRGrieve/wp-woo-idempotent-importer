@@ -473,14 +473,15 @@ final class MagentoReader implements SourceReader
         }
         $seen = [$locales[$this->storeCode] ?? null];
         $readers = [];
-        foreach ($this->clientFor === null ? [] : $this->views() as $view) {
+        $clientFor = $this->clientFor;
+        foreach ($clientFor === null ? [] : $this->views() as $view) {
             $code = $view->string('code');
             $locale = $locales[$code] ?? null;
-            if ($locale === null || in_array($locale, $seen, true) || $view->int('store_group_id') !== $this->storeView()->int('store_group_id') || (int) ($view->optionalInt('is_active') ?? 1) !== 1) {
+            if ($clientFor === null || $locale === null || in_array($locale, $seen, true) || $view->int('store_group_id') !== $this->storeView()->int('store_group_id') || (int) ($view->optionalInt('is_active') ?? 1) !== 1) {
                 continue;
             }
             $seen[] = $locale;
-            $reader = new self(($this->clientFor)($code), $code);
+            $reader = new self($clientFor($code), $code);
             [$reader->configs, $reader->views, $reader->groups] = [$this->configs(), $this->views(), $this->groups()];
             $readers[$locale] = $reader;
         }

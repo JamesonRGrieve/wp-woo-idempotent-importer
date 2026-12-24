@@ -406,7 +406,7 @@ final class LightspeedMapperTest extends TestCase
         }
         self::assertSame(['gid://lightspeed/Product/501@fr_CA', 'gid://lightspeed/Product/502@fr_CA', 'gid://lightspeed/Product/503@fr_CA'], array_keys($products), 'none in a language the shop has switched off');
         self::assertSame(['Tasse en grès', 'tasse-en-gres'], [$products['gid://lightspeed/Product/501@fr_CA']?->fields['name'], $products['gid://lightspeed/Product/501@fr_CA']?->fields['slug']]);
-        self::assertContains('Ardoise', array_merge(...array_map(array_values(...), array_values((array) $products['gid://lightspeed/Product/502@fr_CA']?->fields['options']))));
+        self::assertSame(['Colour' => ['Slate' => 'Ardoise']], $products['gid://lightspeed/Product/502@fr_CA']?->fields['options'], 'the option value alone');
         self::assertNull($products['gid://lightspeed/Product/503@fr_CA'], 'a product with no words in the language has no translation');
     }
 
