@@ -22,7 +22,7 @@ use IdempotentImporter\Support\Decimal;
  * product category. A product with variations is a variable
  * product with a variation per Pipedrive variation (its name as the value of a "Variation" attribute, its own price
  * in that currency, else the product's); without them, a simple product. Pipedrive keeps no stock, so stock is
- * unmanaged. Its prices in other currencies, unit, tax percentage, billing frequency, owner and the account's own
+ * unmanaged. Its prices in other currencies are the variant's (Wp\CurrencyPrices). Its unit, tax percentage, billing frequency, owner and the account's own
  * product fields are meta; one billed again and again is sold on its plan only (PlanMapper).
  */
 final class ProductMapper implements Mapper
@@ -30,7 +30,7 @@ final class ProductMapper implements Mapper
     public const GENERATED_SKU_PREFIX = 'pipedrive-';
     public const VARIATION_ATTRIBUTE = 'Variation';
 
-    private const VERSION = 2;
+    private const VERSION = 3;
     private const DETAILS = ['unit', 'tax', 'prices', 'billing_frequency', 'billing_frequency_cycles', 'owner_id', 'visible_to', 'is_linkable', 'custom_fields'];
 
     public function __construct(private readonly bool $generateMissingSkus) {}
@@ -55,7 +55,7 @@ final class ProductMapper implements Mapper
         $simple = $variations === [];
         $code = $node->optionalString('code');
         $variants = $simple
-            ? [$this->variant(Fields::id('Variant', $id), $title, 1, $code ?? ($this->generateMissingSkus ? self::GENERATED_SKU_PREFIX . $id : null), $price ?? '0', $cost, [])]
+            ? [$this->variant(Fields::id('Variant', $id), $title, 1, $code ?? ($this->generateMissingSkus ? self::GENERATED_SKU_PREFIX . $id : null), $price ?? '0', $cost, [], self::otherPrices($node, $currency))]
             : array_map(fn(Node $variation, int $index): array => $this->variant(
                 Fields::id('Variation', $variation->int('id')),
                 $variation->string('name'),
@@ -64,6 +64,7 @@ final class ProductMapper implements Mapper
                 self::price($variation, $currency)[0] ?? $price ?? '0',
                 null,
                 [self::VARIATION_ATTRIBUTE => $variation->string('name')],
+                self::otherPrices($variation, $currency) ?: self::otherPrices($node, $currency),
             ), $variations, array_keys($variations));
         $category = $node->optionalString('category');
 
@@ -104,12 +105,28 @@ final class ProductMapper implements Mapper
         return [null, null];
     }
 
+    /** @return list<array{currency: string, regular_price: string, sale_price: null}> a product's or variation's prices in every other currency */
+    private static function otherPrices(Node $item, string $currency): array
+    {
+        $prices = [];
+        foreach (is_array($item->raw()['prices'] ?? null) ? $item->list('prices') : [] as $price) {
+            $other = $price->optionalString('currency');
+            $amount = $price->optionalDecimal('price');
+            if ($other !== null && $other !== $currency && $amount !== null) {
+                $prices[] = ['currency' => $other, 'regular_price' => Decimal::normalise($amount), 'sale_price' => null];
+            }
+        }
+
+        return $prices;
+    }
+
     /**
      * @param array<string, string> $options
+     * @param list<array{currency: string, regular_price: string, sale_price: null}> $currencyPrices
      *
      * @return array<string, mixed>
      */
-    private function variant(string $gid, string $title, int $position, ?string $sku, string $price, ?string $cost, array $options): array
+    private function variant(string $gid, string $title, int $position, ?string $sku, string $price, ?string $cost, array $options, array $currencyPrices): array
     {
         return [
             'gid' => $gid,
@@ -120,6 +137,7 @@ final class ProductMapper implements Mapper
             'regular_price' => Decimal::normalise($price),
             'sale_price' => null,
             'cost' => $cost,
+            'currency_prices' => $currencyPrices,
             'weight' => null,
             'virtual' => false,
             'taxable' => true,

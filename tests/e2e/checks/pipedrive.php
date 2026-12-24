@@ -26,6 +26,7 @@ return [
         expect(fluentNoteTypes(fluentContact('gid://pipedrive/Person/202')) === ['call'], "the call is on its other participant's profile too");
         expect(fluentCompanyField(fluentCompany('gid://pipedrive/Organization/101'), 'pipedrive_f0e1d2c3b4a5968778695a4b3c2d1e0f9a8b7c6d') === 'Gold', 'custom organization fields');
         $clay = product('gid://pipedrive/Product/301');
+        expect($clay->get_meta('_price_USD') === '31' && $clay->get_meta('_wcml_custom_prices_status') === '1', "its US dollar price, for WPML's free multi-currency plugin");
         expect($clay->get_regular_price() === '42.5' && $clay->get_sku() === 'PD-CLAY', 'a product at its price in the default currency');
         expect(wp_get_post_terms($clay->get_id(), 'product_cat', ['fields' => 'names']) === ['Clay'], 'its category');
         $class = product('gid://pipedrive/Product/302');

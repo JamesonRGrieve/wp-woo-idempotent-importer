@@ -18,6 +18,7 @@ use IdempotentImporter\Wp\Companion\PlanOnly;
 use IdempotentImporter\Wp\Companion\PreOrders;
 use IdempotentImporter\Wp\Companion\ProductOptions;
 use IdempotentImporter\Wp\Companion\StockLocations;
+use IdempotentImporter\Wp\CurrencyPrices;
 use IdempotentImporter\Wp\CustomFieldValues;
 use IdempotentImporter\Wp\GlobalAttributes;
 use IdempotentImporter\Wp\Meta\MetaSync;
@@ -227,6 +228,7 @@ final class ProductWriter implements Writer
             $product->set_cogs_value($cost === null ? null : (float) $cost);
         }
         $meta = new WcDataMeta($product);
+        CurrencyPrices::apply($meta, $variant);
         MetaSync::fields($meta, [
             '_mirror_variant_gid' => $variant->string('gid'),
             '_mirror_gtin' => $gtin,

@@ -104,6 +104,7 @@ final class PipedriveMapperTest extends TestCase
         self::assertTrue($clay->bool('simple'));
         $variant = $clay->records('variants')[0];
         self::assertSame(['42.5', '18.25', 'PD-CLAY'], [$variant->string('regular_price'), $variant->nullableString('cost'), $variant->nullableString('sku')], 'the price in the default currency');
+        self::assertSame([['currency' => 'USD', 'regular_price' => '31', 'sale_price' => null]], $variant->raw('currency_prices'));
         self::assertSame(['gid://pipedrive/Category/71'], $clay->strings('collections'));
         self::assertCount(2, $clay->record('product')?->records('prices') ?? [], 'every currency\'s price is meta');
         self::assertFalse($class->bool('simple'));
