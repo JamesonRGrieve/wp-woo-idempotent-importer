@@ -2,7 +2,7 @@
   "request": {
     "path": "/rest/default/V1/products",
     "query": {
-      "fields": "items[id,sku,type_id,status,visibility,price,tier_prices,custom_attributes,extension_attributes[website_ids,configurable_product_links]],total_count",
+      "fields": "items[id,sku,type_id,status,visibility,price,tier_prices,custom_attributes,extension_attributes[website_ids,configurable_product_links]],search_criteria,total_count",
       "searchCriteria[currentPage]": 1
     }
   },
@@ -228,6 +228,11 @@
         ]
       }
     ],
+    "search_criteria": {
+      "filter_groups": [],
+      "page_size": 100,
+      "current_page": 1
+    },
     "total_count": 6
   }
 }

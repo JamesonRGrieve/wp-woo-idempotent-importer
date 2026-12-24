@@ -420,7 +420,7 @@ final class MagentoReader implements SourceReader
         $products = [];
         $page = self::FIRST_PAGE;
         do {
-            $answer = $this->required('/V1/products', [...self::searchQuery([], 'entity_id', $page), 'fields' => 'items[' . GroupPrices::FIELDS . '],total_count']);
+            $answer = $this->required('/V1/products', [...self::searchQuery([], 'entity_id', $page), 'fields' => 'items[' . GroupPrices::FIELDS . '],search_criteria,total_count']);
             $found = $answer->list('items');
             $products = [...$products, ...$found];
             ++$page;

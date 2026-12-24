@@ -19,6 +19,11 @@
         "tax_class_id": 3
       }
     ],
+    "search_criteria": {
+      "filter_groups": [],
+      "page_size": 100,
+      "current_page": 1
+    },
     "total_count": 1
   }
 }
