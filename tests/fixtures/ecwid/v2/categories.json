@@ -31,7 +31,8 @@
         },
         "name": "Candles",
         "nameTranslated": {
-          "en": "Candles"
+          "en": "Candles",
+          "fr": "Bougies"
         },
         "origin": "ECWID",
         "url": "https://cedarwick.example/products/candles",

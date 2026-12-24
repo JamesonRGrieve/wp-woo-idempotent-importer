@@ -10,8 +10,10 @@ use DateTimeImmutable;
 use IdempotentImporter\Http\HttpTransport;
 use IdempotentImporter\Http\RateLimit;
 use IdempotentImporter\Http\Sleeper;
+use IdempotentImporter\Mapping\TranslationContract;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Ecwid\Mapping\PlanMapper;
+use IdempotentImporter\Source\Ecwid\Mapping\TranslationMapper;
 use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\Page;
@@ -105,6 +107,9 @@ final class EcwidReader implements SourceReader
         if ($kind === Kind::SellingPlan) {
             return $this->plans(self::offset($cursor));
         }
+        if ($kind === Kind::CollectionTranslation || $kind === Kind::ProductTranslation) {
+            return $this->translations($kind === Kind::ProductTranslation ? Kind::Product : Kind::Collection, self::offset($cursor));
+        }
         if ($kind === Kind::Subscription) {
             return $this->subscriptions(self::offset($cursor));
         }
@@ -130,6 +135,29 @@ final class EcwidReader implements SourceReader
             foreach (PlanMapper::charges($product) as $charge) {
                 $gid = PlanMapper::gid($product->int('id'), $charge->string('recurringInterval'), $charge->optionalInt('recurringIntervalCount') ?? 1);
                 $nodes[] = new Node(['id' => $gid, 'product' => $product->raw(), 'charge' => $charge->raw()], $gid);
+            }
+        }
+
+        return new Page($nodes, $next !== null, $next);
+    }
+
+    /** One page of categories or products, once for each other language of the store they are named in. */
+    private function translations(Kind $translated, int $offset): Page
+    {
+        $languages = $this->profile()->child('languages');
+        $own = $languages?->optionalString('defaultLanguage');
+        $enabled = $languages?->raw()['enabledLanguages'] ?? null;
+        if ($own === null || !is_array($enabled) || count($enabled) < 2) {
+            return new Page([], false, null);
+        }
+        [$path, $type, $query] = self::LISTS[$translated->value];
+        [$items, $next] = $this->listed($path, $query, $offset);
+        $nodes = [];
+        foreach ($items as $item) {
+            $original = $this->assemble($translated, $type, $item);
+            foreach (TranslationMapper::languages($original, array_values(array_filter($enabled, is_string(...))), $own) as $language) {
+                $gid = TranslationContract::gid($original->id(), $language);
+                $nodes[] = new Node(['id' => $gid, 'item' => $original->raw(), 'language' => $language, 'from' => $own], $gid);
             }
         }
 

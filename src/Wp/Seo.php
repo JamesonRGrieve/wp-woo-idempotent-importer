@@ -20,6 +20,9 @@ final class Seo
     private const TITLE_KEYS = ['_mirror_seo_title', '_yoast_wpseo_title', 'rank_math_title'];
     private const DESCRIPTION_KEYS = ['_mirror_seo_description', '_yoast_wpseo_metadesc', 'rank_math_description'];
 
+    /** Every key an SEO text is written to. */
+    public const KEYS = [...self::TITLE_KEYS, ...self::DESCRIPTION_KEYS];
+
     /** @param array{title: ?string, description: ?string} $seo */
     public static function write(MetaTarget $target, array $seo): void
     {

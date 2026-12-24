@@ -12,7 +12,8 @@
     "inStock": true,
     "name": "Wax melt sampler",
     "nameTranslated": {
-      "en": "Wax melt sampler"
+      "en": "Wax melt sampler",
+      "fr": "Assortiment de fondants"
     },
     "price": 14,
     "priceInProductList": 14,
@@ -142,7 +143,8 @@
             },
             "value": "Fir",
             "valueTranslated": {
-              "en": "Fir"
+              "en": "Fir",
+              "fr": "Sapin"
             }
           }
         ],
@@ -188,7 +190,8 @@
             },
             "value": "Birch",
             "valueTranslated": {
-              "en": "Birch"
+              "en": "Birch",
+              "fr": "Bouleau"
             }
           }
         ],
@@ -221,7 +224,8 @@
     "originalImageUrl": "http://ecwid-fake:8080/images/ecw-melt-sampler.png",
     "description": "<p>Six soy wax melts.</p>",
     "descriptionTranslated": {
-      "en": "<p>Six soy wax melts.</p>"
+      "en": "<p>Six soy wax melts.</p>",
+      "fr": "<p>Six fondants de soja.</p>"
     }
   }
 }

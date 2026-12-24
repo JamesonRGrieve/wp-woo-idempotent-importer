@@ -92,6 +92,12 @@ final readonly class Settings
         if (in_array(Kind::Product, $kinds, true)) {
             $kinds[] = Kind::SellingPlan;
         }
+        // Translations follow what they translate.
+        foreach ([[Kind::Collection, Kind::CollectionTranslation], [Kind::Product, Kind::ProductTranslation]] as [$translated, $translation]) {
+            if (in_array($translated, $kinds, true)) {
+                $kinds[] = $translation;
+            }
+        }
         if ((bool) $value('shipping_zones')) {
             $kinds[] = Kind::DeliveryProfile;
         }

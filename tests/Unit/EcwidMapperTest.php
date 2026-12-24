@@ -26,6 +26,7 @@ use IdempotentImporter\Source\Ecwid\Mapping\ProductMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\ReviewMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\ShopMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\SubscriptionMapper;
+use IdempotentImporter\Source\Ecwid\Mapping\TranslationMapper;
 use IdempotentImporter\Source\Ecwid\Mapping\UrlRedirectMapper;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Tests\Support\FixtureResponder;
@@ -147,6 +148,36 @@ final class EcwidMapperTest extends TestCase
         self::assertNull($diffuser->nullableString('brand'));
         self::assertSame(['"Sample diffuser" has 1 variant(s) without a SKU; WooCommerce Square needs one on each.'], $desired[2]->warnings);
         self::assertSame('ecwid-9203', Values::of((new ProductMapper(true))->map($this->nodes('v1', Kind::Product)[2]))->records('variants')[0]->nullableString('sku'));
+    }
+
+    public function testTranslations(): void
+    {
+        [$candles] = $this->desired('v1', Kind::CollectionTranslation, new TranslationMapper(Kind::CollectionTranslation, new CategoryMapper()));
+        self::assertSame('gid://ecwid/Category/9101@fr', $candles->gid);
+        self::assertSame(['Bougies', 'bougies-fr', '<p>Hand-poured soy candles.</p>'], [$candles->fields['name'], $candles->fields['slug'], $candles->fields['description_html']], "without a translation, the store's own words");
+
+        $mapper = new TranslationMapper(Kind::ProductTranslation, new ProductMapper(false));
+        $products = $this->nodes('v1', Kind::ProductTranslation);
+        self::assertSame(['gid://ecwid/Product/9202@fr'], array_map(static fn(Node $node): string => $node->id(), $products), 'only what is named in the language');
+        $melts = $mapper->map($products[0]);
+        self::assertNotNull($melts);
+        self::assertSame(['gid://ecwid/Product/9202', 'en', 'fr'], [$melts->fields['of'], $melts->fields['from'], $melts->fields['language']]);
+        self::assertSame(['Assortiment de fondants', 'assortiment-de-fondants'], [$melts->fields['name'], $melts->fields['slug']]);
+        self::assertSame(['Scent' => ['Fir' => 'Sapin', 'Birch' => 'Bouleau']], $melts->fields['options']);
+
+        $item = $products[0]->raw()['item'];
+        self::assertIsArray($item);
+        $changed = static fn(array $change): mixed => $mapper->map(new Node([...$products[0]->raw(), 'item' => [...$item, ...$change]], $products[0]->id()))?->fields['revision'];
+        self::assertNotSame($melts->fields['revision'], $changed(['categoryIds' => []]), 'the translation repeats its categories');
+        self::assertSame($melts->fields['revision'], $changed(['combinations' => self::sold($item['combinations'])]), 'the companion keeps stock and prices in step');
+    }
+
+    /** @return list<mixed> the variations with other stock */
+    private static function sold(mixed $combinations): array
+    {
+        self::assertIsArray($combinations);
+
+        return array_values(array_map(static fn(mixed $combination): mixed => is_array($combination) ? [...$combination, 'unlimited' => false, 'quantity' => 1] : $combination, $combinations));
     }
 
     public function testSellingPlans(): void

@@ -17,7 +17,11 @@ enum Kind: string
     case File = 'file';
     case Media = 'media';
     case Collection = 'collection';
+    /** A category in another language: a translation held by wp-woo-polylang. */
+    case CollectionTranslation = 'collection_translation';
     case Product = 'product';
+    /** A product in another language: a translation held by wp-woo-polylang. */
+    case ProductTranslation = 'product_translation';
     case Variant = 'variant';
     /** A way to buy products every so often: a plan of wp-woo-selling-plans. */
     case SellingPlan = 'selling_plan';
@@ -72,7 +76,9 @@ enum Kind: string
         self::Shop,
         self::File,
         self::Collection,
+        self::CollectionTranslation,
         self::Product,
+        self::ProductTranslation,
         self::SellingPlan,
         self::Customer,
         self::Subscription,

@@ -44,6 +44,7 @@ use IdempotentImporter\Wp\OwnerUsers;
 use IdempotentImporter\Wp\WpHttpTransport;
 use IdempotentImporter\Wp\Writer\ArticleWriter;
 use IdempotentImporter\Wp\Writer\BoardTaskWriter;
+use IdempotentImporter\Wp\Writer\CollectionTranslationWriter;
 use IdempotentImporter\Wp\Writer\CommentWriter;
 use IdempotentImporter\Wp\Writer\ContactWriter;
 use IdempotentImporter\Wp\Writer\ContentItemWriter;
@@ -61,6 +62,7 @@ use IdempotentImporter\Wp\Writer\LoyaltyWriter;
 use IdempotentImporter\Wp\Writer\MenuWriter;
 use IdempotentImporter\Wp\Writer\OrderWriter;
 use IdempotentImporter\Wp\Writer\PageWriter;
+use IdempotentImporter\Wp\Writer\ProductTranslationWriter;
 use IdempotentImporter\Wp\Writer\ProductWriter;
 use IdempotentImporter\Wp\Writer\QuoteWriter;
 use IdempotentImporter\Wp\Writer\ReturnWriter;
@@ -240,6 +242,8 @@ final class Services
             new FileWriter($targets),
             new TermWriter(Kind::Collection, 'product_cat', $targets),
             new ProductWriter($targets, new CatalogMode($this->log()), new PreOrders($this->log()), new Bundles($targets, $this->log()), new Composites($this->log()), new StockLocations($this->log()), new ProductOptions($this->log()), new PlanOnly($this->log())),
+            new CollectionTranslationWriter($targets),
+            new ProductTranslationWriter($targets),
             new SellingPlanWriter($targets),
             new SubscriptionWriter($targets),
             new CustomerWriter(new B2bCompanies($targets, $this->log())),
