@@ -56,7 +56,8 @@ return [
         expect($order->get_customer_id() === user('gid://magento/Customer/41')->ID, 'linked to its customer');
         expect(count(wc_get_order_notes(['order_id' => $order->get_id()])) >= 2, 'shipment and comment notes');
         $parcels = $order->get_meta('_wc_shipment_tracking_items');
-        expect(is_array($parcels) && count($parcels) === 1 && ($parcels[0]['tracking_number'] ?? null) === 'LM987654321CA', 'the tracking number, where Advanced Shipment Tracking reads it');
+        $parcel = is_array($parcels) ? ($parcels[0] ?? null) : null;
+        expect(is_array($parcels) && count($parcels) === 1 && is_array($parcel) && ($parcel['tracking_number'] ?? null) === 'LM987654321CA', 'the tracking number, where Advanced Shipment Tracking reads it');
         expect(order(Kind::Order, 'gid://magento/Order/502')->get_status() === 'pending', 'new guest order → pending');
         expect(product('gid://magento/Product/11')->get_stock_quantity() === 7, 'mirroring orders did not reduce stock');
 
