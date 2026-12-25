@@ -765,13 +765,6 @@ final class SquareOnlineReader implements SourceReader
         return self::unique($ids);
     }
 
-    private function one(string $path, string $field, string $type): ?Node
-    {
-        $object = $this->client->get($path)?->child($field);
-
-        return $object === null ? null : self::identified($type, $object->string('id'), $object->raw());
-    }
-
     private function merchant(): Node
     {
         return $this->merchant ??= $this->required('/v2/merchants/' . self::ME)->requiredChild('merchant');
