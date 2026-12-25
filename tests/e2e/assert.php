@@ -279,7 +279,7 @@ function checksum(): string
 function selectSource(string $source): void
 {
     $settings = Options::array(Settings::OPTION);
-    $settings['source'] = $source;
+    $settings = [...$settings, 'source' => $source, 'store_settings' => true, 'shipping_zones' => true];
     update_option(Settings::OPTION, $settings, false);
 }
 
