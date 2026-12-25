@@ -17,14 +17,15 @@ use IdempotentImporter\Source\Node;
  * as both billing and shipping address (WooCommerce keeps one of each). Every saved address, the customer
  * group, tax-exempt category, store credit, attributes, form fields, channels and marketing consent are
  * mirrored as meta. A customer group is `b2b_group` (B2bContract), sold through wp-woo-b2b-companies: its
- * store-wide percentage discount, its product rules that set a price, and its category access. Its other
- * rules (a fixed amount off, category discounts, price lists) have no equivalent there and are warned of.
+ * store-wide percentage discount, its product rules that set a price, the prices of its price list, and its category access. Its other
+ * rules (a fixed amount off, category discounts) and a price list's prices for larger quantities have no equivalent there and are warned of.
  */
 final class CustomerMapper implements Mapper
 {
     public const USERNAME_PREFIX = 'bigcommerce-';
 
-    private const VERSION = 2;
+    private const VERSION = 3;
+    private const PRICE_LIST = 'price_list';
     private const DETAILS = [
         'company', 'customer_group_id', 'tax_exempt_category', 'registration_ip_address', 'store_credit_amounts',
         'attributes', 'form_fields', 'accepts_product_review_abandoned_cart_emails', 'origin_channel_id', 'channel_ids',
@@ -92,7 +93,12 @@ final class CustomerMapper implements Mapper
             $method = $rule->optionalString('method');
             $amount = (float) ($rule->optionalDecimal('amount') ?? '0');
             $productId = $rule->optionalInt('product_id');
-            if ($type === 'all' && $method === 'percent') {
+            if ($type === self::PRICE_LIST) {
+                [$prices, $tiered] = self::priceList($group);
+                if ($tiered) {
+                    $warnings[] = "Customer group \"{$name}\" has a price list with lower prices for larger quantities, which wp-woo-b2b-companies can't apply; its members pay the price for one.";
+                }
+            } elseif ($type === 'all' && $method === 'percent') {
                 $discount = $amount;
             } elseif ($type === 'product' && $method === 'price' && $productId !== null) {
                 $prices[] = ['product_gid' => Fields::productId($productId), 'price' => $amount];
@@ -108,5 +114,26 @@ final class CustomerMapper implements Mapper
         };
 
         return B2bContract::group(Fields::id('CustomerGroup', $group->int('id')), $name, $discount, $prices, $catalog);
+    }
+
+    /**
+     * What the group's price list has each variant cost (its sale price, if it has one), and whether it has prices for larger
+     * quantities.
+     *
+     * @return array{0: list<array{variant_gid: string, price: float}>, 1: bool}
+     */
+    private static function priceList(Node $group): array
+    {
+        $prices = [];
+        $tiered = false;
+        foreach ($group->list('price_records') as $record) {
+            $price = $record->optionalDecimal('calculated_price') ?? $record->optionalDecimal('price');
+            if ($price !== null) {
+                $prices[] = ['variant_gid' => Fields::variantId($record->int('variant_id')), 'price' => (float) $price];
+            }
+            $tiered = $tiered || ($record->raw()['bulk_pricing_tiers'] ?? []) !== [];
+        }
+
+        return [$prices, $tiered];
     }
 }

@@ -64,10 +64,11 @@ final class BigCommerceReaderTest extends TestCase
             self::STORE . '/v3/catalog/products?include=images%2Ccustom_fields%2Cmodifiers&sort=id&direction=asc&page=1&limit=' . BigCommerceReader::PRODUCT_PAGE_SIZE,
             self::STORE . '/v3/catalog/brands?id%3Ain=5&page=1&limit=250',
             self::STORE . '/v2/store',
+            self::STORE . '/v3/inventory/items?product_id%3Ain=111%2C112&page=1&limit=250',
             self::STORE . '/v3/catalog/products/111/variants?page=1&limit=250',
             self::STORE . '/v3/catalog/products/112/variants?page=1&limit=250',
             self::STORE . '/v3/catalog/products/113/variants?page=1&limit=250',
-        ], array_column($transport->requests, 'url'), 'one brand read per page, the store once, each product\'s variants');
+        ], array_column($transport->requests, 'url'), 'one brand read per page, the store once, the stock by location of what tracks any, each product\'s variants');
     }
 
     public function testV3ListsArePagedByPageNumberUntilTheLastPage(): void
@@ -83,6 +84,33 @@ final class BigCommerceReaderTest extends TestCase
         self::assertStringContainsString('/v3/customers?include=addresses%2Cstorecredit%2Cattributes%2Cformfields&sort=date_created%3Aasc&page=1&limit=250', $transport->requests[0]['url']);
         self::assertStringContainsString('page=2', $transport->requests[1]['url']);
         self::assertCount(2, array_filter(array_column($transport->requests, 'url'), static fn(string $url): bool => str_contains($url, '/v3/customers')), 'meta.pagination says there are two pages');
+    }
+
+    public function testAGroupsPriceListIsReadOnceWithTheListsItFallsBackTo(): void
+    {
+        $transport = self::transport('v2');
+        $reader = $this->reader($transport);
+
+        $this->all($reader, Kind::Customer);
+        $maya = $this->all($reader, Kind::Customer)[2];
+
+        $prices = [];
+        foreach ($maya->requiredChild('customer_group')->list('price_records') as $record) {
+            $prices[$record->int('variant_id')] = $record->int('price_list_id');
+        }
+        self::assertSame([1121 => 7, 1110 => 8], $prices, "a variant's first price wins");
+        self::assertCount(2, array_filter(array_column($transport->requests, 'url'), static fn(string $url): bool => str_contains($url, '/records?currency=CAD')));
+    }
+
+    public function testAnInactivePriceListGivesNoPrices(): void
+    {
+        $inactive = new HttpResponse(200, '{"data":{"id":7,"name":"Dealer prices","active":false}}');
+        $groups = new HttpResponse(200, '[{"id":5,"name":"Dealers","discount_rules":[{"type":"price_list","price_list_id":7}]}]');
+        $customers = new HttpResponse(200, '{"data":[{"id":43,"customer_group_id":5}],"meta":{"pagination":{"total_pages":1}}}');
+
+        $page = $this->reader(new ScriptedTransport(new FixtureResponder('bigcommerce', 'v2'), [$customers, $groups, $inactive]))->page(Kind::Customer, null, null, '');
+
+        self::assertSame([], $page->nodes[0]->requiredChild('customer_group')->list('price_records'));
     }
 
     public function testDiscountsAreCouponsThenPromotionsWithTheirCodes(): void

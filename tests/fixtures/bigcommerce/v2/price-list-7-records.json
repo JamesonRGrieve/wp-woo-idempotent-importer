@@ -1,0 +1,33 @@
+{
+  "request": {
+    "path": "/stores/bcfix123/v3/pricelists/7/records",
+    "query": {
+      "currency": "CAD"
+    }
+  },
+  "response": {
+    "data": [
+      {
+        "calculated_price": 22.5,
+        "date_created": "2026-08-01T10:00:00+00:00",
+        "date_modified": "2026-08-01T10:00:00+00:00",
+        "price_list_id": 7,
+        "variant_id": 1121,
+        "product_id": 112,
+        "currency": "CAD",
+        "price": 25.0,
+        "sale_price": 22.5,
+        "bulk_pricing_tiers": []
+      }
+    ],
+    "meta": {
+      "pagination": {
+        "total": 1,
+        "count": 1,
+        "per_page": 250,
+        "current_page": 1,
+        "total_pages": 1
+      }
+    }
+  }
+}

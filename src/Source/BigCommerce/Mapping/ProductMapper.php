@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\BigCommerce\Mapping;
 
 use IdempotentImporter\Mapping\CatalogContract;
 use IdempotentImporter\Mapping\Desired;
+use IdempotentImporter\Mapping\LocationStockContract;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\PreorderContract;
 use IdempotentImporter\Mapping\ProductOptionsContract;
@@ -23,7 +24,8 @@ use IdempotentImporter\Support\Decimal;
  * Fields::variantId); a product whose only variant has no option values is a simple product (its base
  * variant). A variant's price, sale price, cost and weight fall back to the product's when BigCommerce
  * leaves them unset (null); a zero sale price or cost means none. Stock follows the product's inventory
- * tracking (none, the product, or each variant). Hidden products are kept private. The images are the
+ * tracking (none, the product, or each variant): BigCommerce's catalog counts the default location, which sells
+ * online; the stock at the others is `location_stock` (LocationStockContract). Hidden products are kept private. The images are the
  * featured (thumbnail) image then the rest by sort order; the brand becomes the WooCommerce brand; the old
  * storefront URL redirects to it. A hidden price (with its label), an unavailable product and a variant whose
  * purchasing is disabled (with its message) are the `catalog` flags (CatalogContract); a pre-order product's release
@@ -37,7 +39,7 @@ final class ProductMapper implements Mapper
     public const GENERATED_SKU_PREFIX = 'bigcommerce-';
     public const DIGITAL = 'digital';
 
-    private const VERSION = 4;
+    private const VERSION = 5;
     /** BigCommerce's modifier types. A list of products is a choice only while it doesn't add the picked product's price. */
     private const MODIFIER_TYPES = [
         'text' => ProductOptionsContract::TEXT,
@@ -61,7 +63,10 @@ final class ProductMapper implements Mapper
     private const PREORDER = 'preorder';
     /** BigCommerce's placeholder for the release date in a pre-order message. */
     private const DATE_PLACEHOLDER = '%%DATE%%';
-    private const TRACK_NONE = 'none';
+    public const TRACK_NONE = 'none';
+    /** Every store has it, as its default shipping origin (BigCommerce's Locations API). */
+    private const DEFAULT_LOCATION = 1;
+    private const LOCATION_PREFIX = 'bigcommerce-';
     private const TRACK_PRODUCT = 'product';
     private const TRACK_VARIANT = 'variant';
     private const DETAILS = [
@@ -190,6 +195,7 @@ final class ProductMapper implements Mapper
             'taxable' => true,
             'manage_stock' => $manageStock,
             'stock_quantity' => $manageStock ? max(0, $stock ?? 0) : null,
+            'location_stock' => $manageStock ? self::locationStock($variant, max(0, $stock ?? 0)) : null,
             'backorders' => false,
             'image' => $image,
             'options' => $options,
@@ -202,6 +208,28 @@ final class ProductMapper implements Mapper
                 purchaseMessage: $variant->optionalString('purchasing_disabled_message'),
             ),
         ];
+    }
+
+    /**
+     * The stock at each location, when there is any but the default one: that one has the catalog's stock.
+     *
+     * @return list<array{key: string, name: string, quantity: int, sellable: bool}>|null
+     */
+    private static function locationStock(Node $variant, int $stock): ?array
+    {
+        $default = null;
+        $others = [];
+        foreach ($variant->list('locations') as $location) {
+            $id = $location->int('location_id');
+            $name = $location->optionalString('location_name');
+            if ($id === self::DEFAULT_LOCATION) {
+                $default = $name;
+            } elseif (($location->raw()['location_enabled'] ?? true) !== false) {
+                $others[] = LocationStockContract::level(self::LOCATION_PREFIX . $id, $name, max(0, $location->optionalInt('available_to_sell') ?? 0), false);
+            }
+        }
+
+        return $others === [] ? null : LocationStockContract::stock([LocationStockContract::level(self::LOCATION_PREFIX . self::DEFAULT_LOCATION, $default, $stock, true), ...$others]);
     }
 
     /**

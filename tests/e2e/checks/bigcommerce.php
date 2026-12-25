@@ -59,6 +59,11 @@ return [
         $toque = product('gid://bigcommerce/Product/112');
         expect($toque instanceof WC_Product_Variable && count($toque->get_children()) === 2, 'the toque is variable with 2 variations');
         $navyId = target(Kind::Variant, 'gid://bigcommerce/Variant/1122');
+        $levels = class_exists(WooStockLocations\Wp\StockLocations::class) ? WooStockLocations\Wp\StockLocations::levels($mug) : null;
+        expect(
+            $levels !== null ? $levels->levels === ['bigcommerce-1' => 12, 'bigcommerce-2' => 3] : $mug->get_meta('_mirror_location_stock') !== '',
+            'stock at each BigCommerce location (in wp-woo-stock-locations when active, else as meta)',
+        );
         $navy = wc_get_product($navyId);
         expect($navy instanceof WC_Product_Variation && $navy->get_regular_price() === '32.5' && $navy->get_stock_quantity() === 0, "the navy variant's own price and stock");
         $red = wc_get_product(target(Kind::Variant, 'gid://bigcommerce/Variant/1121'));
@@ -168,6 +173,11 @@ return [
         $new = order(Kind::Order, 'gid://bigcommerce/Order/503');
         expect($new->get_status() === 'processing' && $new->get_customer_id() === user('gid://bigcommerce/Customer/43')->ID, 'new order awaiting fulfillment → processing, linked to the new customer');
         target(Kind::Article, 'gid://bigcommerce/Post/92');
+        if (class_exists(WooB2bCompanies\Wp\Store::class)) {
+            $dealers = WooB2bCompanies\Wp\Store::find(WooB2bCompanies\Wp\Store::PRICE_LIST, 'gid://bigcommerce/CustomerGroup/5');
+            $prices = $dealers === null ? null : WooB2bCompanies\Wp\Store::priceList($dealers)?->prices;
+            expect($prices !== null && ($prices[target(Kind::Variant, 'gid://bigcommerce/Variant/1121')] ?? null) === 22.5, "a customer group's BigCommerce price list");
+        }
         expect(count(reviews(product('gid://bigcommerce/Product/112')->get_id())) === 1, 'new approved review on the toque');
     },
     'intact' => static function (): void {

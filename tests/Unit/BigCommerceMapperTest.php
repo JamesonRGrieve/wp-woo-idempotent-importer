@@ -290,6 +290,48 @@ final class BigCommerceMapperTest extends TestCase
         ], $tomas->record('b2b_group')?->all(), 'the group: its product price and category access');
     }
 
+    public function testACustomerGroupsPriceListPricesItsVariants(): void
+    {
+        $maya = $this->nodes('v2', Kind::Customer)[2];
+        $desired = (new CustomerMapper())->map($maya);
+        $group = Values::of($desired)->record('b2b_group');
+
+        self::assertSame([
+            ['variant_gid' => 'gid://bigcommerce/Variant/1110', 'price' => 20.0],
+            ['variant_gid' => 'gid://bigcommerce/Variant/1121', 'price' => 22.5],
+        ], $group?->raw('prices'), "the fallback list's price, and the sale price where there is one");
+        self::assertSame([], $desired->warnings);
+
+        $raw = $maya->raw();
+        $raw['customer_group'] = ['id' => 5, 'name' => 'Dealers', 'discount_rules' => [['type' => 'price_list', 'price_list_id' => 7]], 'price_records' => [
+            ['variant_id' => 1110, 'price' => 20.0, 'calculated_price' => 20.0, 'bulk_pricing_tiers' => [['quantity_min' => 10, 'quantity_max' => 0, 'type' => 'fixed', 'amount' => 18.0]]],
+        ]];
+        self::assertStringContainsString('for larger quantities', (new CustomerMapper())->map(new Node($raw))->warnings[0]);
+    }
+
+    public function testStockAtOtherLocationsIsShownAndNotSold(): void
+    {
+        $toque = $this->nodes('v1', Kind::Product)[1];
+        $red = Values::of((new ProductMapper(false))->map($toque))->records('variants')[0];
+
+        self::assertSame(5, $red->nullableInt('stock_quantity'));
+        self::assertSame([
+            ['key' => 'bigcommerce-1', 'name' => 'Default location', 'quantity' => 5, 'sellable' => true],
+            ['key' => 'bigcommerce-2', 'name' => 'Canmore shop', 'quantity' => 4, 'sellable' => false],
+        ], $red->raw('location_stock'));
+
+        $raw = $toque->raw();
+        $raw['variants'] = array_map(static function (Node $variant): array {
+            $locations = $variant->raw()['locations'];
+            self::assertIsArray($locations);
+            self::assertIsArray($locations[1]);
+            $locations[1]['location_enabled'] = false;
+
+            return [...$variant->raw(), 'locations' => $locations];
+        }, $toque->list('variants'));
+        self::assertNull(Values::of((new ProductMapper(false))->map(new Node($raw)))->records('variants')[0]->raw('location_stock'), 'only the default location is left');
+    }
+
     public function testCustomerGroupRulesWithNoB2bEquivalentAreWarnedOf(): void
     {
         $tomas = (new CustomerMapper())->map($this->nodes('v1', Kind::Customer)[1]);

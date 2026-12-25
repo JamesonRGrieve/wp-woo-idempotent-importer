@@ -14,6 +14,7 @@ use IdempotentImporter\Http\RateLimit;
 use IdempotentImporter\Http\ResetFormat;
 use IdempotentImporter\Http\Sleeper;
 use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Source\BigCommerce\Mapping\ProductMapper;
 use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\Page;
@@ -25,7 +26,8 @@ use IdempotentImporter\Source\SourceReader;
  * Reads a store from BigCommerce's REST Management API (page-numbered paging everywhere; v3 lists say how
  * many pages there are, v2 lists end at a short page). Every node carries its identity as `id`
  * (`gid://bigcommerce/<Type>/<id>`). Products arrive with their variants, brand name and the store's weight
- * unit (injected as `variants`, `brand` and `weight_units`); orders with their lines, shipping addresses,
+ * unit (injected as `variants`, `brand` and `weight_units`), and a variant whose stock is tracked with its stock at
+ * each location (`locations`); a customer's group with its price list's prices (`price_records`); orders with their lines, shipping addresses,
  * taxes, coupons, shipments and refunds (injected under those names); coupon promotions with their codes;
  * blog posts with the store's URL (their thumbnails are store paths). Coupons come before promotions in one
  * Discount run (the cursor is "<phase>:<page>"). Products, customers and orders are incremental (by
@@ -64,6 +66,8 @@ final class BigCommerceReader implements SourceReader
     private ?Node $store = null;
     /** @var array<int, array<array-key, mixed>>|null the store's customer groups by id, read once when a customer is in one */
     private ?array $customerGroups = null;
+    /** @var array<int, list<array<array-key, mixed>>> price list id → the price it gives each variant, read once */
+    private array $priceLists = [];
 
     public function __construct(private readonly RestClient $client, private readonly string $storeHash) {}
 
@@ -171,18 +175,41 @@ final class BigCommerceReader implements SourceReader
     {
         $brands = $this->brandNames($products);
         $weightUnits = $this->store()->optionalString('weight_units');
+        $locations = $this->locationStock($products);
 
-        return array_map(function (Node $product) use ($brands, $weightUnits): Node {
+        return array_map(function (Node $product) use ($brands, $weightUnits, $locations): Node {
             $id = $product->int('id');
             $variants = $this->allV3("/v3/catalog/products/{$id}/variants", []);
 
             return self::identified('Product', $id, [
                 ...$product->raw(),
-                'variants' => array_map(static fn(Node $variant): array => $variant->raw(), $variants),
+                'variants' => array_map(static fn(Node $variant): array => [...$variant->raw(), 'locations' => $locations[$variant->int('id')] ?? []], $variants),
                 'brand' => $brands[$product->optionalInt('brand_id') ?? 0] ?? null,
                 'weight_units' => $weightUnits,
             ]);
         }, $products);
+    }
+
+    /**
+     * The stock at every location of the products that track any.
+     *
+     * @param list<Node> $products
+     *
+     * @return array<int, list<array<array-key, mixed>>> variant id → its locations
+     */
+    private function locationStock(array $products): array
+    {
+        $tracked = array_filter($products, static fn(Node $product): bool => ($product->optionalString('inventory_tracking') ?? ProductMapper::TRACK_NONE) !== ProductMapper::TRACK_NONE);
+        $ids = self::unique(array_map(static fn(Node $product): int => $product->int('id'), array_values($tracked)));
+        $stock = [];
+        foreach ($ids === [] ? [] : $this->allV3('/v3/inventory/items', ['product_id:in' => implode(',', $ids)]) as $item) {
+            $variantId = $item->requiredChild('identity')->optionalInt('variant_id');
+            if ($variantId !== null) {
+                $stock[$variantId] = array_map(static fn(Node $location): array => $location->raw(), $item->list('locations'));
+            }
+        }
+
+        return $stock;
     }
 
     /**
@@ -224,10 +251,54 @@ final class BigCommerceReader implements SourceReader
                     $this->customerGroups[$group->int('id')] = $group->raw();
                 }
             }
-            $raw['customer_group'] = $this->customerGroups[$groupId] ?? null;
+            $group = $this->customerGroups[$groupId] ?? null;
+            $raw['customer_group'] = $group === null ? null : [...$group, 'price_records' => $this->groupPrices(new Node($group))];
         }
 
         return self::identified('Customer', $customer->int('id'), $raw);
+    }
+
+    /**
+     * The prices of the price list a customer group is given (its one rule then).
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private function groupPrices(Node $group): array
+    {
+        foreach ($group->list('discount_rules') as $rule) {
+            $priceList = $rule->optionalInt('price_list_id');
+            if ($priceList !== null) {
+                return $this->priceLists[$priceList] ??= $this->priceRecords($priceList);
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * A price list's prices in the store's currency, one per variant: its own, then those of the lists it falls back to, in
+     * their order. An inactive list gives none, as in BigCommerce.
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private function priceRecords(int $priceList): array
+    {
+        $list = $this->client->get("/v3/pricelists/{$priceList}")?->child('data');
+        if ($list === null || ($list->raw()['active'] ?? true) === false) {
+            return [];
+        }
+        $layers = is_array($list->raw()['layers'] ?? null) ? $list->list('layers') : [];
+        $records = [];
+        foreach ([$priceList, ...array_map(static fn(Node $layer): int => $layer->int('price_list_id'), $layers)] as $id) {
+            if ($id !== $priceList && ($this->client->get("/v3/pricelists/{$id}")?->child('data')?->raw()['active'] ?? false) !== true) {
+                continue;
+            }
+            foreach ($this->allV3("/v3/pricelists/{$id}/records", ['currency' => $this->store()->string('currency'), 'include' => 'bulk_pricing_tiers']) as $record) {
+                $records[$record->int('variant_id')] ??= $record->raw();
+            }
+        }
+
+        return array_values($records);
     }
 
     private function groupOf(?Node $customer): ?Node

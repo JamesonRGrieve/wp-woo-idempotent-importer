@@ -117,6 +117,11 @@ namespace WooB2bCompanies\Wp {
             return null;
         }
 
+        public static function priceList(int $id): ?PriceList
+        {
+            return null;
+        }
+
         public static function save(Company|Group|PriceList|Catalog $record, ?int $id = null): int
         {
             return 0;

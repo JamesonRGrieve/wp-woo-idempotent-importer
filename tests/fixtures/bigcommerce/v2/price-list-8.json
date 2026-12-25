@@ -1,0 +1,16 @@
+{
+  "request": {
+    "path": "/stores/bcfix123/v3/pricelists/8"
+  },
+  "response": {
+    "data": {
+      "id": 8,
+      "date_created": "2026-08-01T10:00:00+00:00",
+      "date_modified": "2026-08-01T10:00:00+00:00",
+      "name": "Reseller prices",
+      "active": true,
+      "layers": []
+    },
+    "meta": {}
+  }
+}

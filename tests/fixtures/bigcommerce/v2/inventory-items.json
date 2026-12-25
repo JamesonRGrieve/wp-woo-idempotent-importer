@@ -1,0 +1,132 @@
+{
+  "request": {
+    "path": "/stores/bcfix123/v3/inventory/items"
+  },
+  "response": {
+    "data": [
+      {
+        "identity": {
+          "sku": "BC-MUG-1",
+          "variant_id": 1110,
+          "product_id": 111,
+          "sku_id": 1110
+        },
+        "locations": [
+          {
+            "location_id": 1,
+            "location_code": "BC-LOCATION-1",
+            "location_name": "Default location",
+            "available_to_sell": 12,
+            "total_inventory_onhand": 12,
+            "location_enabled": true,
+            "settings": {
+              "safety_stock": 0,
+              "is_in_stock": true,
+              "warning_level": 0,
+              "bin_picking_number": ""
+            }
+          },
+          {
+            "location_id": 2,
+            "location_code": "CANMORE",
+            "location_name": "Canmore shop",
+            "available_to_sell": 3,
+            "total_inventory_onhand": 3,
+            "location_enabled": true,
+            "settings": {
+              "safety_stock": 0,
+              "is_in_stock": true,
+              "warning_level": 0,
+              "bin_picking_number": ""
+            }
+          }
+        ]
+      },
+      {
+        "identity": {
+          "sku": "BC-TOQUE-RED",
+          "variant_id": 1121,
+          "product_id": 112,
+          "sku_id": 1121
+        },
+        "locations": [
+          {
+            "location_id": 1,
+            "location_code": "BC-LOCATION-1",
+            "location_name": "Default location",
+            "available_to_sell": 5,
+            "total_inventory_onhand": 5,
+            "location_enabled": true,
+            "settings": {
+              "safety_stock": 0,
+              "is_in_stock": true,
+              "warning_level": 0,
+              "bin_picking_number": ""
+            }
+          },
+          {
+            "location_id": 2,
+            "location_code": "CANMORE",
+            "location_name": "Canmore shop",
+            "available_to_sell": 4,
+            "total_inventory_onhand": 4,
+            "location_enabled": true,
+            "settings": {
+              "safety_stock": 0,
+              "is_in_stock": true,
+              "warning_level": 0,
+              "bin_picking_number": ""
+            }
+          }
+        ]
+      },
+      {
+        "identity": {
+          "sku": "BC-TOQUE-NAVY",
+          "variant_id": 1122,
+          "product_id": 112,
+          "sku_id": 1122
+        },
+        "locations": [
+          {
+            "location_id": 1,
+            "location_code": "BC-LOCATION-1",
+            "location_name": "Default location",
+            "available_to_sell": 0,
+            "total_inventory_onhand": 0,
+            "location_enabled": true,
+            "settings": {
+              "safety_stock": 0,
+              "is_in_stock": false,
+              "warning_level": 0,
+              "bin_picking_number": ""
+            }
+          },
+          {
+            "location_id": 2,
+            "location_code": "CANMORE",
+            "location_name": "Canmore shop",
+            "available_to_sell": 1,
+            "total_inventory_onhand": 1,
+            "location_enabled": true,
+            "settings": {
+              "safety_stock": 0,
+              "is_in_stock": true,
+              "warning_level": 0,
+              "bin_picking_number": ""
+            }
+          }
+        ]
+      }
+    ],
+    "meta": {
+      "pagination": {
+        "total": 3,
+        "count": 3,
+        "per_page": 250,
+        "current_page": 1,
+        "total_pages": 1
+      }
+    }
+  }
+}
