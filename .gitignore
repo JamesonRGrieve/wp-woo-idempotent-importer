@@ -1,7 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 /vendor/
+/.venv/
+/.ci/
+__pycache__/
+.php-cs-fixer.cache
+/.coverage
 /.cache/
 /build/
 /tests/e2e/wordpress/
-/.phpunit.cache/
 /.phpunit.result.cache
-/.php-cs-fixer.cache

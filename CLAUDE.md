@@ -79,4 +79,6 @@ SOP *Stack Standards → PHP*.
 
 Pure layers are unit-tested over the recorded fixtures (`composer test`); the WordPress side is proven
 end to end against real WordPress + WooCommerce + MariaDB (`composer e2e`), including that an unchanged
-re-run leaves every content table byte-identical. `composer check` is the pre-commit gate.
+re-run leaves every content table byte-identical. `tools/ci.sh` is the gate, on a build runner lane or
+GitHub Actions, never on the desktop; Forgejo's job runs `composer check`, the same checks without the ratchets.
+`tools/ratchet.py` and `tools/test_ratchet.py` are shared, byte-identical; change them in opnsense-alloy first.

@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Psalm measures inferred-type coverage only (tools/ratchet.py psalm_type_coverage); PHPStan owns the errors. -->
+<psalm errorLevel="1" resolveFromConfigFile="true" findUnusedCode="false" findUnusedBaselineEntry="false"
+       phpVersion="8.3"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://getpsalm.org/schema/config"
+       xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd">
+    <projectFiles>
+        <directory name="src"/>
+        <ignoreFiles><directory name="vendor"/></ignoreFiles>
+    </projectFiles>
+    <!-- FluentCRM and FluentBoards: read for their types, not analysed. -->
+    <extraFiles>
+        <directory name="vendor/wpackagist-plugin/fluent-crm/app/Models"/>
+        <directory name="vendor/wpackagist-plugin/fluent-crm/database/migrations"/>
+        <directory name="vendor/wpackagist-plugin/fluent-crm/vendor/wpfluent/framework/src"/>
+        <directory name="vendor/wpackagist-plugin/fluent-boards/app/Models"/>
+        <directory name="vendor/wpackagist-plugin/fluent-boards/app/Services"/>
+        <directory name="vendor/wpackagist-plugin/fluent-boards/vendor/wpfluent/framework/src"/>
+    </extraFiles>
+    <stubs>
+        <file name="vendor/php-stubs/wordpress-stubs/wordpress-stubs.php"/>
+        <file name="vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php"/>
+        <file name="vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php"/>
+        <file name="vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php"/>
+        <file name="stubs/wp-woo-catalog-mode.php"/>
+        <file name="stubs/wp-woo-pre-orders.php"/>
+        <file name="stubs/wp-woo-bundles.php"/>
+        <file name="stubs/wp-woo-stock-locations.php"/>
+        <file name="stubs/wp-woo-b2b-companies.php"/>
+        <file name="stubs/wp-woo-discount-rules.php"/>
+        <file name="stubs/wp-woo-returns.php"/>
+        <file name="stubs/wp-woo-quotes.php"/>
+        <file name="stubs/wp-woo-product-options.php"/>
+        <file name="stubs/wp-woo-composite-products.php"/>
+        <file name="stubs/wp-woo-polylang.php"/>
+        <file name="stubs/wp-woo-selling-plans.php"/>
+        <file name="stubs/secure-custom-fields.php"/>
+        <file name="stubs/flexible-shipping.php"/>
+        <file name="stubs/yith-woocommerce-wishlist.php"/>
+        <file name="stubs/advanced-shipment-tracking.php"/>
+    </stubs>
+</psalm>

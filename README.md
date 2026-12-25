@@ -258,6 +258,7 @@ composer install          # also enables the pre-commit hook
 composer schema           # cache Shopify's Admin GraphQL schema (needed by validate-graphql)
 composer specs            # cache every REST source's published API spec (needed by validate-fixtures)
 composer check            # lint, format, PHPStan (max), unit tests, GraphQL + REST fixture validation, audit
+bash tools/ci.sh <dir>    # all of that in podman, with type and test coverage, dead code and the ratchets
 composer e2e              # WordPress + WooCommerce + MariaDB in podman, against a fake store of every built source
 ```
 
