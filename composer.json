@@ -61,7 +61,8 @@
         ],
         "validate-graphql": [
             "php tools/validate-graphql.php",
-            "php tools/validate-wave.php"
+            "php tools/validate-wave.php",
+            "php tools/validate-bigcommerce.php"
         ],
         "specs": "php tools/fetch-specs.php",
         "validate-fixtures": "php tools/validate-fixtures.php",

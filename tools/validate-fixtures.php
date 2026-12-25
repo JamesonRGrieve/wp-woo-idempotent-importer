@@ -20,6 +20,13 @@ require __DIR__ . '/../vendor/autoload.php';
 
 /** Systems the importer writes to: their fixtures record whole request bodies, each validated too. */
 const WRITE_DESTINATIONS = ['square_stored_value'];
+/**
+ * Lists whose document gives `data` as one item: its bulk write, with the same schema, has an example of several. Each
+ * item is checked against that schema.
+ */
+const LISTS_DOCUMENTED_AS_ONE = ['/api/v3/io/addresses'];
+/** GraphQL answers recorded beside REST ones; tools/validate-bigcommerce.php checks those. */
+const GRAPHQL_PATH = '#^/stores/[^/]+/graphql$#';
 
 $failures = [];
 $counts = [];
@@ -30,6 +37,9 @@ foreach (array_unique(array_map(static fn($document): string => $document->sourc
     }
     foreach (SourceFixtures::states($source) as $state) {
         foreach (SourceFixtures::state($source, $state) as $fixture) {
+            if (preg_match(GRAPHQL_PATH, $fixture['path']) === 1) {
+                continue;
+            }
             $counts[$source] = ($counts[$source] ?? 0) + 1;
             $name = "{$source}/{$state}/" . basename($fixture['file']);
             $matched = false;
@@ -40,8 +50,14 @@ foreach (array_unique(array_map(static fn($document): string => $document->sourc
                 }
                 $matched = true;
                 $validator = new OpenApiValidator($spec->schemas, $spec->refPrefix, $completeObjects);
-                foreach ($validator->validate($fixture['response'], $schema) as $error) {
-                    $failures[] = "{$name}: {$error}";
+                $items = $fixture['response']['data'] ?? null;
+                $responses = in_array($fixture['path'], LISTS_DOCUMENTED_AS_ONE, true) && is_array($items) && array_is_list($items)
+                    ? array_map(static fn(mixed $item): array => [...$fixture['response'], 'data' => $item], $items)
+                    : [$fixture['response']];
+                foreach ($responses as $response) {
+                    foreach ($validator->validate($response, $schema) as $error) {
+                        $failures[] = "{$name}: {$error}";
+                    }
                 }
                 if (in_array($source, WRITE_DESTINATIONS, true) && $fixture['body'] !== []) {
                     $requestSchema = $spec->requestSchema($fixture['method'], $fixture['path']);

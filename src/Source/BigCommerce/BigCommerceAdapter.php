@@ -10,6 +10,7 @@ use IdempotentImporter\Config\Credentials;
 use IdempotentImporter\Config\Settings;
 use IdempotentImporter\Http\HttpTransport;
 use IdempotentImporter\Http\SystemSleeper;
+use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Adapter;
 use IdempotentImporter\Source\BigCommerce\Mapping\ArticleMapper;
@@ -21,6 +22,7 @@ use IdempotentImporter\Source\BigCommerce\Mapping\GiftCertificateMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\OrderMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\PageMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\ProductMapper;
+use IdempotentImporter\Source\BigCommerce\Mapping\ReturnMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\ReviewMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\ShopMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\UrlRedirectMapper;
@@ -60,7 +62,7 @@ final class BigCommerceAdapter implements Adapter
     public function kinds(): array
     {
         return [
-            Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Wishlist, Kind::Discount, Kind::Order, Kind::GiftCard,
+            Kind::Shop, Kind::Collection, Kind::CollectionTranslation, Kind::Product, Kind::ProductTranslation, Kind::Customer, Kind::Wishlist, Kind::Discount, Kind::Order, Kind::Return, Kind::GiftCard,
             Kind::Page, Kind::Blog, Kind::Article, Kind::UrlRedirect, Kind::Review,
         ];
     }
@@ -70,11 +72,14 @@ final class BigCommerceAdapter implements Adapter
         return [
             new ShopMapper(),
             new CategoryMapper(),
+            new PairTranslationMapper(Kind::CollectionTranslation, new CategoryMapper()),
             new ProductMapper($settings->generateMissingSkus),
+            new PairTranslationMapper(Kind::ProductTranslation, new ProductMapper($settings->generateMissingSkus)),
             new CustomerMapper(),
             new WishlistMapper(),
             new DiscountMapper(),
             new OrderMapper(),
+            new ReturnMapper(),
             new PageMapper(),
             new BlogMapper(),
             new ArticleMapper(),

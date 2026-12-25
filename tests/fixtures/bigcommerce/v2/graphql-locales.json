@@ -1,0 +1,48 @@
+{
+  "request": {
+    "path": "/stores/bcfix123/graphql",
+    "method": "POST",
+    "body": {
+      "operationName": "Locales",
+      "variables": {
+        "channelId": "bc/store/channel/1",
+        "first": 50
+      }
+    }
+  },
+  "response": {
+    "data": {
+      "store": {
+        "locales": {
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "edges": [
+            {
+              "node": {
+                "code": "en",
+                "status": "ACTIVE",
+                "isDefault": true
+              }
+            },
+            {
+              "node": {
+                "code": "fr",
+                "status": "ACTIVE",
+                "isDefault": false
+              }
+            },
+            {
+              "node": {
+                "code": "es",
+                "status": "INACTIVE",
+                "isDefault": false
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

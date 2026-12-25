@@ -1,0 +1,67 @@
+{
+  "request": {
+    "path": "/stores/bcfix123/graphql",
+    "method": "POST",
+    "body": {
+      "operationName": "Translations",
+      "variables": {
+        "resourceType": "PRODUCTS",
+        "channelId": "bc/store/channel/1",
+        "localeId": "bc/store/locale/fr",
+        "first": 50
+      }
+    }
+  },
+  "response": {
+    "data": {
+      "store": {
+        "translations": {
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "edges": [
+            {
+              "node": {
+                "resourceId": "bc/store/product/111",
+                "fields": [
+                  {
+                    "fieldName": "name",
+                    "translation": "Tasse de sentier émaillée"
+                  },
+                  {
+                    "fieldName": "description",
+                    "translation": "<p>Une tasse pour le sentier.</p>"
+                  },
+                  {
+                    "fieldName": "page_title",
+                    "translation": null
+                  },
+                  {
+                    "fieldName": "warranty",
+                    "translation": null
+                  }
+                ]
+              }
+            },
+            {
+              "node": {
+                "resourceId": "bc/store/product/112",
+                "fields": [
+                  {
+                    "fieldName": "name",
+                    "translation": null
+                  },
+                  {
+                    "fieldName": "description",
+                    "translation": null
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

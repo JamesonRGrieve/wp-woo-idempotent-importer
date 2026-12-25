@@ -1,0 +1,51 @@
+{
+  "request": {
+    "path": "/stores/bcfix123/graphql",
+    "method": "POST",
+    "body": {
+      "operationName": "Translations",
+      "variables": {
+        "resourceType": "PRODUCT_OPTION_VALUES",
+        "channelId": "bc/store/channel/1",
+        "localeId": "bc/store/locale/fr",
+        "first": 50
+      }
+    }
+  },
+  "response": {
+    "data": {
+      "store": {
+        "translations": {
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "edges": [
+            {
+              "node": {
+                "resourceId": "bc/store/productOptionValue/71",
+                "fields": [
+                  {
+                    "fieldName": "label",
+                    "translation": "Rouge"
+                  }
+                ]
+              }
+            },
+            {
+              "node": {
+                "resourceId": "bc/store/productOptionValue/72",
+                "fields": [
+                  {
+                    "fieldName": "label",
+                    "translation": null
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

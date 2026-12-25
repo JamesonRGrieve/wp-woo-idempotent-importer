@@ -1,0 +1,52 @@
+{
+  "request": {
+    "path": "/stores/bcfix123/graphql",
+    "method": "POST",
+    "body": {
+      "operationName": "Returns",
+      "variables": {
+        "first": 50
+      }
+    }
+  },
+  "response": {
+    "data": {
+      "store": {
+        "returns": {
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "edges": [
+            {
+              "node": {
+                "id": "bc/store/orderReturn/301",
+                "rma": "RMA-301",
+                "orderId": "bc/store/order/501",
+                "status": "CLOSED",
+                "dateSubmitted": "2026-09-06T15:00:00Z",
+                "note": "Too small.",
+                "items": [
+                  {
+                    "orderLineItemId": "bc/store/orderLineItem/5012",
+                    "quantity": 1,
+                    "status": "RESOLVED",
+                    "reasonSnapshot": {
+                      "name": {
+                        "forMerchant": "Wrong size"
+                      }
+                    },
+                    "resolution": {
+                      "outcome": "REFUND",
+                      "merchantName": "Refund"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

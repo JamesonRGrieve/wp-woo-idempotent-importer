@@ -1,0 +1,52 @@
+{
+  "request": {
+    "path": "/stores/bcfix123/graphql",
+    "method": "POST",
+    "body": {
+      "operationName": "Translations",
+      "variables": {
+        "resourceType": "CATEGORIES",
+        "channelId": "bc/store/channel/1",
+        "localeId": "bc/store/locale/fr",
+        "first": 50
+      }
+    }
+  },
+  "response": {
+    "data": {
+      "store": {
+        "translations": {
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "edges": [
+            {
+              "node": {
+                "resourceId": "bc/store/category/21",
+                "fields": [
+                  {
+                    "fieldName": "name",
+                    "translation": "Cuisine de camp"
+                  },
+                  {
+                    "fieldName": "description",
+                    "translation": null
+                  },
+                  {
+                    "fieldName": "page_title",
+                    "translation": null
+                  },
+                  {
+                    "fieldName": "meta_description",
+                    "translation": null
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

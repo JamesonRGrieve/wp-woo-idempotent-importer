@@ -133,6 +133,57 @@ final class BigCommerceReaderTest extends TestCase
         BigCommerceReader::connect(self::API_BASE, self::STORE_HASH, self::TOKEN, $transport, $this->sleeper, 'https://api-b2b.bigcommerce.test')->page(Kind::Customer, null, null, '');
     }
 
+    public function testTranslationsAskForThePagesOwnIdsAndReadNoStock(): void
+    {
+        $transport = self::transport('v1');
+        $this->all($this->reader($transport), Kind::ProductTranslation);
+
+        self::assertSame([], array_filter(array_column($transport->requests, 'url'), static fn(string $url): bool => str_contains($url, '/inventory/')));
+        $asked = array_values(array_filter($transport->requests, static fn(array $request): bool => str_contains($request['body'], 'PRODUCT_OPTION_VALUES') && str_contains($request['body'], '"operationName":"Translations"')));
+        self::assertCount(1, $asked);
+        self::assertStringContainsString('"resourceIds":["bc/store/productOptionValue/71","bc/store/productOptionValue/72"]', $asked[0]['body']);
+        self::assertSame('https://api.bigcommerce.com/stores/bcfix123/graphql', preg_replace('#^https://[^/]+#', 'https://api.bigcommerce.com', $asked[0]['url']));
+    }
+
+    public function testAStorefrontInOneLanguageHasNoTranslations(): void
+    {
+        $one = new HttpResponse(200, '{"data":{"store":{"locales":{"pageInfo":{"hasNextPage":false,"endCursor":null},"edges":[{"node":{"code":"en","status":"ACTIVE","isDefault":true}}]}}}}');
+        $transport = new ScriptedTransport(new FixtureResponder('bigcommerce', 'v1'), [$one]);
+
+        self::assertSame([], $this->all($this->reader($transport), Kind::CollectionTranslation));
+        self::assertCount(1, $transport->requests, 'nothing else is read');
+    }
+
+    public function testAReturnsPageGoesOnFromItsCursor(): void
+    {
+        $page = static fn(string $id, bool $more): HttpResponse => new HttpResponse(200, json_encode(['data' => ['store' => ['returns' => [
+            'pageInfo' => ['hasNextPage' => $more, 'endCursor' => "after-{$id}"],
+            'edges' => [['node' => ['id' => $id, 'rma' => $id, 'orderId' => '501', 'status' => 'OPEN', 'dateSubmitted' => '2026-09-06T15:00:00Z', 'note' => null, 'items' => []]]],
+        ]]]], JSON_THROW_ON_ERROR));
+        $transport = new ScriptedTransport(new FixtureResponder('bigcommerce', 'v1'), [$page('bc/store/orderReturn/1', true), $page('2', false)]);
+
+        self::assertSame(['gid://bigcommerce/Return/1', 'gid://bigcommerce/Return/2'], self::gids($this->all($this->reader($transport), Kind::Return)));
+        self::assertStringContainsString('"after":"after-bc/store/orderReturn/1"', $transport->requests[1]['body']);
+    }
+
+    public function testARefusedAdminQueryIsAFailedRead(): void
+    {
+        $refused = new HttpResponse(200, '{"data":null,"errors":[{"message":"Access denied"}]}');
+
+        $this->expectException(SourceError::class);
+        $this->expectExceptionMessage('BigCommerce refused Returns: Access denied');
+        $this->reader(new ScriptedTransport(new FixtureResponder('bigcommerce', 'v1'), [$refused]))->page(Kind::Return, null, null, '');
+    }
+
+    public function testAnAdminIdThatIsNotANumberIsAFailedRead(): void
+    {
+        $odd = new HttpResponse(200, '{"data":{"store":{"returns":{"pageInfo":{"hasNextPage":false,"endCursor":null},"edges":[{"node":{"id":"1","rma":"1","orderId":"bc/store/order/x","items":[]}}]}}}}');
+
+        $this->expectException(SourceError::class);
+        $this->expectExceptionMessage('Not a BigCommerce id');
+        $this->reader(new ScriptedTransport(new FixtureResponder('bigcommerce', 'v1'), [$odd]))->page(Kind::Return, null, null, '');
+    }
+
     public function testAnInactivePriceListGivesNoPrices(): void
     {
         $inactive = new HttpResponse(200, '{"data":{"id":7,"name":"Dealer prices","active":false}}');

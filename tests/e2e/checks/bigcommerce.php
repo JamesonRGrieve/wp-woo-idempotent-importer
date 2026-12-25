@@ -105,6 +105,8 @@ return [
             'the B2B Edition company they buy for (in wp-woo-b2b-companies when active, else as meta)',
         );
 
+        translated('gid://bigcommerce/Product/111', 'fr', 'Tasse de sentier émaillée');
+
         $welcome = new WC_Coupon('BC-WELCOME');
         expect($welcome->get_discount_type() === 'fixed_cart' && money($welcome->get_amount()) === '4.50' && money($welcome->get_minimum_amount()) === '50.00', 'legacy coupon: amount off the order, minimum spend');
         expect((new WC_Coupon('BC-SHIPFREE'))->get_free_shipping(), 'free-shipping coupon');
@@ -175,6 +177,10 @@ return [
         expect(trashedProducts() === 4, 'deleted product trashed beside the earlier deletions');
         $refunded = order(Kind::Order, 'gid://bigcommerce/Order/501');
         expect($refunded->get_status() === 'completed' && count($refunded->get_refunds()) === 1 && money($refunded->get_total_refunded()) === '10.00', 'partial refund mirrored');
+        if (class_exists(WooReturns\Wp\Returns::class)) {
+            $kept = array_values(WooReturns\Wp\Returns::forOrder(order(Kind::Order, 'gid://bigcommerce/Order/501')->get_id()));
+            expect(count($kept) === 1 && $kept[0]->status->value === 'completed' && !$kept[0]->items[0]->restock, 'the return is kept in wp-woo-returns, closed by its refund, restocking nothing');
+        }
         $new = order(Kind::Order, 'gid://bigcommerce/Order/503');
         expect($new->get_status() === 'processing' && $new->get_customer_id() === user('gid://bigcommerce/Customer/43')->ID, 'new order awaiting fulfillment → processing, linked to the new customer');
         target(Kind::Article, 'gid://bigcommerce/Post/92');

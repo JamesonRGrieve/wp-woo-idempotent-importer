@@ -1,0 +1,59 @@
+# The part of BigCommerce's GraphQL Admin API the adapter reads, transcribed on 2026-12-25 from its reference
+# (docs.bigcommerce.com/developer/api-reference/graphql/admin/types/<type>): BigCommerce publishes no schema file, and
+# introspection needs a store's token. Fields and arguments the adapter doesn't use are left out; none is added.
+scalar DateTime
+scalar Long
+
+type Query { store: Store! }
+
+type Store {
+  locales(input: LocalesContextInput!, before: String, after: String, first: Int, last: Int): LocaleConnection!
+  returns(filters: ListOrderReturnsFiltersInput, sort: OrderReturnListSortOption, before: String, after: String, first: Int, last: Int): OrderReturnConnection!
+  translations(filters: TranslationFiltersInput!, before: String, after: String, first: Int, last: Int): TranslationsConnection!
+}
+
+type PageInfo { hasNextPage: Boolean! hasPreviousPage: Boolean! startCursor: String endCursor: String }
+
+input LocalesContextInput { channelId: ID! }
+type LocaleConnection { pageInfo: PageInfo! edges: [LocaleEdge] }
+type LocaleEdge { node: Locale! cursor: String! }
+type Locale { code: String! status: LocaleStatusType! isDefault: Boolean! }
+enum LocaleStatusType { ACTIVE INACTIVE }
+
+input TranslationFiltersInput { resourceType: TranslationResourceType! channelId: ID! localeId: ID! resourceIds: [ID!] }
+enum TranslationResourceType { CATEGORIES PRODUCTS PRODUCT_OPTIONS PRODUCT_OPTION_VALUES }
+type TranslationsConnection { pageInfo: PageInfo! edges: [TranslationsEdge] }
+type TranslationsEdge { node: Translations! cursor: String! }
+type Translations { resourceId: ID! fields: [TranslationFields!]! }
+type TranslationFields { fieldName: String! original: String! translation: String }
+
+input ListOrderReturnsFiltersInput { orderId: ID orderReturnIds: [ID!] statuses: [OrderReturnStatusFiltersInput!] }
+enum OrderReturnStatusFiltersInput { CANCELLED CLOSED IN_PROGRESS OPEN }
+enum OrderReturnListSortOption { DATE_SUBMITTED_ASC DATE_SUBMITTED_DESC LAST_UPDATED_ASC LAST_UPDATED_DESC }
+type OrderReturnConnection { pageInfo: PageInfo! edges: [OrderReturnEdge] }
+type OrderReturnEdge { node: OrderReturn! cursor: String! }
+type OrderReturn {
+  id: ID!
+  rma: String!
+  orderId: ID!
+  status: OrderReturnStatus!
+  items: [OrderReturnItem!]!
+  dateSubmitted: DateTime!
+  lastUpdated: DateTime!
+  note: String
+}
+enum OrderReturnStatus { CANCELLED CLOSED IN_PROGRESS OPEN }
+type OrderReturnItem {
+  id: ID!
+  orderLineItemId: ID!
+  quantity: Long!
+  status: OrderReturnItemStatus!
+  resolution: OrderReturnItemResolution!
+  reasonId: ID!
+  reasonSnapshot: OrderReturnReasonSnapshot!
+}
+enum OrderReturnItemStatus { AUTHORIZED OPEN RECEIVED RESOLVED }
+type OrderReturnItemResolution { merchantName: String! shopperName: String! outcome: OrderReturnResolutionOutcome! customResolutionId: ID refundId: ID fulfilledByOrderId: ID }
+enum OrderReturnResolutionOutcome { CUSTOM DECLINE EXCHANGE REFUND UNRESOLVED }
+type OrderReturnReasonSnapshot { name: LocalisableString! }
+type LocalisableString { forMerchant: String! forShopper: String! }

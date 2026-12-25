@@ -13,6 +13,7 @@ use IdempotentImporter\Http\HttpTransport;
 use IdempotentImporter\Http\RateLimit;
 use IdempotentImporter\Http\ResetFormat;
 use IdempotentImporter\Http\Sleeper;
+use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\BigCommerce\Mapping\ProductMapper;
 use IdempotentImporter\Source\Identity;
@@ -30,7 +31,8 @@ use IdempotentImporter\Source\SourceReader;
  * each location (`locations`); a customer's group with its price list's prices (`price_records`), and in a store with B2B Edition
  * the approved company they buy for (`b2b_company`, with its `address`); orders with their lines, shipping addresses,
  * taxes, coupons, shipments and refunds (injected under those names); coupon promotions with their codes;
- * blog posts with the store's URL (their thumbnails are store paths). Coupons come before promotions in one
+ * blog posts with the store's URL (their thumbnails are store paths). Returns, and
+ * categories and products in the storefront's other languages, come from the GraphQL Admin API (AdminApi). Coupons come before promotions in one
  * Discount run (the cursor is "<phase>:<page>"). Products, customers and orders are incremental (by
  * modification time); BigCommerce has no such filter for the other kinds, which are read in full.
  */
@@ -70,6 +72,10 @@ final class BigCommerceReader implements SourceReader
     private const INCREMENTAL = [Kind::Product, Kind::Customer, Kind::Order];
     private const SINGLY_READABLE = [Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order, Kind::Page, Kind::Article, Kind::UrlRedirect, Kind::GiftCard];
 
+    /** The words of a category or product that are translated, as both APIs name them. */
+    private const TRANSLATED = ['name', 'description', 'page_title', 'meta_description'];
+
+    private readonly AdminApi $admin;
     private ?Node $store = null;
     /** @var array<int, array<array-key, mixed>>|null the store's customer groups by id, read once when a customer is in one */
     private ?array $customerGroups = null;
@@ -80,7 +86,10 @@ final class BigCommerceReader implements SourceReader
     private ?array $companies = null;
 
     /** @param RestClient|null $b2b B2B Edition's API, for a store that has it */
-    public function __construct(private readonly RestClient $client, private readonly string $storeHash, private readonly ?RestClient $b2b = null) {}
+    public function __construct(private readonly RestClient $client, private readonly string $storeHash, private readonly ?RestClient $b2b = null)
+    {
+        $this->admin = new AdminApi($client);
+    }
 
     public static function connect(string $apiBase, string $storeHash, #[\SensitiveParameter] string $accessToken, HttpTransport $transport, Sleeper $sleeper, ?string $b2bApiHost = null): self
     {
@@ -113,11 +122,13 @@ final class BigCommerceReader implements SourceReader
     {
         return match ($kind) {
             Kind::Collection => $this->categories($cursor),
+            Kind::CollectionTranslation, Kind::ProductTranslation => $this->translated($kind, $cursor),
             Kind::Product => $this->products($cursor, $since),
             Kind::Customer => $this->customers($cursor, $since),
             Kind::Wishlist => $this->wishlists($cursor),
             Kind::Discount => $this->discounts($cursor),
             Kind::Order => $this->orders($cursor, $since),
+            Kind::Return => $this->admin->returns($cursor),
             Kind::Page => $this->pages($cursor),
             Kind::Blog => $this->blog(),
             Kind::Article => $this->posts($cursor),
@@ -161,7 +172,73 @@ final class BigCommerceReader implements SourceReader
         return self::paged(array_map(static fn(Node $category): Node => self::identified('Category', $category->int('category_id'), $category->raw()), $categories), $next);
     }
 
-    private function products(?string $cursor, ?DateTimeImmutable $since): Page
+    /** A page of categories or products, each beside its words in every other language of the storefront that has any. */
+    private function translated(Kind $kind, ?string $cursor): Page
+    {
+        ['default' => $from, 'others' => $languages] = $this->admin->languages();
+        if ($from === '' || $languages === []) {
+            return new Page([], false, null);
+        }
+        $isProduct = $kind === Kind::ProductTranslation;
+        $originals = $isProduct ? $this->products($cursor, null, false) : $this->categories($cursor);
+        $ids = array_map(static fn(Node $original): int => (int) self::numericId($original->id()), $originals->nodes);
+        $values = $isProduct ? self::optionValues($originals->nodes) : [];
+        $nodes = [];
+        foreach ($languages as $language) {
+            $words = $this->admin->translations($isProduct ? AdminApi::PRODUCTS : AdminApi::CATEGORIES, $ids, $language);
+            $labels = array_filter(array_map(
+                static fn(array $fields): ?string => $fields['label'] ?? null,
+                $this->admin->translations(AdminApi::OPTION_VALUES, $values, $language),
+            ), is_string(...));
+            foreach ($originals->nodes as $index => $original) {
+                $raw = [...$original->raw(), ...array_intersect_key($words[$ids[$index]] ?? [], array_flip(self::TRANSLATED))];
+                if ($isProduct) {
+                    $raw['variants'] = self::relabelled($original->list('variants'), $labels);
+                }
+                if ($raw !== $original->raw()) {
+                    $nodes[] = PairTranslationMapper::node($original, $from, new Node($raw, $original->id()), $language);
+                }
+            }
+        }
+
+        return new Page($nodes, $originals->hasNextPage, $originals->endCursor);
+    }
+
+    /**
+     * @param list<Node> $products
+     *
+     * @return list<int> the ids of the option values their variants have
+     */
+    private static function optionValues(array $products): array
+    {
+        $ids = [];
+        foreach ($products as $product) {
+            foreach ($product->list('variants') as $variant) {
+                foreach ($variant->list('option_values') as $value) {
+                    $ids[] = $value->int('id');
+                }
+            }
+        }
+
+        return self::unique($ids);
+    }
+
+    /**
+     * @param list<Node> $variants
+     * @param array<int, string> $labels option value id → its label in the other language
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private static function relabelled(array $variants, array $labels): array
+    {
+        return array_map(static fn(Node $variant): array => [
+            ...$variant->raw(),
+            'option_values' => array_map(static fn(Node $value): array => [...$value->raw(), 'label' => $labels[$value->int('id')] ?? $value->string('label')], $variant->list('option_values')),
+        ], $variants);
+    }
+
+    /** @param bool $withStock whether the stock at each location is read too, which their words don't depend on */
+    private function products(?string $cursor, ?DateTimeImmutable $since, bool $withStock = true): Page
     {
         $query = ['include' => self::PRODUCT_INCLUDES, 'sort' => 'id', 'direction' => 'asc'];
         if ($since !== null) {
@@ -169,7 +246,7 @@ final class BigCommerceReader implements SourceReader
         }
         [$products, $next] = $this->v3Page('/v3/catalog/products', $query, $cursor, self::PRODUCT_PAGE_SIZE);
 
-        return self::paged($this->assembleProducts($products), $next);
+        return self::paged($this->assembleProducts($products, $withStock), $next);
     }
 
     private function product(string $id): ?Node
@@ -186,11 +263,11 @@ final class BigCommerceReader implements SourceReader
      *
      * @return list<Node>
      */
-    private function assembleProducts(array $products): array
+    private function assembleProducts(array $products, bool $withStock = true): array
     {
         $brands = $this->brandNames($products);
         $weightUnits = $this->store()->optionalString('weight_units');
-        $locations = $this->locationStock($products);
+        $locations = $withStock ? $this->locationStock($products) : [];
 
         return array_map(function (Node $product) use ($brands, $weightUnits, $locations): Node {
             $id = $product->int('id');

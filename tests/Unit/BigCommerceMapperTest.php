@@ -9,6 +9,7 @@ namespace IdempotentImporter\Tests\Unit;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\DiscountRuleContract;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
@@ -22,6 +23,7 @@ use IdempotentImporter\Source\BigCommerce\Mapping\Fields;
 use IdempotentImporter\Source\BigCommerce\Mapping\OrderMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\PageMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\ProductMapper;
+use IdempotentImporter\Source\BigCommerce\Mapping\ReturnMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\ReviewMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\ShopMapper;
 use IdempotentImporter\Source\BigCommerce\Mapping\UrlRedirectMapper;
@@ -30,6 +32,7 @@ use IdempotentImporter\Source\Node;
 use IdempotentImporter\Tests\Support\FixtureResponder;
 use IdempotentImporter\Tests\Support\RecordingSleeper;
 use IdempotentImporter\Tests\Support\ScriptedTransport;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class BigCommerceMapperTest extends TestCase
@@ -307,6 +310,71 @@ final class BigCommerceMapperTest extends TestCase
             ['variant_id' => 1110, 'price' => 20.0, 'calculated_price' => 20.0, 'bulk_pricing_tiers' => [['quantity_min' => 10, 'quantity_max' => 0, 'type' => 'fixed', 'amount' => 18.0]]],
         ]];
         self::assertStringContainsString('for larger quantities', (new CustomerMapper())->map(new Node($raw))->warnings[0]);
+    }
+
+    public function testAReturnIsKeptOnItsOrder(): void
+    {
+        [$node] = $this->nodes('v1', Kind::Return);
+        $return = Values::of((new ReturnMapper())->map($node));
+
+        self::assertSame('gid://bigcommerce/Return/301', $node->id());
+        self::assertSame(['RMA-301', ['gid://bigcommerce/Order/501'], []], [$return->string('name'), $return->raw('order_gids'), $return->raw('refunds')]);
+        self::assertSame([
+            'order_gid' => 'gid://bigcommerce/Order/501',
+            'status' => 'approved',
+            'items' => [['line_item_gid' => 'gid://bigcommerce/OrderProduct/5012', 'quantity' => 1]],
+            'created_at' => '2026-09-06T15:00:00Z',
+            'reason' => 'Wrong size',
+            'note' => 'Too small.',
+        ], $return->record('request')?->all());
+        self::assertSame('completed', Values::of((new ReturnMapper())->map($this->nodes('v2', Kind::Return)[0]))->record('request')?->string('status'));
+    }
+
+    #[DataProvider('returnStatuses')]
+    public function testHowFarAReturnGotIsReadFromItsItems(string $status, string $itemStatus, string $outcome, string $expected): void
+    {
+        $raw = $this->nodes('v1', Kind::Return)[0]->raw();
+        $raw['status'] = $status;
+        $raw['items'] = [['line_id' => 5012, 'quantity' => 1, 'status' => $itemStatus, 'reasonSnapshot' => ['name' => ['forMerchant' => 'Wrong size']], 'resolution' => ['outcome' => $outcome, 'merchantName' => '']]];
+
+        self::assertSame($expected, Values::of((new ReturnMapper())->map(new Node($raw)))->record('request')?->string('status'));
+    }
+
+    /** @return iterable<string, array{string, string, string, string}> */
+    public static function returnStatuses(): iterable
+    {
+        yield 'asked for' => ['OPEN', 'OPEN', 'UNRESOLVED', 'requested'];
+        yield 'authorized' => ['IN_PROGRESS', 'AUTHORIZED', 'UNRESOLVED', 'approved'];
+        yield 'arrived' => ['IN_PROGRESS', 'RECEIVED', 'UNRESOLVED', 'received'];
+        yield 'exchanged' => ['CLOSED', 'RESOLVED', 'EXCHANGE', 'completed'];
+        yield 'declined' => ['CLOSED', 'RESOLVED', 'DECLINE', 'rejected'];
+        yield 'cancelled' => ['CANCELLED', 'OPEN', 'UNRESOLVED', 'cancelled'];
+    }
+
+    public function testAReturnOfNothingOrWithAnUnknownStatusIsUnsupported(): void
+    {
+        $raw = $this->nodes('v1', Kind::Return)[0]->raw();
+        foreach ([[...$raw, 'items' => []], [...$raw, 'status' => 'LOST']] as $wrong) {
+            try {
+                (new ReturnMapper())->map(new Node($wrong));
+                self::fail('mapped');
+            } catch (Unsupported $e) {
+                self::assertStringContainsString('RMA-301', $e->getMessage());
+            }
+        }
+    }
+
+    public function testCategoriesAndProductsInTheStorefrontsOtherLanguages(): void
+    {
+        $categories = $this->nodes('v1', Kind::CollectionTranslation);
+        self::assertCount(1, $categories, 'one with nothing translated is left out, and so is an inactive language');
+        $kitchen = Values::of((new PairTranslationMapper(Kind::CollectionTranslation, new CategoryMapper()))->map($categories[0]) ?? self::fail('translated'));
+        self::assertSame(['en', 'fr', 'Cuisine de camp'], [$kitchen->string('from'), $kitchen->string('language'), $kitchen->string('name')]);
+
+        $mapper = new PairTranslationMapper(Kind::ProductTranslation, new ProductMapper(false));
+        [$mug, $toque] = array_map(static fn(Node $node): Values => Values::of($mapper->map($node) ?? self::fail('translated')), $this->nodes('v1', Kind::ProductTranslation));
+        self::assertSame(['Tasse de sentier émaillée', '<p>Une tasse pour le sentier.</p>'], [$mug->string('name'), $mug->string('description_html')]);
+        self::assertSame(['Wool toque', ['Colour' => ['Red' => 'Rouge']]], [$toque->string('name'), $toque->raw('options')], 'only what is translated reads differently');
     }
 
     public function testABuyersB2bCompany(): void
