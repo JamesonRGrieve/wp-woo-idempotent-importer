@@ -155,12 +155,13 @@ for source in "${SOURCES[@]}"; do
     source_state "$source" v1
     HOSTS+=(--add-host "$source-fake:127.0.0.1")
 done
-podman run -d --cgroups=disabled --name "$DB" "${HOSTS[@]}" \
+# E2E_NETWORK=host where podman can't make a network of its own (no /dev/net/tun): the ports below are then the host's.
+podman run -d --cgroups=disabled --name "$DB" ${E2E_NETWORK:+--network "$E2E_NETWORK"} "${HOSTS[@]}" \
     -e MARIADB_DATABASE=wp -e MARIADB_USER=wp -e MARIADB_PASSWORD=wp -e MARIADB_RANDOM_ROOT_PASSWORD=1 \
-    "$DB_IMAGE" >/dev/null
+    "$DB_IMAGE" --bind-address=127.0.0.1 >/dev/null
 joined -d --name "$FAKE" \
     -v "$ROOT:/app:ro" -v "${E2E_VENDOR:-$ROOT/vendor}:/app/vendor:ro" -v "$STATE_DIR:/state" \
-    "$PHP_IMAGE" php -S 0.0.0.0:8080 /app/tests/e2e/fake-store.php >/dev/null
+    "$PHP_IMAGE" php -S 127.0.0.1:8080 /app/tests/e2e/fake-store.php >/dev/null
 
 joined --rm --user 0:0 -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" chown -R 33:33 /var/www/html
 wp core download --version="$WORDPRESS_VERSION" --quiet
