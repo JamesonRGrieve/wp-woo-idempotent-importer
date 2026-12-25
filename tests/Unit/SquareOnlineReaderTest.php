@@ -75,6 +75,19 @@ final class SquareOnlineReaderTest extends TestCase
         self::assertCount(5, $transport->requests, 'one search, one batch of missing objects, one stock read, the seller once, the locations once');
     }
 
+    public function testACustomersGroupsAreReadOnceAndNamed(): void
+    {
+        $transport = self::transport('v1');
+        $reader = $this->reader($transport);
+
+        [$ada, $bob] = $this->all($reader, Kind::Customer);
+        $this->all($reader, Kind::Customer);
+
+        self::assertFalse($ada->has('groups'), 'in no group');
+        self::assertSame([['id' => 'GRP_TRADE', 'name' => 'Trade']], $bob->raw()['groups'] ?? null);
+        self::assertCount(1, array_filter(array_column($transport->requests, 'url'), static fn(string $url): bool => str_contains($url, '/v2/customers/groups')));
+    }
+
     public function testCustomersArePagedByCursor(): void
     {
         $transport = self::transport('v1');

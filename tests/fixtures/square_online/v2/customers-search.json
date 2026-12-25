@@ -44,7 +44,10 @@
           "email_unsubscribed": false
         },
         "creation_source": "ONLINE_STORE",
-        "version": 1
+        "version": 1,
+        "group_ids": [
+          "GRP_TRADE"
+        ]
       },
       {
         "id": "CUST_GRACE",

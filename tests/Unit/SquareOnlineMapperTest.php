@@ -203,6 +203,17 @@ final class SquareOnlineMapperTest extends TestCase
         ], Values::of($product)->records('product_options'));
     }
 
+    public function testTheOnlyGroupOfACustomerIsTheirs(): void
+    {
+        $bob = $this->nodes('v1', Kind::Customer)[1];
+        $mapped = Values::of((new CustomerMapper())->map($bob));
+        self::assertSame(['gid://square_online/CustomerGroup/GRP_TRADE', 'Trade'], [$mapped->record('b2b_group')?->string('gid'), $mapped->record('b2b_group')?->string('name')]);
+
+        $both = Values::of((new CustomerMapper())->map(new Node([...$bob->raw(), 'groups' => [['id' => 'GRP_TRADE', 'name' => 'Trade'], ['id' => 'GRP_CLUB', 'name' => 'Club']]], $bob->id())));
+        self::assertNull($both->record('b2b_group'), 'which of several is theirs is not guessed');
+        self::assertSame(['Club', 'Trade'], $both->raw('group_names'));
+    }
+
     public function testCustomers(): void
     {
         [$ada, $bob] = $this->mapAll('v1', Kind::Customer, new CustomerMapper());

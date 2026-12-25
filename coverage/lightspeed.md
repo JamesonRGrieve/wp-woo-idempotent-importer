@@ -81,7 +81,8 @@ without tax: a retail shop shows prices with tax, a B2B shop (`isB2b`) without, 
 | Discount codes taking an amount off some products, discounting shipping costs, checking the minimum after the discount, or taken after tax (B2B) | No WooCommerce coupon applies them exactly (reported as unsupported); Lightspeed doesn't say whether a product amount is per item or in total | A shipping-discount or advanced-coupon plugin |
 | Product tags, blog article tags | Kept in separate tag-link resources (two more requests per object); not read | Reading `tags/products` and `blogs/articles/tags` |
 | Product attributes, filters and filter values, relations, metafields, quantity discounts, suppliers and delivery dates as objects | No WooCommerce schema; supplier and delivery-date ids are meta | Product add-ons / tiered-pricing plugins |
-| Customer groups, customer metafields, logins | No WooCommerce schema | A customer-groups plugin |
+| Customer groups | wp-woo-b2b-companies could hold them; Lightspeed's reference has refused automated reading since, so the shape of its group endpoints isn't known here | The text of the reference's `group` pages |
+| Customer metafields, logins | No WooCommerce schema | |
 | Order custom fields (`customFields` on a line), order events, order metafields, tickets | No WooCommerce schema; not read | — |
 | Shipping methods, payment methods, taxes and tax overrides as configuration | Store configuration, not history; each order keeps its titles and amounts | Tax class mapping |
 | State and province on customers and the shop | Customers and the shop carry the region by name ("Nova Scotia"), kept as text; orders carry the code Lightspeed resolved | A name → code lookup on the WordPress side |

@@ -39,6 +39,8 @@ final class SquareOnlineReader implements SourceReader
     public const CATALOG_PAGE_SIZE = 100;
     /** ListCustomers / SearchCustomers take 1–100. */
     public const CUSTOMER_PAGE_SIZE = 100;
+    /** ListCustomerGroups takes 1–50. */
+    public const GROUP_PAGE_SIZE = 50;
     /** SearchOrders takes up to 1000 (default 500). */
     public const ORDER_PAGE_SIZE = 100;
     /** Each page's order templates are read in one request, which takes up to 100. */
@@ -60,6 +62,8 @@ final class SquareOnlineReader implements SourceReader
     private ?Node $merchant = null;
     /** @var list<Node>|null */
     private ?array $locations = null;
+    /** @var array<string, string>|null customer group id → name, read once when a customer is in one */
+    private ?array $groups = null;
 
     public function __construct(private readonly RestClient $client) {}
 
@@ -102,7 +106,7 @@ final class SquareOnlineReader implements SourceReader
         return match ($kind) {
             Kind::Product => $this->catalogObject($id, 'ITEM'),
             Kind::Collection => $this->catalogObject($id, 'CATEGORY'),
-            Kind::Customer => $this->one("/v2/customers/{$id}", 'customer', 'Customer'),
+            Kind::Customer => $this->customer($id),
             Kind::Order => $this->orderById($id, false),
             Kind::Return => $this->orderById($id, true),
             Kind::Discount => $this->pricingRule($id),
@@ -298,10 +302,53 @@ final class SquareOnlineReader implements SourceReader
                 ...self::cursor($cursor),
             ]);
         $page ??= throw new SourceError('Square has no customers endpoint for this account.');
-        $nodes = array_map(static fn(Node $customer): Node => self::identified('Customer', $customer->string('id'), $customer->raw()), $page->list('customers'));
+        $nodes = array_map(fn(Node $customer): Node => self::identified('Customer', $customer->string('id'), $this->withGroups($customer)), $page->list('customers'));
         $next = $page->optionalString('cursor');
 
         return new Page($nodes, $next !== null, $next);
+    }
+
+    private function customer(string $id): ?Node
+    {
+        $customer = $this->client->get("/v2/customers/{$id}")?->child('customer');
+
+        return $customer === null ? null : self::identified('Customer', $customer->string('id'), $this->withGroups($customer));
+    }
+
+    /**
+     * A customer, with the groups they are in as `groups` (`{id, name}`). One made since the groups were read is left out until the next run.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function withGroups(Node $customer): array
+    {
+        $groups = [];
+        foreach ($customer->strings('group_ids') as $id) {
+            $name = $this->groups()[$id] ?? null;
+            if ($name !== null) {
+                $groups[] = ['id' => $id, 'name' => $name];
+            }
+        }
+
+        return $groups === [] ? $customer->raw() : [...$customer->raw(), 'groups' => $groups];
+    }
+
+    /** @return array<string, string> */
+    private function groups(): array
+    {
+        if ($this->groups === null) {
+            $this->groups = [];
+            $cursor = null;
+            do {
+                $page = $this->client->get('/v2/customers/groups', ['limit' => self::GROUP_PAGE_SIZE, ...self::cursor($cursor)]);
+                foreach ($page?->list('groups') ?? [] as $group) {
+                    $this->groups[$group->string('id')] = $group->string('name');
+                }
+                $cursor = $page?->optionalString('cursor');
+            } while ($cursor !== null);
+        }
+
+        return $this->groups;
     }
 
     /**

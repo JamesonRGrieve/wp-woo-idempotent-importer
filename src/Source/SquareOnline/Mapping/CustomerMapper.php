@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Source\SquareOnline\Mapping;
 
+use IdempotentImporter\Mapping\B2bContract;
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Model\Kind;
@@ -14,13 +15,14 @@ use IdempotentImporter\Source\Node;
 /**
  * A customer profile → a WooCommerce customer: name, email, phone, note, creation time, and its one address
  * as both billing and shipping address (with the company). Nickname, birthday, reference id, groups,
- * segments, tax ids, email preference and creation source are mirrored as meta.
+ * segments, tax ids, email preference and creation source are mirrored as meta. The group of a customer in only one is
+ * `b2b_group`, kept by wp-woo-b2b-companies, where a customer has one; Square's groups carry no prices of their own.
  */
 final class CustomerMapper implements Mapper
 {
     public const USERNAME_PREFIX = 'square-';
 
-    private const VERSION = 1;
+    private const VERSION = 2;
 
     public function kind(): Kind
     {
@@ -40,6 +42,10 @@ final class CustomerMapper implements Mapper
         $phone = $node->optionalString('phone_number');
         $address = Fields::address($node->child('address'), $firstName, $lastName, $node->optionalString('company_name'), $phone);
 
+        $groups = $node->has('groups') ? $node->list('groups') : [];
+        $names = array_map(static fn(Node $group): string => $group->string('name'), $groups);
+        sort($names);
+
         return new Desired(Kind::Customer, $node->id(), [
             'email' => $email === null ? null : strtolower($email),
             'username' => self::USERNAME_PREFIX . Fields::squareId($node),
@@ -55,6 +61,8 @@ final class CustomerMapper implements Mapper
             'birthday' => $node->optionalString('birthday'),
             'reference_id' => $node->optionalString('reference_id'),
             'group_ids' => $node->strings('group_ids'),
+            'group_names' => $names === [] ? null : $names,
+            'b2b_group' => count($groups) === 1 ? B2bContract::group(Fields::id('CustomerGroup', $groups[0]->string('id')), $groups[0]->string('name')) : null,
             'segment_ids' => $node->strings('segment_ids'),
             'tax_ids' => $node->raw()['tax_ids'] ?? null,
             'email_unsubscribed' => $node->child('preferences')?->raw()['email_unsubscribed'] ?? null,
