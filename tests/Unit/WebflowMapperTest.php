@@ -8,6 +8,7 @@ namespace IdempotentImporter\Tests\Unit;
 
 use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
+use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
@@ -55,6 +56,16 @@ final class WebflowMapperTest extends TestCase
         self::assertSame(self::MEDIA . '/wf-studio.png', $studio->string('download_url'));
         self::assertSame("The studio's kiln room", $studio->nullableString('alt'));
         self::assertSame('studio.png', $studio->record('asset')?->string('originalFileName'));
+    }
+
+    public function testCategoriesAndProductsInOtherLocales(): void
+    {
+        [$mugs] = array_map(Values::of(...), $this->desired('v1', Kind::CollectionTranslation, new PairTranslationMapper(Kind::CollectionTranslation, new CategoryMapper())));
+        self::assertSame(['Tasses', 'tasses-fr-ca'], [$mugs->string('name'), $mugs->string('slug')]);
+
+        [$mug, $bowl] = array_map(Values::of(...), $this->desired('v1', Kind::ProductTranslation, new PairTranslationMapper(Kind::ProductTranslation, new ProductMapper(false))));
+        self::assertSame(['en-CA', 'fr-CA', 'Tasse mouchetée', '<p>Une tasse en grès moucheté.</p>'], [$mug->string('from'), $mug->string('language'), $mug->string('name'), $mug->string('description_html')]);
+        self::assertSame(['Glaze' => ['Ash' => 'Cendre']], $bowl->raw('options'));
     }
 
     public function testCategories(): void

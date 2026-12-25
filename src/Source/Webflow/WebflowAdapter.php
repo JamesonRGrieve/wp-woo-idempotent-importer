@@ -10,6 +10,7 @@ use IdempotentImporter\Config\Credentials;
 use IdempotentImporter\Config\Settings;
 use IdempotentImporter\Http\HttpTransport;
 use IdempotentImporter\Http\SystemSleeper;
+use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Adapter;
 use IdempotentImporter\Source\ConnectsByOAuth;
@@ -69,7 +70,7 @@ final class WebflowAdapter implements Adapter, ConnectsByOAuth
 
     public function kinds(): array
     {
-        return [Kind::Shop, Kind::File, Kind::Collection, Kind::Product, Kind::SellingPlan, Kind::Customer, Kind::Order, Kind::Page, Kind::Blog, Kind::Article, Kind::ContentType, Kind::ContentItem, Kind::UrlRedirect];
+        return [Kind::Shop, Kind::File, Kind::Collection, Kind::CollectionTranslation, Kind::Product, Kind::ProductTranslation, Kind::SellingPlan, Kind::Customer, Kind::Order, Kind::Page, Kind::Blog, Kind::Article, Kind::ContentType, Kind::ContentItem, Kind::UrlRedirect];
     }
 
     public function mappers(Settings $settings): array
@@ -78,7 +79,9 @@ final class WebflowAdapter implements Adapter, ConnectsByOAuth
             new SiteMapper(),
             new AssetMapper(),
             new CategoryMapper(),
+            new PairTranslationMapper(Kind::CollectionTranslation, new CategoryMapper()),
             new ProductMapper($settings->generateMissingSkus),
+            new PairTranslationMapper(Kind::ProductTranslation, new ProductMapper($settings->generateMissingSkus)),
             new PlanMapper(),
             new CustomerMapper(),
             new OrderMapper(),

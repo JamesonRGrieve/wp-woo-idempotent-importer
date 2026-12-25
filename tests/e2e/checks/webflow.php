@@ -37,6 +37,7 @@ return [
         expect($mug instanceof WC_Product_Simple && $mug->get_regular_price() === '34' && $mug->get_sale_price() === '28', 'a compare-at price above the price: on sale, in dollars');
         expect($mug->get_sku() === 'FH-MUG-1' && $mug->get_stock_quantity() === 12 && $mug->get_image_id() > 0, 'SKU, inventory and image');
         expect(wp_get_post_terms($mug->get_id(), 'product_cat', ['fields' => 'names']) === ['Mugs'], 'category → product category');
+        translated($mugGid, 'fr-CA', 'Tasse mouchetée');
         $bowl = product($bowlGid);
         expect($bowl instanceof WC_Product_Variable && count($bowl->get_children()) === 2, 'the bowl is variable with a variation per SKU');
         $celadon = variation('gid://webflow/Variant/64f1a2b3c4d5e6f708195e03');

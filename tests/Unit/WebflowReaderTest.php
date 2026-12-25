@@ -70,6 +70,24 @@ final class WebflowReaderTest extends TestCase
         self::assertContains(self::API . '/collections/64f1a2b3c4d5e6f708192b02/items/64f1a2b3c4d5e6f708195e01/inventory', array_column($transport->requests, 'url'), 'inventory from the SKUs collection');
     }
 
+    public function testTranslationsPairItemsByTheirIdAndReadNoInventory(): void
+    {
+        $transport = self::transport('v1');
+        $reader = $this->reader($transport);
+
+        self::assertSame(['gid://webflow/Category/64f1a2b3c4d5e6f708193c01@fr-CA'], self::gids($reader->page(Kind::CollectionTranslation, null, null, '')->nodes), 'not the draft one');
+        self::assertCount(2, $reader->page(Kind::ProductTranslation, null, null, '')->nodes);
+        self::assertSame([], array_filter(array_column($transport->requests, 'url'), static fn(string $url): bool => str_ends_with($url, '/inventory')));
+    }
+
+    public function testASiteInOneLocaleHasNoTranslations(): void
+    {
+        $transport = new ScriptedTransport(null, [new HttpResponse(200, (string) json_encode(['id' => self::SITE, 'locales' => ['primary' => ['tag' => 'en-CA'], 'secondary' => [['cmsLocaleId' => 'x', 'tag' => 'fr-CA', 'enabled' => false]]]]))]);
+
+        self::assertSame([], $this->reader($transport)->page(Kind::ProductTranslation, null, null, '')->nodes);
+        self::assertCount(1, $transport->requests);
+    }
+
     public function testListsArePagedByOffsetUntilTheTotal(): void
     {
         $full = ['redirects' => array_map(static fn(int $n): array => ['id' => "r{$n}", 'fromUrl' => "/a{$n}", 'toUrl' => '/b'], range(1, WebflowReader::PAGE_SIZE)), 'pagination' => ['limit' => 100, 'offset' => 0, 'total' => 101]];

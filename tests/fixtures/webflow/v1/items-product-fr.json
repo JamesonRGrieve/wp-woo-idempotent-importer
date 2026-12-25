@@ -1,0 +1,79 @@
+{
+  "request": {
+    "path": "/v2/collections/64f1a2b3c4d5e6f708192b01/items",
+    "query": {
+      "cmsLocaleId": "653fd9af6a07fc9cfd7a5e5d",
+      "offset": 0
+    }
+  },
+  "response": {
+    "items": [
+      {
+        "id": "64f1a2b3c4d5e6f708194d01",
+        "cmsLocaleId": "653fd9af6a07fc9cfd7a5e5d",
+        "lastPublished": "2026-09-01T16:00:00.000Z",
+        "lastUpdated": "2026-09-01T16:00:00.000Z",
+        "createdOn": "2026-08-01T16:00:00.000Z",
+        "isArchived": false,
+        "isDraft": false,
+        "fieldData": {
+          "name": "Tasse mouchetée",
+          "slug": "tasse-mouchetee",
+          "description": "<p>Une tasse en grès moucheté.</p>",
+          "shippable": true,
+          "sku-properties": [],
+          "category": [
+            "64f1a2b3c4d5e6f708193c01"
+          ],
+          "tax-category": "standard-taxable",
+          "default-sku": "64f1a2b3c4d5e6f708195e01",
+          "ec-product-type": "ff42fee0113744f693a764e3431a9cc2"
+        }
+      },
+      {
+        "id": "64f1a2b3c4d5e6f708194d02",
+        "cmsLocaleId": "653fd9af6a07fc9cfd7a5e5d",
+        "lastPublished": "2026-09-01T16:00:00.000Z",
+        "lastUpdated": "2026-09-01T16:00:00.000Z",
+        "createdOn": "2026-08-01T16:00:00.000Z",
+        "isArchived": false,
+        "isDraft": false,
+        "fieldData": {
+          "name": "Bol à ramen",
+          "slug": "bol-a-ramen",
+          "description": "<p>A deep bowl with room for broth.</p>",
+          "shippable": true,
+          "sku-properties": [
+            {
+              "id": "glaze-0a1b",
+              "name": "Glaze",
+              "enum": [
+                {
+                  "id": "ash-1c2d",
+                  "name": "Cendre",
+                  "slug": "ash"
+                },
+                {
+                  "id": "celadon-3e4f",
+                  "name": "Celadon",
+                  "slug": "celadon"
+                }
+              ]
+            }
+          ],
+          "category": [
+            "64f1a2b3c4d5e6f708193c02"
+          ],
+          "tax-category": "standard-taxable",
+          "default-sku": "64f1a2b3c4d5e6f708195e02",
+          "ec-product-type": "ff42fee0113744f693a764e3431a9cc2"
+        }
+      }
+    ],
+    "pagination": {
+      "limit": 100,
+      "offset": 0,
+      "total": 2
+    }
+  }
+}

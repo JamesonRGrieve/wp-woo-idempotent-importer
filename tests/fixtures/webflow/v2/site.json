@@ -27,7 +27,17 @@
         "subdirectory": "",
         "tag": "en-CA"
       },
-      "secondary": []
+      "secondary": [
+        {
+          "id": "653fd9af6a07fc9cfd7a5e57",
+          "cmsLocaleId": "653fd9af6a07fc9cfd7a5e5d",
+          "enabled": true,
+          "displayName": "French (Canada)",
+          "redirect": false,
+          "subdirectory": "fr",
+          "tag": "fr-CA"
+        }
+      ]
     },
     "dataCollectionEnabled": true,
     "dataCollectionType": "optOut"

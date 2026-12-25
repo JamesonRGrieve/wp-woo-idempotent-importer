@@ -10,6 +10,7 @@ use DateTimeImmutable;
 use IdempotentImporter\Http\HttpTransport;
 use IdempotentImporter\Http\RateLimit;
 use IdempotentImporter\Http\Sleeper;
+use IdempotentImporter\Mapping\PairTranslationMapper;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Node;
@@ -29,6 +30,8 @@ use IdempotentImporter\Source\Webflow\Mapping\Fields;
  * - Assets are files; e-commerce categories are the items of the site's Categories collection (slug
  *   `category`); products arrive with their SKUs and each SKU's inventory (one request per SKU, from the SKUs
  *   collection, slug `sku`); orders are read as listed.
+ * - Translations: an item keeps its id in every locale, so the categories and products of the primary locale are paired
+ *   with their items in each other enabled one (`cmsLocaleId`).
  * - Customers: Webflow keeps no customer object for buyers, so they are gathered from every order by email
  *   (the first order's name and addresses), in one pass over the orders.
  * - Pages are the static pages (a collection's template page is its items); each arrives with its DOM (paged)
@@ -60,9 +63,14 @@ final class WebflowReader implements SourceReader
     public const CATEGORIES_SLUG = 'category';
 
     private const FIRST_OFFSET = 0;
+    /** What of a category or product can read differently in another locale. */
+    private const WORDS = ['name', 'slug', 'description', 'sku-properties'];
     /** Content items are read collection by collection: the cursor is `<collection index>:<offset>`. */
     private const CURSOR_SEPARATOR = ':';
 
+    private ?Node $site = null;
+    /** @var array<string, array<string, array<array-key, mixed>>> `<collection id>/<CMS locale id>` → item id → its words */
+    private array $words = [];
     /** @var list<Node>|null */
     private ?array $collections = null;
     /** @var array<string, Node> collection id → its details (with fields) */
@@ -93,7 +101,7 @@ final class WebflowReader implements SourceReader
 
     public function shop(): Node
     {
-        $site = $this->required("/sites/{$this->siteId}");
+        $site = $this->site();
         $ecommerce = $this->client->get("/sites/{$this->siteId}/ecommerce/settings");
 
         return self::identified('Shop', $this->siteId, [...$site->raw(), 'ecommerce' => $ecommerce?->raw()]);
@@ -104,6 +112,8 @@ final class WebflowReader implements SourceReader
         return match ($kind) {
             Kind::File => $this->list("/sites/{$this->siteId}/assets", 'assets', $cursor, fn(Node $asset): Node => self::identified('Asset', $asset->id(), $asset->raw())),
             Kind::Collection => $this->categories($cursor),
+            Kind::CollectionTranslation => $this->translatedCategories($cursor),
+            Kind::ProductTranslation => $this->translatedProducts($cursor),
             Kind::Product => $this->list("/sites/{$this->siteId}/products", 'items', $cursor, $this->product(...)),
             Kind::SellingPlan => $this->plans($cursor),
             Kind::Customer => new Page($this->customers(), false, null),
@@ -144,11 +154,12 @@ final class WebflowReader implements SourceReader
      * One page of a list.
      *
      * @param callable(Node): Node $assemble
+     * @param array<string, scalar> $query
      */
-    private function list(string $path, string $field, ?string $cursor, callable $assemble): Page
+    private function list(string $path, string $field, ?string $cursor, callable $assemble, array $query = []): Page
     {
         $offset = self::offset($cursor);
-        $response = $this->required($path, ['offset' => $offset, 'limit' => self::PAGE_SIZE]);
+        $response = $this->required($path, [...$query, 'offset' => $offset, 'limit' => self::PAGE_SIZE]);
         $items = $response->list($field);
         $next = $offset + count($items);
         $more = $items !== [] && $next < ($response->child('pagination')?->optionalInt('total') ?? 0);
@@ -159,15 +170,99 @@ final class WebflowReader implements SourceReader
     /** A product (`{product, skus}`) with each SKU's inventory. */
     private function product(Node $item): Node
     {
-        $product = $item->requiredChild('product');
         $skuCollection = $this->collectionBySlug(self::SKUS_SLUG);
-        $skus = [];
-        foreach ($item->list('skus') as $sku) {
-            $inventory = $skuCollection === null ? null : $this->client->get('/collections/' . $skuCollection->id() . '/items/' . rawurlencode($sku->id()) . '/inventory');
-            $skus[] = [...$sku->raw(), 'id' => Fields::variantId($sku->id()), 'inventory' => $inventory?->raw()];
-        }
+
+        return self::withSkus($item, fn(Node $sku): ?Node => $skuCollection === null ? null : $this->client->get('/collections/' . $skuCollection->id() . '/items/' . rawurlencode($sku->id()) . '/inventory'));
+    }
+
+    /** @param callable(Node): ?Node $inventory a SKU's */
+    private static function withSkus(Node $item, callable $inventory): Node
+    {
+        $product = $item->requiredChild('product');
+        $skus = array_map(static fn(Node $sku): array => [...$sku->raw(), 'id' => Fields::variantId($sku->id()), 'inventory' => $inventory($sku)?->raw()], $item->list('skus'));
 
         return self::identified('Product', $product->id(), [...$product->raw(), 'skus' => $skus]);
+    }
+
+    private function site(): Node
+    {
+        return $this->site ??= $this->required("/sites/{$this->siteId}");
+    }
+
+    private function translatedCategories(?string $cursor): Page
+    {
+        return $this->locales() === [] ? new Page([], false, null) : $this->translated($this->categories($cursor), self::CATEGORIES_SLUG);
+    }
+
+    /** The products, whose words don't depend on their inventory, so that isn't read again. */
+    private function translatedProducts(?string $cursor): Page
+    {
+        return $this->locales() === [] ? new Page([], false, null) : $this->translated(
+            $this->list("/sites/{$this->siteId}/products", 'items', $cursor, static fn(Node $item): Node => self::withSkus($item, static fn(): ?Node => null)),
+            self::PRODUCTS_SLUG,
+        );
+    }
+
+    /** What is on a page of categories or products, each beside its words in every other locale that has it. */
+    private function translated(Page $originals, string $collectionSlug): Page
+    {
+        $collection = $this->collectionBySlug($collectionSlug);
+        $primary = $this->site()->child('locales')?->child('primary')?->optionalString('tag');
+        $nodes = [];
+        foreach ($collection === null || $primary === null ? [] : $this->locales() as $localeId => $language) {
+            $words = $this->words($collection->id(), $localeId);
+            foreach ($originals->nodes as $original) {
+                $translated = $words[Identity::sourceId($original->id())] ?? null;
+                if ($translated !== null) {
+                    $fields = [...$original->requiredChild('fieldData')->raw(), ...$translated];
+                    $nodes[] = PairTranslationMapper::node($original, $primary, new Node([...$original->raw(), 'fieldData' => $fields], $original->id()), $language);
+                }
+            }
+        }
+
+        return new Page($nodes, $originals->hasNextPage, $originals->endCursor);
+    }
+
+    /** @return array<string, string> CMS locale id → language tag, of the enabled locales besides the primary one */
+    private function locales(): array
+    {
+        $locales = $this->site()->child('locales');
+        $languages = [];
+        foreach (is_array($locales?->raw()['secondary'] ?? null) ? $locales->list('secondary') : [] as $locale) {
+            $id = $locale->optionalString('cmsLocaleId');
+            $tag = $locale->optionalString('tag');
+            if ($id !== null && $tag !== null && ($locale->raw()['enabled'] ?? false) === true) {
+                $languages[$id] = $tag;
+            }
+        }
+
+        return $languages;
+    }
+
+    /**
+     * The words of a collection's items in a locale; a draft or archived item isn't on the site in it.
+     *
+     * @return array<string, array<array-key, mixed>> item id → its fields
+     */
+    private function words(string $collectionId, string $localeId): array
+    {
+        $key = "{$collectionId}/{$localeId}";
+        if (isset($this->words[$key])) {
+            return $this->words[$key];
+        }
+        $words = [];
+        $cursor = null;
+        do {
+            $page = $this->list("/collections/{$collectionId}/items", 'items', $cursor, static fn(Node $item): Node => $item, ['cmsLocaleId' => $localeId]);
+            foreach ($page->nodes as $item) {
+                if (($item->raw()['isDraft'] ?? false) !== true && ($item->raw()['isArchived'] ?? false) !== true) {
+                    $words[$item->id()] = array_filter($item->requiredChild('fieldData')->only(self::WORDS), static fn(mixed $text): bool => $text !== null && $text !== '');
+                }
+            }
+            $cursor = $page->endCursor;
+        } while ($page->hasNextPage);
+
+        return $this->words[$key] = $words;
     }
 
     /**

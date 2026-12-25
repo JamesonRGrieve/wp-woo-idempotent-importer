@@ -38,6 +38,7 @@ Money arrives in the currency's minor unit (`2499` is 24.99); it is converted ex
 | Assets | Media library attachments | The hosted original with its alt text; display and file names, type, size and folder are meta. |
 | E-commerce categories (the Categories collection's items) | `product_cat` terms | Name, slug, rich text description, image; other fields and draft or archived state are meta. `/category/<slug>` 301s to the term. |
 | Products and SKUs | Simple product (one SKU, no options) or variable product with a variation per SKU | SKU ids are the variations' identities (what order items name); the options a SKU selects (`sku-values` through `sku-properties`) are its attributes. Price; a compare-at price above it makes it the regular price and the price the sale price. SKU code (optional generated `webflow-<id>`), the SKU's main image (variation image), the default SKU's main and more images (product images). Drafts are drafts, archived products private. Not shippable, digital or service products are virtual; tax category `standard-exempt` is untaxed. Tax category, product type, custom fields and each SKU's other fields are meta. `/product/<slug>` 301s to the product. |
+| Categories and products in the site's other enabled locales | Translations (wp-woo-polylang, with Polylang) | Name, slug, rich text description and option values, if the site has that language and the words differ from the primary locale's. An item that is a draft, archived or missing in a locale has none there. One request per 100 items of each locale. |
 | SKUs sold by subscription (`ec-sku-billing-method`, `ec-sku-subscription-plan`) | Selling plans (wp-woo-selling-plans) | One plan per SKU, offered on that SKU alone at its price: how often it bills and its free trial. The SKU is never sold once: the product page, cart and checkout ask for the plan. A plan Webflow marks inactive or canceled is kept but not offered, so the SKU can't be bought. Without the companion the plan is reported as not mirrored and the run warns that the SKU is sold once. |
 | Inventory | Stock per variant | `finite` → managed at its quantity; `infinite` → unmanaged. |
 | Buyers | WooCommerce customers (`webflow-<hash>`) | Webflow keeps no customer object for buyers, so each is gathered from their orders by email (lower-cased): the first order's name (as the first name) and addresses, dated when it was placed. |
@@ -59,7 +60,7 @@ Money arrives in the currency's minor unit (`2499` is 24.99); it is converted ex
 | SKU weights and dimensions | Not in the SKU schema (an order item carries them); a SKU's custom fields are meta. |
 | Downloadable files of digital products | Orders list their download files (meta); the product's files are not in the product schema. |
 | Form submissions | Forms data isn't store or content history; reading it is a separate decision (FluentCRM or a forms plugin). |
-| Secondary locales | One locale (the primary) per import; a translation plugin with its own add-on is the planned home. |
+| Pages, blog posts and other CMS items in secondary locales | Only categories and products are read in every locale; the rest is the primary locale's. It needs page and post writers for translations. |
 | Membership users and access groups | Webflow's Users API (memberships) is being retired by Webflow and isn't in this document. |
 | Comments | The comments API is for the Designer's review comments, not site content. |
 
@@ -70,4 +71,4 @@ live site was read. Unverified: that prices and amounts are in the currency's mi
 show `2499` beside `$ 24.99`); that the e-commerce collections' slugs are `product`, `sku` and `category`; that a
 discount extra's price is negative (it is taken as a positive amount either way); that a `dispute-lost` order's
 customer was refunded what they paid; that orders are tax-exclusive; that the token endpoint is
-`/oauth/access_token`; and that a site has at most a few hundred static pages (each page's DOM is read in full).
+`/oauth/access_token`; that the products collection serves its items by locale as every CMS collection does; and that a site has at most a few hundred static pages (each page's DOM is read in full).
