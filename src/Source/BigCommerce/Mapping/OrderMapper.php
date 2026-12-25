@@ -19,14 +19,15 @@ use IdempotentImporter\Support\Decimal;
  * handling cost a fee), gift wrapping and the order's fees become fees, coupon codes coupon lines, refunds
  * WooCommerce refunds, and each shipment (carrier, tracking) and the staff notes order notes. BigCommerce's
  * status ids map to WooCommerce statuses (see status()). Incomplete (abandoned checkout) and archived
- * orders map to nothing. Payment, channel, currency-conversion, store-credit and gift-certificate details
+ * orders map to nothing. The total is the order's own, before store credit and gift certificates paid part of
+ * it. Payment, channel, currency-conversion, store-credit and gift-certificate details
  * are mirrored as meta.
  */
 final class OrderMapper implements Mapper
 {
     public const SOURCE = 'bigcommerce';
 
-    private const VERSION = 2;
+    private const VERSION = 3;
     private const INCOMPLETE = 0;
     private const PARTIALLY_REFUNDED = 14;
     /** BigCommerce order status id → WooCommerce status. */
@@ -105,7 +106,7 @@ final class OrderMapper implements Mapper
             'discount_total' => Decimal::sum([Fields::decimalOrZero($node, 'discount_amount'), Fields::decimalOrZero($node, 'coupon_discount')]),
             'shipping_total' => Fields::decimalOrZero($node, 'shipping_cost_ex_tax'),
             'tax_total' => Fields::decimalOrZero($node, 'total_tax'),
-            'total' => Fields::decimalOrZero($node, 'total_inc_tax'),
+            'total' => self::total($node),
             'status' => self::status($statusId, Fields::time($node, 'date_shipped') !== null),
             'processed_at' => $paid ? Fields::time($node, 'date_created') : null,
             'closed_at' => Fields::time($node, 'date_shipped'),
@@ -118,6 +119,16 @@ final class OrderMapper implements Mapper
             'notes' => self::notes($node),
             'tracking' => self::tracking($node),
             'order' => Fields::details($node, self::DETAILS),
+        ]);
+    }
+
+    /** What the order came to: BigCommerce's total_inc_tax is only what store credit and gift certificates left to pay. */
+    private static function total(Node $order): string
+    {
+        return $order->child('gross_total')?->optionalDecimal('inc_tax') ?? Decimal::sum([
+            Fields::decimalOrZero($order, 'total_inc_tax'),
+            Fields::decimalOrZero($order, 'store_credit_amount'),
+            Fields::decimalOrZero($order, 'gift_certificate_amount'),
         ]);
     }
 

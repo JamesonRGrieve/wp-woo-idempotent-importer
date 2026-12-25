@@ -529,6 +529,14 @@ final class EcwidMapperTest extends TestCase
         self::assertSame('33.39', $new->string('total'));
     }
 
+    public function testAGiftCardPaysForAnOrderAndDoesNotShrinkIt(): void
+    {
+        $order = $this->nodes('v1', Kind::Order)[1];
+        $paid = new Node([...$order->raw(), 'total' => 9.4, 'giftCardRedemption' => 20, 'totalBeforeGiftCardRedemption' => 29.4], $order->id());
+
+        self::assertSame('29.4', Values::of((new OrderMapper())->map($paid))->string('total'));
+    }
+
     public function testOrderStatusRules(): void
     {
         self::assertSame('pending', OrderMapper::status('AWAITING_PAYMENT', 'AWAITING_PROCESSING'));

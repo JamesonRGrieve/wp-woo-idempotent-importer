@@ -35,6 +35,8 @@
       "wrapping_cost_tax_class_id": 3,
       "total_ex_tax": "88.0000",
       "total_inc_tax": "92.4000",
+      "gross_total": {"inc_tax": "92.4000", "ex_tax": "88.0000"},
+      "payable_total": {"inc_tax": "92.4000"},
       "total_tax": "4.4000",
       "items_total": 3,
       "items_shipped": 3,

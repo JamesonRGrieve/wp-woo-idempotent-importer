@@ -28,7 +28,7 @@ final class OrderMapper implements Mapper
 {
     public const SOURCE = 'ecwid';
 
-    private const VERSION = 2;
+    private const VERSION = 3;
     /** Payment statuses whose order was paid (Ecwid keeps no payment time; the order's time stands in). */
     private const PAID = ['PAID', 'PARTIALLY_REFUNDED', 'REFUNDED'];
     /** Fulfillment statuses of an order that reached its customer (or came back). */
@@ -82,7 +82,8 @@ final class OrderMapper implements Mapper
             'discount_total' => Fields::decimalOrZero($node, 'discount'),
             'shipping_total' => self::shippingCost($node),
             'tax_total' => Fields::decimalOrZero($node, 'tax'),
-            'total' => Fields::decimalOrZero($node, 'total'),
+            // `total` is what a gift card left to pay.
+            'total' => $node->optionalDecimal('totalBeforeGiftCardRedemption') ?? Fields::decimalOrZero($node, 'total'),
             'status' => self::status($paymentStatus, $node->optionalString('fulfillmentStatus')),
             'processed_at' => in_array($paymentStatus, self::PAID, true) ? Fields::time($node, 'createDate') : null,
             'closed_at' => self::shippedAt($node),

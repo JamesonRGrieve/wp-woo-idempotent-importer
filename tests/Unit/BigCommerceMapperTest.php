@@ -535,6 +535,17 @@ final class BigCommerceMapperTest extends TestCase
         self::assertNull((new OrderMapper())->map(new Node([...$order->raw(), 'is_deleted' => true], $order->id())), 'an archived order');
     }
 
+    public function testStoreCreditAndGiftCertificatesPayForAnOrderAndDoNotShrinkIt(): void
+    {
+        $order = $this->nodes('v1', Kind::Order)[1];
+        $paid = [...$order->raw(), 'total_inc_tax' => '6.5000', 'store_credit_amount' => '20.0000', 'gift_certificate_amount' => '5.0000'];
+
+        $total = static fn(Node $node): string => Values::of((new OrderMapper())->map($node) ?? self::fail('maps'))->string('total');
+
+        self::assertSame('31.5', $total(new Node($paid, $order->id())), 'what was left to pay and what paid the rest');
+        self::assertSame('31.5', $total(new Node([...$paid, 'gross_total' => ['inc_tax' => '31.5000', 'ex_tax' => '30.0000'], 'store_credit_amount' => '0.0000'], $order->id())), "BigCommerce's own total comes first");
+    }
+
     public function testAnOrderWithHandlingWrappingFeesAndOnlyAnOrderTaxTotal(): void
     {
         $order = $this->nodes('v1', Kind::Order)[1];

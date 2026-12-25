@@ -37,7 +37,7 @@ final class SpecCache
         'admin-management-wishlists' => ['management/wishlists.v3.yaml', '4830dda82b122ed05ac5464a3c2b7f86a02d40d94d80096eb70efcbdcb8faedb'],
         'admin-content-marketing' => ['content/marketing.v2.yaml', '6065eecf69c4ccb77b2f318b5ddf05d1eaf05bc856045375032914b02a934a02'],
         'admin-management-promotions' => ['management/promotions.v3.yaml', 'da17aae6ba0c092d38513840ffb64acabca2c97d54cdd0e487e1e3228f56143c'],
-        'admin-management-orders' => ['management/orders.v2.yaml', '331eae341a18c0bbe175b4dc305e30162d8ba11b14ae3f00491967a42a02d58d'],
+        'admin-management-orders' => ['management/orders.v2.yaml', '0a2421b896a0e6e1b6c70f71204a26bf77fdf89d1862ce8ae46b632ca11c27b1'],
         'admin-management-order-operations' => ['management/orders.v3.yaml', '087f813dcb0b431f6996f37a0922121a983944937d37e3d64d59e1a933271aab'],
         'admin-content-pages' => ['content/pages.v3.yaml', '08cc6d5dd01a915ce91c96dc7d2ccdaed73570aee99b5d8844e22c1aa9aff5d9'],
         'admin-content-store-content' => ['content/store-content.v2.yaml', 'bdeff30aa6c28f256a23d5fe9bc3a9203fd76dc6c5df5532f153943423cede3a'],
