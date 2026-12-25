@@ -57,7 +57,10 @@ final class GlobalAttributes
     private static function ensureTaxonomy(string $name): string
     {
         $slug = self::slug($name);
-        $taxonomy = wc_attribute_taxonomy_name($slug);
+        $taxonomy = strtolower(wc_attribute_taxonomy_name($slug));
+        if ($taxonomy === '' || $taxonomy === '0') {
+            throw new SourceError("\"{$name}\" can't be an attribute's name: it has no letter or digit.");
+        }
         if (wc_attribute_taxonomy_id_by_name($taxonomy) === 0) {
             $id = wc_create_attribute(['name' => wp_strip_all_tags($name), 'slug' => $slug, 'type' => 'select', 'has_archives' => false]);
             if (is_wp_error($id)) {

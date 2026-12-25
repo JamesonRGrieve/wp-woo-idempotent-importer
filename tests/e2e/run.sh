@@ -181,7 +181,16 @@ podman run --rm --user 33:33 -v "$WP_VOLUME:/var/www/html" -v "$ROOT:/src:ro" "$
 if [ "${E2E_COMPANIONS:-0}" = "1" ]; then
     # The languages the fixtures' translations are in; the first is the site's own.
     wp plugin install polylang --version="$POLYLANG_VERSION" --activate
-    wp eval 'foreach (["en_CA", "fr_CA"] as $locale) { $made = PLL()->model->languages->add(["locale" => $locale]); if (is_wp_error($made)) { fwrite(STDERR, $locale . ": " . $made->get_error_message() . "\n"); exit(1); } }'
+    wp eval-file - <<'PHP'
+<?php
+foreach (["en_CA", "fr_CA"] as $locale) {
+    $made = PLL()->model->languages->add(["locale" => $locale]);
+    if (is_wp_error($made)) {
+        fwrite(STDERR, $locale . ": " . $made->get_error_message() . "\n");
+        exit(1);
+    }
+}
+PHP
     wp eval 'if (pll_languages_list() !== ["en", "fr"] || pll_default_language() !== "en") { fwrite(STDERR, "Polylang has not the languages it was given\n"); exit(1); }'
     COMPANIONS_DIR="$STATE_DIR/companions"
     mkdir -p "$COMPANIONS_DIR"
@@ -193,7 +202,18 @@ if [ "${E2E_COMPANIONS:-0}" = "1" ]; then
         git -C "$COMPANIONS_DIR/$repo" fetch -q --depth 1 "https://github.com/JamesonRGrieve/$repo.git" "$sha"
         git -C "$COMPANIONS_DIR/$repo" checkout -q FETCH_HEAD
         mkdir -p "$COMPANIONS_DIR/$repo/vendor"
-        printf '<?php\nspl_autoload_register(static function (string $class): void {\n    $prefix = %s;\n    if (str_starts_with($class, $prefix)) {\n        $file = dirname(__DIR__) . "/src/" . str_replace("\\\\", "/", substr($class, strlen($prefix))) . ".php";\n        if (is_file($file)) {\n            require $file;\n        }\n    }\n});\n' "'${namespace}\\\\'" > "$COMPANIONS_DIR/$repo/vendor/autoload.php"
+        cat > "$COMPANIONS_DIR/$repo/vendor/autoload.php" <<PHP
+<?php
+spl_autoload_register(static function (string \$class): void {
+    \$prefix = '${namespace}\\\\';
+    if (str_starts_with(\$class, \$prefix)) {
+        \$file = dirname(__DIR__) . "/src/" . str_replace("\\\\", "/", substr(\$class, strlen(\$prefix))) . ".php";
+        if (is_file(\$file)) {
+            require \$file;
+        }
+    }
+});
+PHP
         podman run --rm --user 33:33 -v "$WP_VOLUME:/var/www/html" -v "$COMPANIONS_DIR/$repo:/src:ro" "$WP_IMAGE" \
             sh -c "mkdir /var/www/html/wp-content/plugins/$repo && tar -C /src --exclude=.git -cf - . | tar -C /var/www/html/wp-content/plugins/$repo -xf -"
         wp plugin activate "$repo"
@@ -203,9 +223,38 @@ if [ "${E2E_COMPANIONS:-0}" = "1" ]; then
     wp plugin install flexible-shipping --version="$FLEXIBLE_SHIPPING_VERSION" --activate
     wp plugin install yith-woocommerce-wishlist --version="$WISHLIST_VERSION" --activate
     wp plugin install woo-cart-abandonment-recovery --version="$CART_RECOVERY_VERSION" --activate
-    wp eval 'foreach (["acf_update_field_group", "ast_get_tracking_items"] as $f) { if (!function_exists($f)) { fwrite(STDERR, "$f() did not load\n"); exit(1); } }'
+    wp eval-file - <<'PHP'
+<?php
+foreach (["acf_update_field_group", "ast_get_tracking_items"] as $function) {
+    if (!function_exists($function)) {
+        fwrite(STDERR, "{$function}() did not load\n");
+        exit(1);
+    }
+}
+PHP
     wp plugin list --fields=name,status,version
-    wp eval 'foreach (["WooCatalogMode\\Wp\\Plugin", "WooReturns\\Wp\\Returns", "WooDiscountRules\\Wp\\Rules", "WooStockLocations\\Wp\\StockLocations", "WooBundles\\Wp\\Bundles", "WooB2bCompanies\\Wp\\Store", "WooPreOrders\\Wp\\Plugin", "WooProductOptions\\Wp\\ProductOptions", "WooCompositeProducts\\Wp\\Composites", "WooSellingPlans\\Wp\\Plans", "WooPolylang\\Wp\\Translations"] as $c) { if (!class_exists($c)) { fwrite(STDERR, "companion class $c did not load\n"); exit(1); } }'
+    wp eval-file - <<'PHP'
+<?php
+$classes = [
+    "WooCatalogMode\\Wp\\Plugin",
+    "WooReturns\\Wp\\Returns",
+    "WooDiscountRules\\Wp\\Rules",
+    "WooStockLocations\\Wp\\StockLocations",
+    "WooBundles\\Wp\\Bundles",
+    "WooB2bCompanies\\Wp\\Store",
+    "WooPreOrders\\Wp\\Plugin",
+    "WooProductOptions\\Wp\\ProductOptions",
+    "WooCompositeProducts\\Wp\\Composites",
+    "WooSellingPlans\\Wp\\Plans",
+    "WooPolylang\\Wp\\Translations",
+];
+foreach ($classes as $class) {
+    if (!class_exists($class)) {
+        fwrite(STDERR, "companion class {$class} did not load\n");
+        exit(1);
+    }
+}
+PHP
 fi
 wp plugin activate "$PLUGIN_SLUG"
 

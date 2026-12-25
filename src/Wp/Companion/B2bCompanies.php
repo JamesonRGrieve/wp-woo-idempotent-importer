@@ -65,7 +65,7 @@ final class B2bCompanies
         if ($group === null) {
             if ($mirroredId > 0) {
                 Store::setGroup($userId, 0);
-                delete_user_meta($userId, self::MIRRORED_GROUP);
+                $meta->delete(self::MIRRORED_GROUP);
             }
 
             return;
@@ -106,7 +106,7 @@ final class B2bCompanies
         if ($now > 0) {
             update_user_meta($userId, self::MIRRORED_COMPANY, (string) $now);
         } else {
-            delete_user_meta($userId, self::MIRRORED_COMPANY);
+            $meta->delete(self::MIRRORED_COMPANY);
         }
     }
 

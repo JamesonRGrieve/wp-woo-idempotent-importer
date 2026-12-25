@@ -255,9 +255,7 @@ function trashedProducts(): int
 /** @return list<WP_Comment> a product's approved reviews */
 function reviews(int $productId): array
 {
-    $comments = get_comments(['post_id' => $productId, 'type' => 'review', 'status' => 'approve']);
-
-    return is_array($comments) ? array_values(array_filter($comments, static fn(mixed $comment): bool => $comment instanceof WP_Comment)) : [];
+    return array_values(get_comments(['post_id' => $productId, 'type' => 'review', 'status' => 'approve']));
 }
 
 function latestRun(): RunRecord

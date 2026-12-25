@@ -42,7 +42,7 @@ final class ContentTypes
         foreach ($definitions as $definition) {
             $key = get_post_meta($definition->ID, self::KEY_META, true);
             $key = is_string($key) ? strtolower($key) : '';
-            if ($key === '' || post_type_exists($key)) {
+            if ($key === '' || $key === '0' || post_type_exists($key)) {
                 continue;
             }
             $singular = get_post_meta($definition->ID, self::SINGULAR_META, true);

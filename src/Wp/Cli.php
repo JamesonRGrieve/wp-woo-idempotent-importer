@@ -28,6 +28,8 @@ use WP_User;
  *     wp idempotent-import run
  *     wp idempotent-import run --full --dry-run
  *     wp idempotent-import run --kinds=product,order
+ *
+ * @api WP-CLI calls each public method as a subcommand.
  */
 final class Cli
 {

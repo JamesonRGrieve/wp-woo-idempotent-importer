@@ -23,7 +23,6 @@ final class CrmContract
     public const UNSUBSCRIBED = 'unsubscribed';
     /** A contact who gave no marketing consent: FluentCRM sends them transactional email only. */
     public const TRANSACTIONAL = 'transactional';
-    public const BOUNCED = 'bounced';
     /** FluentCRM contact types. */
     public const LEAD = 'lead';
     public const CUSTOMER = 'customer';
@@ -32,15 +31,12 @@ final class CrmContract
     public const CALL = 'call';
     public const EMAIL = 'email';
     public const MEETING = 'meeting';
-    public const INVOICE_SENT = 'invoice_sent';
-    public const INVOICE_PAID = 'invoice_paid';
     /** FluentCRM custom field types. */
     public const TEXT = 'text';
     public const TEXTAREA = 'textarea';
     public const NUMBER = 'number';
     public const SELECT = 'select-one';
     public const MULTI_SELECT = 'select-multi';
-    public const CHECKBOX = 'checkbox';
     public const DATE = 'date';
     public const DATE_TIME = 'date_time';
     private const DATE_TIME_FORMAT = 'Y-m-d H:i:s';

@@ -19,7 +19,6 @@ final class Fields
     /** The CMS field types whose value is a rich text (HTML) body. */
     public const RICH_TEXT = 'RichText';
     public const IMAGE = 'Image';
-    public const PLAIN_TEXT = 'PlainText';
     /** Webflow's product types (ec-product-type), in the order the API reference lists them. */
     public const PRODUCT_TYPES = [
         'ff42fee0113744f693a764e3431a9cc2' => 'physical',

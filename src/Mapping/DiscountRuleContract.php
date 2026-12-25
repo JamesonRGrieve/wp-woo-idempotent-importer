@@ -28,11 +28,9 @@ final class DiscountRuleContract
 {
     public const PRODUCT = 'product';
     public const ORDER = 'order';
-    public const BUY_X_GET_Y = 'buy_x_get_y';
     public const SHIPPING = 'shipping';
     public const PERCENT = 'percent';
     public const AMOUNT_OFF = 'amount_off';
-    public const FIXED_PRICE = 'fixed_price';
 
     /**
      * @param list<string> $productGids

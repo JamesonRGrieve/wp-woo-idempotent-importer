@@ -21,7 +21,6 @@ use wpdb;
 /** Wires the plugin into WordPress once WooCommerce is loaded. */
 final class Plugin
 {
-    public const VERSION = '0.0.1';
     public const CLI_COMMAND = 'idempotent-import';
 
     public static function boot(string $pluginFile): void

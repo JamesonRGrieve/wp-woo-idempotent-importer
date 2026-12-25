@@ -44,6 +44,8 @@ final readonly class WpMeta implements MetaTarget
 
     public function delete(string $key): void
     {
-        delete_metadata($this->type, $this->id, $key);
+        if ($this->id > 0) {
+            delete_metadata($this->type, $this->id, $key);
+        }
     }
 }

@@ -11,6 +11,7 @@ use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Wp\Meta\WpMeta;
 use YITH_WCWL_Wishlist;
 use YITH_WCWL_Wishlist_Factory;
 
@@ -96,7 +97,7 @@ final class WishlistWriter implements Writer
             $brought[$gid] = $ours;
         }
         if ($brought === []) {
-            delete_user_meta($userId, self::BROUGHT);
+            WpMeta::user($userId)->delete(self::BROUGHT);
         } else {
             update_user_meta($userId, self::BROUGHT, $brought);
         }

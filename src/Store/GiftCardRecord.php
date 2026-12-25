@@ -13,7 +13,6 @@ namespace IdempotentImporter\Store;
  */
 final readonly class GiftCardRecord
 {
-    public const GIFT_CARD = 'gift_card';
     public const STORE_CREDIT = 'store_credit';
 
     public function __construct(

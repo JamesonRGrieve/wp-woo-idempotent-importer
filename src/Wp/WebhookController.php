@@ -45,12 +45,12 @@ final class WebhookController
 
     public function isAuthentic(WP_REST_Request $request): bool
     {
-        return $this->receiver->isAuthentic($request->get_body(), self::headers($request), self::url());
+        return $this->receiver->isAuthentic($request->get_body() ?? '', self::headers($request), self::url());
     }
 
     public function receive(WP_REST_Request $request): WP_REST_Response
     {
-        $payload = json_decode($request->get_body(), true);
+        $payload = json_decode($request->get_body() ?? '', true);
         foreach (is_array($payload) ? $this->receiver->events(self::headers($request), $payload) : [] as $event) {
             $this->scheduler->enqueueObject($event->kind, $event->gid, $event->deletion);
         }

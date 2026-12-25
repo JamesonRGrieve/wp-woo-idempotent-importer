@@ -24,7 +24,7 @@ final class Currency
     ];
     private const DEFAULT_MINOR_UNITS = 2;
     /** Codes ISO 4217 gives no minor unit (precious metals, funds, testing), and non-ISO codes. */
-    private const NO_MINOR_UNIT = ['XAG', 'XAU', 'XBA', 'XBB', 'XBC', 'XBD', 'XDR', 'XPD', 'XPT', 'XSU', 'XTS', 'XUA', 'XXX', 'XUS', 'BTC'];
+    private const NO_MINOR_UNIT = ['XAG', 'XAU', 'XBA', 'XBB', 'XBC', 'XBD', 'XDR', 'XPD', 'XPT', 'XSU', 'XTS', 'XUA', 'XXX', 'XUS', 'BTC']; // https://www.iso.org/iso-4217-currency-codes.html
     private const CODE_PATTERN = '/^[A-Z]{3}$/';
 
     /** @throws InvalidArgumentException for a code that isn't a currency with a minor unit */

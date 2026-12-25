@@ -29,11 +29,6 @@ namespace WooStockLocations {
             $this->locations = $locations;
         }
 
-        public function get(string $key): ?Location
-        {
-            return null;
-        }
-
         public function equals(self $other): bool
         {
             return false;

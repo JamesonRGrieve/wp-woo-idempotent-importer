@@ -141,7 +141,8 @@ final class GiftCardAccount
     private function entry(LedgerEntry $entry, ?string $currency): void
     {
         $date = $entry->occurredAt === null ? __('Before the move', self::TEXT_DOMAIN) : wp_date(self::DATE_FORMAT, (int) strtotime($entry->occurredAt));
-        $label = __(self::KIND_LABELS[$entry->kind] ?? ucfirst(str_replace('_', ' ', $entry->kind)), self::TEXT_DOMAIN);
+        $known = self::KIND_LABELS[$entry->kind] ?? null;
+        $label = $known === null ? ucfirst(str_replace('_', ' ', $entry->kind)) : __($known, self::TEXT_DOMAIN);
         $amount = static fn(string $value): string => $currency === null ? $value : self::price($value, $currency);
         echo '<tr><td>' . esc_html((string) $date) . '</td><td>' . esc_html($label) . '</td><td>' . esc_html($amount($entry->amount))
             . '</td><td>' . esc_html($entry->balanceAfter === null ? '' : $amount($entry->balanceAfter)) . '</td></tr>';

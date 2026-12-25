@@ -15,7 +15,7 @@ final class Terms
     /** Creates or updates a mirrored term; an unlinked term with the same slug is adopted. */
     public static function upsert(string $taxonomy, ?int $existingId, string $name, string $slug, string $description, int $parent = 0): int
     {
-        $args = ['name' => wp_strip_all_tags($name), 'slug' => $slug, 'description' => $description, 'parent' => $parent];
+        $args = ['name' => wp_strip_all_tags($name), 'slug' => $slug, 'description' => $description, 'parent' => max(0, $parent)];
         $existing = $existingId !== null ? get_term($existingId, $taxonomy) : null;
         if (!$existing instanceof WP_Term) {
             $existing = get_term_by('slug', $slug, $taxonomy);

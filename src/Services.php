@@ -239,7 +239,7 @@ final class Services
             $this->log(),
         );
         $owners = new OwnerUsers();
-        $writers = [
+        return self::byKind(
             new ShopWriter($targets, $this->redirects),
             new FileWriter($targets),
             new TermWriter(Kind::Collection, 'product_cat', $targets),
@@ -276,7 +276,12 @@ final class Services
             new DeliveryProfileWriter($targets, $this->db),
             new AbandonedCartWriter($targets, $this->db),
             new ReviewWriter($targets),
-        ];
+        );
+    }
+
+    /** @return array<string, Writer> */
+    private static function byKind(Writer ...$writers): array
+    {
         $byKind = [];
         foreach ($writers as $writer) {
             $byKind[$writer->kind()->value] = $writer;

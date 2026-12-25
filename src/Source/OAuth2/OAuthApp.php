@@ -39,10 +39,4 @@ final readonly class OAuthApp
             throw new SourceError("{$label} is not configured: enter the app's client ID and client secret.");
         }
     }
-
-    /** The same app with its token URL elsewhere (a vendor whose token host is per region or per account). */
-    public function withTokenUrl(string $tokenUrl): self
-    {
-        return new self($this->label, $this->authorizeUrl, $tokenUrl, $this->clientId, $this->clientSecret, $this->scopes, $this->clientAuth, $this->pkce, $this->authorizeParams, $this->scopeSeparator, $this->refreshNamesRedirectUri);
-    }
 }
