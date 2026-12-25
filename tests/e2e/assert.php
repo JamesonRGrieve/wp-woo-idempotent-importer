@@ -275,12 +275,13 @@ function checksum(): string
     return (string) json_encode($sums);
 }
 
-/** How often a product is on a wishlist, in the table of YITH WooCommerce Wishlist, which shows only published products. */
-function wishlistEntries(int $wishlistId, int $productId): int
+/** A wishlist's entries, or one product's, in the table of YITH WooCommerce Wishlist, which shows only published products. */
+function wishlistEntries(int $wishlistId, ?int $productId = null): int
 {
     $db = Plugin::db();
+    $products = $db->get_col($db->prepare('SELECT prod_id FROM %i WHERE wishlist_id = %d', $db->prefix . 'yith_wcwl', $wishlistId));
 
-    return (int) $db->get_var($db->prepare('SELECT COUNT(*) FROM %i WHERE wishlist_id = %d AND prod_id = %d', $db->prefix . 'yith_wcwl', $wishlistId, $productId));
+    return count($productId === null ? $products : array_keys($products, (string) $productId, true));
 }
 
 /** Selects a source, as if the operator had chosen it and saved; its credentials come from wp-config. */

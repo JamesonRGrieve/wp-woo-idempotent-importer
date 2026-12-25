@@ -149,7 +149,7 @@ return [
         if (class_exists(YITH_WCWL_Wishlist_Factory::class)) {
             $wishes = YITH_WCWL_Wishlist_Factory::get_default_wishlist(user('gid://bigcommerce/Customer/41')->ID);
             expect($wishes !== false && $wishes->has_product(target(Kind::Variant, 'gid://bigcommerce/Variant/1110')) && !$wishes->has_product(target(Kind::Variant, 'gid://bigcommerce/Variant/1122')), 'a product no wishlist has any more leaves the list');
-            expect($wishes !== false && wishlistEntries($wishes->get_id(), target(Kind::Product, 'gid://bigcommerce/Product/113')) === 0, 'a hidden one too');
+            expect($wishes !== false && wishlistEntries($wishes->get_id()) === 1, 'and so does the hidden one, which is stored but never shown');
         }
         $card = services()->giftCards()->find('gid://bigcommerce/GiftCertificate/901') ?? throw new RuntimeException('FAILED: the gift certificate has no card');
         expect($card->sourceBalance === '30' && $card->loadedBalance === '30', 'a balance spent at BigCommerce is deducted from the Square card');
