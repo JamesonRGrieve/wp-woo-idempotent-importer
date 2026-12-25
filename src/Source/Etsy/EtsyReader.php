@@ -10,7 +10,9 @@ use DateTimeImmutable;
 use IdempotentImporter\Http\HttpTransport;
 use IdempotentImporter\Http\RateLimit;
 use IdempotentImporter\Http\Sleeper;
+use IdempotentImporter\Mapping\TranslationContract;
 use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Source\Etsy\Mapping\ListingTranslationMapper;
 use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\Page;
@@ -70,6 +72,7 @@ final class EtsyReader implements SourceReader
         return match ($kind) {
             Kind::Collection => $this->list("{$shop}/sections", [], null, 'Section', 'shop_section_id'),
             Kind::Product => $this->listings($cursor),
+            Kind::ProductTranslation => $this->translations($cursor),
             Kind::Order => $this->list("{$shop}/receipts", self::receiptQuery($since), $cursor, 'Receipt', 'receipt_id'),
             Kind::Customer => $this->buyers($this->list("{$shop}/receipts", self::receiptQuery($since), $cursor, 'Receipt', 'receipt_id')),
             Kind::Review => $this->list("{$shop}/reviews", $since === null ? [] : ['min_created' => $since->getTimestamp()], $cursor, 'Review', 'transaction_id'),
@@ -114,6 +117,26 @@ final class EtsyReader implements SourceReader
         $next = $state + 1;
 
         return new Page($page->nodes, $next < count(self::LISTING_STATES), $next . self::CURSOR_SEPARATOR . '0');
+    }
+
+    /** One page of listings, once for each other language they are translated to; a shop in one language has none. */
+    private function translations(?string $cursor): Page
+    {
+        $languages = $this->ownerShop()->strings('languages');
+        if (count($languages) < 2) {
+            return new Page([], false, null);
+        }
+        $page = $this->listings($cursor);
+        $nodes = [];
+        foreach ($page->nodes as $listing) {
+            $own = $listing->optionalString('language') ?? $languages[0];
+            foreach (ListingTranslationMapper::languages($listing, $own) as $language) {
+                $gid = TranslationContract::gid($listing->id(), $language);
+                $nodes[] = new Node(['id' => $gid, 'listing' => $listing->raw(), 'language' => $language, 'from' => $own], $gid);
+            }
+        }
+
+        return new Page($nodes, $page->hasNextPage, $page->endCursor);
     }
 
     /**

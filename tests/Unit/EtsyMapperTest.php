@@ -15,6 +15,7 @@ use IdempotentImporter\Source\Etsy\EtsyReader;
 use IdempotentImporter\Source\Etsy\Mapping\BuyerMapper;
 use IdempotentImporter\Source\Etsy\Mapping\Fields;
 use IdempotentImporter\Source\Etsy\Mapping\ListingMapper;
+use IdempotentImporter\Source\Etsy\Mapping\ListingTranslationMapper;
 use IdempotentImporter\Source\Etsy\Mapping\ReceiptMapper;
 use IdempotentImporter\Source\Etsy\Mapping\ReviewMapper;
 use IdempotentImporter\Source\Etsy\Mapping\SectionMapper;
@@ -86,6 +87,26 @@ final class EtsyMapperTest extends TestCase
         self::assertSame('private', $vase->string('status'), 'an inactive listing is kept, hidden');
         self::assertSame('draft', $sample->string('status'));
         self::assertNull($sample->records('variants')[0]->nullableString('sku'));
+    }
+
+    public function testListingsInTheShopsOtherLanguages(): void
+    {
+        [$mug, $apron] = $this->mapAll('v1', Kind::ProductTranslation, new ListingTranslationMapper(new ListingMapper(false)));
+
+        self::assertSame('gid://etsy/Listing/601', $mug->string('of'));
+        self::assertSame(['en-US', 'fr'], [$mug->string('from'), $mug->string('language')]);
+        self::assertSame('Tasse tournée à la main "Océan"', $mug->string('name'));
+        self::assertSame(Fields::html("Grès tourné.\nVa au lave-vaisselle."), $mug->string('description_html'));
+        self::assertSame('Tablier en lin', $apron->string('name'));
+        self::assertSame(Fields::html('Heavy linen, adjustable straps.'), $apron->string('description_html'), 'a missing text keeps the original');
+    }
+
+    public function testAListingsOwnLanguageAndEmptyTextsAreNoTranslation(): void
+    {
+        $listing = new Node(['translations' => ['en-US' => ['title' => 'Mug', 'description' => 'Stoneware'], 'de' => null, 'es' => ['title' => ' ', 'description' => null], 'fr' => ['title' => null, 'description' => 'Grès']]]);
+
+        self::assertSame(['fr'], ListingTranslationMapper::languages($listing, 'en-US'));
+        self::assertSame([], ListingTranslationMapper::languages(new Node(['translations' => null]), 'en-US'));
     }
 
     public function testAListingWithoutASkuWarnsOrGetsAGeneratedOne(): void

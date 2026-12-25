@@ -64,6 +64,13 @@ final class EtsyReaderTest extends TestCase
         self::assertStringContainsString('state=expired', $listingUrls[4]);
     }
 
+    public function testTranslationsAreReadInEveryStateOncePerLanguage(): void
+    {
+        $ids = array_map(static fn(Node $node): string => $node->id(), $this->all($this->reader(new ScriptedTransport(new EtsyResponder('v1'))), Kind::ProductTranslation));
+
+        self::assertSame(['gid://etsy/Listing/601@fr', 'gid://etsy/Listing/602@fr'], $ids);
+    }
+
     public function testBuyersComeFromReceiptsOncePerPage(): void
     {
         $buyers = $this->all($this->reader(new ScriptedTransport(new EtsyResponder('v2'))), Kind::Customer);

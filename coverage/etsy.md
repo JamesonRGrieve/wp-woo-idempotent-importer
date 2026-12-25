@@ -26,6 +26,7 @@ Etsy says to retry (README, "How it stays idempotent", for pauses and the creden
 | Listings (active, inactive, sold out, draft, expired) | Products | Active and sold out publish; draft stays draft; inactive and expired are kept private. Title and description entities decoded; description paragraphs as HTML. |
 | Listing inventory (products, offerings, property values) | Simple product or variable product with global attributes and variations | A variant is identified by its listing and property values (Etsy renumbers inventory product ids on every edit). Price, SKU, quantity, enabled (disabled = 0 stock). |
 | Listing images | Media library, featured image + gallery (by rank) | Alt text kept. |
+| Listing titles and descriptions in the shop's other languages | Translations (wp-woo-polylang, with Polylang) | One linked product per language Etsy has a title or description in, if the site has that language; a missing text keeps the listing's own. Every translation is also product meta. |
 | Listing tags | `product_tag` terms | |
 | Listing weight | Product weight in WooCommerce units | |
 | Listing materials, styles, who/when made, supply, type, taxonomy id, processing days, dimensions, shipping profile id, return policy id, personalization, translations, videos, URL | Product meta | No native WooCommerce field. |
@@ -46,6 +47,7 @@ Etsy says to retry (README, "How it stays idempotent", for pauses and the creden
 
 | Etsy | Why not mirrored | What it would need |
 |---|---|---|
+| Tags in other languages; sections and variation values, which Etsy translates nowhere in its API | The translated product keeps the original's | Translating them in WordPress |
 | Shipping profiles (destinations, upgrades) | Assigned per listing, not store-wide; WooCommerce zones are store-wide | Shipping classes or a table-rate plugin; the profile id is kept on each product |
 | Listing variation images | Separate endpoint per listing, no variation image in the listing response | One extra request per listing; not yet read |
 | Digital listing files | The API lists file names, not downloadable content | Manual upload to the downloadable product |

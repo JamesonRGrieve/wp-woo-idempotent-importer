@@ -15,6 +15,7 @@ use IdempotentImporter\Source\Adapter;
 use IdempotentImporter\Source\ConnectsByOAuth;
 use IdempotentImporter\Source\Etsy\Mapping\BuyerMapper;
 use IdempotentImporter\Source\Etsy\Mapping\ListingMapper;
+use IdempotentImporter\Source\Etsy\Mapping\ListingTranslationMapper;
 use IdempotentImporter\Source\Etsy\Mapping\ReceiptMapper;
 use IdempotentImporter\Source\Etsy\Mapping\ReviewMapper;
 use IdempotentImporter\Source\Etsy\Mapping\SectionMapper;
@@ -24,7 +25,7 @@ use IdempotentImporter\Source\WebhookReceiver;
 
 /**
  * Etsy, through Open API v3: the shop and its policies, sections (as categories), listings in every
- * state, buyers, receipts and reviews. Etsy has no webhooks, so it is kept current by scheduled runs.
+ * state and language, buyers, receipts and reviews. Etsy has no webhooks, so it is kept current by scheduled runs.
  * The operator registers an Etsy app (keystring + shared secret) and connects the shop with OAuth.
  */
 final class EtsyAdapter implements Adapter, ConnectsByOAuth
@@ -48,7 +49,7 @@ final class EtsyAdapter implements Adapter, ConnectsByOAuth
 
     public function kinds(): array
     {
-        return [Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Order, Kind::Review];
+        return [Kind::Shop, Kind::Collection, Kind::Product, Kind::ProductTranslation, Kind::Customer, Kind::Order, Kind::Review];
     }
 
     public function mappers(Settings $settings): array
@@ -57,6 +58,7 @@ final class EtsyAdapter implements Adapter, ConnectsByOAuth
             new ShopMapper(),
             new SectionMapper(),
             new ListingMapper($settings->generateMissingSkus),
+            new ListingTranslationMapper(new ListingMapper($settings->generateMissingSkus)),
             new BuyerMapper(),
             new ReceiptMapper(),
             new ReviewMapper(),

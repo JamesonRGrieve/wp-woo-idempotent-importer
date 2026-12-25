@@ -164,7 +164,13 @@
           "en-IN": null,
           "en-US": null,
           "es": null,
-          "fr": null,
+          "fr": {
+            "listing_id": 601,
+            "language": "fr",
+            "title": "Tasse tournée à la main &quot;Océan&quot;",
+            "description": "Grès tourné.\nVa au lave-vaisselle.",
+            "tags": []
+          },
           "it": null,
           "ja": null,
           "nl": null,
@@ -335,7 +341,13 @@
           "en-IN": null,
           "en-US": null,
           "es": null,
-          "fr": null,
+          "fr": {
+            "listing_id": 602,
+            "language": "fr",
+            "title": "Tablier en lin",
+            "description": null,
+            "tags": []
+          },
           "it": null,
           "ja": null,
           "nl": null,

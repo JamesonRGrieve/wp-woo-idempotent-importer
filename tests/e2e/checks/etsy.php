@@ -27,6 +27,7 @@ return [
         expect($mug->get_image_id() > 0 && count($mug->get_gallery_image_ids()) === 1, 'images by rank: featured + gallery');
         expect(wp_get_post_terms($mug->get_id(), 'product_cat', ['fields' => 'names']) === ['Mugs'], 'section → category');
         expect($mug->get_meta('_mirror_materials') === ['stoneware'], 'materials mirrored as meta');
+        translated('gid://etsy/Listing/601', 'fr', 'Tasse tournée à la main "Océan"');
 
         $apron = product('gid://etsy/Listing/602');
         expect($apron instanceof WC_Product_Variable && count($apron->get_children()) === 2, 'the apron is variable with 2 variations');
