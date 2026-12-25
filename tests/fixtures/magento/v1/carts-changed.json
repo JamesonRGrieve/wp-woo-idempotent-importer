@@ -1,0 +1,131 @@
+{
+  "request": {
+    "path": "/rest/default/V1/carts/search",
+    "query": {
+      "searchCriteria[filterGroups][0][filters][0][field]": "store_id",
+      "searchCriteria[filterGroups][0][filters][0][value]": "1,2",
+      "searchCriteria[filterGroups][1][filters][0][field]": "updated_at",
+      "searchCriteria[currentPage]": 1
+    }
+  },
+  "response": {
+    "items": [
+      {
+        "id": 71,
+        "created_at": "2026-09-03 10:00:00",
+        "updated_at": "2026-09-03 10:20:00",
+        "is_active": true,
+        "is_virtual": false,
+        "items": [
+          {
+            "item_id": 711,
+            "sku": "MAG-KETTLE-1",
+            "qty": 2,
+            "name": "Copper Kettle",
+            "price": 89.99,
+            "product_type": "simple",
+            "quote_id": "71"
+          },
+          {
+            "item_id": 712,
+            "sku": "MAG-JACKET-RED",
+            "qty": 1,
+            "name": "Rain Jacket",
+            "price": 129.5,
+            "product_type": "configurable",
+            "quote_id": "71"
+          }
+        ],
+        "items_count": 2,
+        "items_qty": 3,
+        "customer": {
+          "id": 41,
+          "email": "Maeve@Example.com",
+          "firstname": "Maeve",
+          "lastname": "Doucet"
+        },
+        "billing_address": {
+          "id": 711,
+          "region": "British Columbia",
+          "region_id": 67,
+          "region_code": "BC",
+          "country_id": "CA",
+          "street": [
+            "18 Wharf Street"
+          ],
+          "telephone": "+1 250-555-0141",
+          "postcode": "V8W 1T3",
+          "city": "Victoria",
+          "firstname": "Maeve",
+          "lastname": "Doucet",
+          "email": "maeve@example.com"
+        },
+        "currency": {
+          "global_currency_code": "CAD",
+          "base_currency_code": "CAD",
+          "store_currency_code": "CAD",
+          "quote_currency_code": "CAD"
+        },
+        "customer_is_guest": false,
+        "customer_note_notify": true,
+        "customer_tax_class_id": 3,
+        "store_id": 1
+      },
+      {
+        "id": 72,
+        "created_at": "2026-09-03 10:00:00",
+        "updated_at": "2026-09-03 10:20:00",
+        "is_active": true,
+        "is_virtual": false,
+        "items": [
+          {
+            "item_id": 723,
+            "sku": "MAG-KETTLE-1",
+            "qty": 1,
+            "name": "Copper Kettle",
+            "price": 89.99,
+            "product_type": "simple",
+            "quote_id": "72"
+          }
+        ],
+        "items_count": 1,
+        "items_qty": 1,
+        "customer": {
+          "email": "",
+          "firstname": "",
+          "lastname": ""
+        },
+        "billing_address": {
+          "id": 721,
+          "region": "",
+          "region_id": 0,
+          "region_code": "",
+          "country_id": "",
+          "street": [
+            ""
+          ],
+          "telephone": "",
+          "postcode": "",
+          "city": "",
+          "firstname": "",
+          "lastname": "",
+          "email": ""
+        },
+        "currency": {
+          "global_currency_code": "CAD",
+          "base_currency_code": "CAD",
+          "store_currency_code": "CAD",
+          "quote_currency_code": "CAD"
+        },
+        "customer_is_guest": true,
+        "customer_note_notify": true,
+        "customer_tax_class_id": 3,
+        "store_id": 1
+      }
+    ],
+    "search_criteria": {
+      "filter_groups": []
+    },
+    "total_count": 2
+  }
+}

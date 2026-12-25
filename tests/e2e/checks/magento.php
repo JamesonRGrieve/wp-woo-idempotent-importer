@@ -73,7 +73,7 @@ return [
             expect(is_array($shown) && count($shown) === 1, 'and that plugin finds it');
         }
         expect(order(Kind::Order, 'gid://magento/Order/502')->get_status() === 'pending', 'new guest order → pending');
-        expect(product('gid://magento/Product/11')->get_stock_quantity() === 7, 'mirroring orders did not reduce stock');
+        expect(product('gid://magento/Product/11')->get_stock_quantity() === 12, "what the website's sources have; mirroring orders did not reduce it");
 
         $maeve = user('gid://magento/Customer/41');
         expect($maeve->user_login === 'magento-41' && $maeve->user_email === 'maeve@example.com', 'customer and lower-cased email');

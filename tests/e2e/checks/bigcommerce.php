@@ -89,9 +89,11 @@ return [
         if (class_exists(YITH_WCWL_Wishlist_Factory::class)) {
             $wishes = YITH_WCWL_Wishlist_Factory::get_default_wishlist($ingrid->ID);
             expect(
-                $wishes !== false && $wishes->has_product(target(Kind::Variant, 'gid://bigcommerce/Variant/1110')) && $wishes->has_product(target(Kind::Variant, 'gid://bigcommerce/Variant/1122')) && $wishes->has_product(target(Kind::Product, 'gid://bigcommerce/Product/113')),
+                $wishes !== false && $wishes->has_product(target(Kind::Variant, 'gid://bigcommerce/Variant/1110')) && $wishes->has_product(target(Kind::Variant, 'gid://bigcommerce/Variant/1122')),
                 "both of a customer's wishlists are on their one list",
             );
+            $hidden = target(Kind::Product, 'gid://bigcommerce/Product/113');
+            expect($wishes !== false && !$wishes->has_product($hidden) && wishlistEntries($wishes->get_id(), $hidden) === 1, 'a product that is hidden is kept on it, and not shown');
         }
         $tomas = user('gid://bigcommerce/Customer/42');
         $trade = class_exists(WooB2bCompanies\Wp\Store::class) ? WooB2bCompanies\Wp\Store::find(WooB2bCompanies\Wp\Store::GROUP, 'gid://bigcommerce/CustomerGroup/3') : null;
@@ -147,6 +149,7 @@ return [
         if (class_exists(YITH_WCWL_Wishlist_Factory::class)) {
             $wishes = YITH_WCWL_Wishlist_Factory::get_default_wishlist(user('gid://bigcommerce/Customer/41')->ID);
             expect($wishes !== false && $wishes->has_product(target(Kind::Variant, 'gid://bigcommerce/Variant/1110')) && !$wishes->has_product(target(Kind::Variant, 'gid://bigcommerce/Variant/1122')), 'a product no wishlist has any more leaves the list');
+            expect($wishes !== false && wishlistEntries($wishes->get_id(), target(Kind::Product, 'gid://bigcommerce/Product/113')) === 0, 'a hidden one too');
         }
         $card = services()->giftCards()->find('gid://bigcommerce/GiftCertificate/901') ?? throw new RuntimeException('FAILED: the gift certificate has no card');
         expect($card->sourceBalance === '30' && $card->loadedBalance === '30', 'a balance spent at BigCommerce is deducted from the Square card');

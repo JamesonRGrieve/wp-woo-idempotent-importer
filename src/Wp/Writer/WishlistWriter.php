@@ -10,10 +10,12 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Plugin;
 use IdempotentImporter\Store\Link;
 use IdempotentImporter\Wp\Meta\WpMeta;
 use YITH_WCWL_Wishlist;
 use YITH_WCWL_Wishlist_Factory;
+use YITH_WCWL_Wishlist_Item;
 
 /**
  * Wishlists → the customer's list in YITH WooCommerce Wishlist. That plugin's free version keeps one list per customer,
@@ -85,12 +87,16 @@ final class WishlistWriter implements Writer
         $ours = [];
         foreach ($products as $product) {
             // Already there and not from a source list: the customer's own.
-            if (!$list->has_product($product) ? $list->add_product($product) !== false : in_array($product, [...$before, ...$others], true)) {
+            if (!$list->has_product($product) && self::stored($list, $product) === [] ? $list->add_product($product) !== false : in_array($product, [...$before, ...$others], true)) {
                 $ours[] = $product;
             }
         }
         foreach (array_diff($before, $products, $others) as $gone) {
-            $list->remove_product($gone);
+            if (!$list->remove_product($gone)) {
+                foreach (self::stored($list, $gone) as $item) {
+                    $item->delete();
+                }
+            }
         }
         $list->save();
         if ($ours !== []) {
@@ -101,6 +107,21 @@ final class WishlistWriter implements Writer
         } else {
             update_user_meta($userId, self::BROUGHT, $brought);
         }
+    }
+
+    /**
+     * A product's entries in the list as the plugin's table has them. Its own functions leave out products that aren't
+     * published: such an entry would be added again, never removed, and shown twice once the product is published.
+     *
+     * @return list<YITH_WCWL_Wishlist_Item>
+     */
+    private static function stored(YITH_WCWL_Wishlist $list, int $product): array
+    {
+        $db = Plugin::db();
+        $ids = $db->get_col($db->prepare('SELECT ID FROM %i WHERE wishlist_id = %d AND prod_id = %d', $db->prefix . 'yith_wcwl', $list->get_id(), $product));
+        $items = array_map(static fn(mixed $id): object|false => YITH_WCWL_Wishlist_Factory::get_wishlist_item(is_numeric($id) ? (int) $id : 0), $ids);
+
+        return array_values(array_filter($items, static fn(object|false $item): bool => $item instanceof YITH_WCWL_Wishlist_Item));
     }
 
     /** @return array<string, list<int>> */

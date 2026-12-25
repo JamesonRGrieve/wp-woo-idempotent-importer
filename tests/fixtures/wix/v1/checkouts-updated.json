@@ -1,0 +1,81 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/ecom/v1/abandoned-checkout/query",
+    "body": {
+      "query": {
+        "sort": [
+          {
+            "fieldName": "createdDate",
+            "order": "ASC"
+          }
+        ]
+      }
+    }
+  },
+  "response": {
+    "abandonedCheckouts": [
+      {
+        "id": "3e7a9c10-0001-4b6d-a2f4-8c9d0e1f0001",
+        "createdDate": "2026-09-02T18:00:00.000Z",
+        "updatedDate": "2026-09-02T18:30:00.000Z",
+        "cartId": "3e7a9c10-00c1-4b6d-a2f4-8c9d0e1f00c1",
+        "status": "ABANDONED",
+        "buyerLanguage": "en",
+        "buyerInfo": {
+          "contactId": "2c4e6a80-0002-4b3d-9e1f-5a6b7c8d0002",
+          "email": "Owen@example.com",
+          "visitorId": "2c4e6a80-00f2-4b3d-9e1f-5a6b7c8d00f2"
+        },
+        "contactDetails": {
+          "firstName": "Owen",
+          "lastName": "Bird",
+          "phone": "+1 306-555-0188"
+        },
+        "currency": "CAD",
+        "conversionCurrency": "CAD",
+        "totalPrice": {
+          "amount": "32.40",
+          "formattedAmount": "$32.40"
+        },
+        "subtotalPrice": {
+          "amount": "32.40",
+          "formattedAmount": "$32.40"
+        },
+        "lineItems": [
+          {
+            "id": "3e7a9c10-0011-4b6d-a2f4-8c9d0e1f0011",
+            "quantity": 2,
+            "catalogReference": {
+              "catalogItemId": "1a7e5c10-0002-4c2e-9b41-6f0d2a1e0002",
+              "appId": "215238eb-22a5-4c36-9e7b-e7c08025e04e",
+              "options": {
+                "variantId": "7c1d3e20-0001-4f8a-a3b2-1d9c4e5f0001"
+              }
+            },
+            "productName": {
+              "original": "Linen tea towel"
+            },
+            "price": {
+              "amount": "16.20",
+              "formattedAmount": "$16.20"
+            },
+            "priceBeforeDiscounts": {
+              "amount": "18.00",
+              "formattedAmount": "$18.00"
+            },
+            "physicalProperties": {
+              "sku": "WIX-TOWEL-SAGE",
+              "shippable": true,
+              "weight": 0.45
+            }
+          }
+        ]
+      }
+    ],
+    "metadata": {
+      "count": 1,
+      "cursors": {}
+    }
+  }
+}

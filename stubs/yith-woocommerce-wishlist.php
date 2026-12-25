@@ -28,8 +28,15 @@ class YITH_WCWL_Wishlist
     public function save(): int {}
 }
 
+class YITH_WCWL_Wishlist_Item
+{
+    public function delete(bool $force_delete = false): bool {}
+}
+
 class YITH_WCWL_Wishlist_Factory
 {
+    public static function get_wishlist_item(int $item_id = 0): YITH_WCWL_Wishlist_Item|false {}
+
     public static function get_wishlist(int|string|false $wishlist_id = false, string $context = 'view'): YITH_WCWL_Wishlist|false {}
 
     public static function get_default_wishlist(int|string|false $id = false, string $context = 'read'): YITH_WCWL_Wishlist|false {}

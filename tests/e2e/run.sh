@@ -23,7 +23,7 @@ PLUGIN_SLUG="wp-woo-idempotent-importer"
 PLUGIN_PATH="/var/www/html/wp-content/plugins/$PLUGIN_SLUG"
 DB_READY_ATTEMPTS=120
 DB_READY_INTERVAL=1
-WP_CLI_MEMORY=1G
+PHP_MEMORY=1G
 ALL_SOURCES=(shopify etsy square_online bigcommerce squarespace wix magento lightspeed ecwid webflow hubspot salesforce pipedrive zoho freshbooks wave quickbooks_online)
 # What changes between each source's two fake store states.
 declare -A CHANGES=(
@@ -99,7 +99,8 @@ wp() {
         -v "$WP_VOLUME:/var/www/html" \
         "${PLUGIN_MOUNT[@]}" \
         -v "$STATE_DIR:/state" \
-        "$WP_IMAGE" php -d memory_limit="$WP_CLI_MEMORY" /usr/local/bin/wp --context=cli "$@"
+        -v "$STATE_DIR/php.ini:/usr/local/etc/php/conf.d/zz-e2e.ini:ro" \
+        "$WP_IMAGE" php /usr/local/bin/wp --context=cli "$@"
 }
 
 # MariaDB's image first runs a socket-only server to initialise, so readiness is a TCP ping: it only
@@ -155,6 +156,7 @@ import_source() {
 podman volume create "$WP_VOLUME" >/dev/null
 chmod 0777 "$STATE_DIR"
 echo "${SOURCES[*]}" > "$STATE_DIR/sources"
+echo "memory_limit=$PHP_MEMORY" > "$STATE_DIR/php.ini" # for the processes wp starts too, which a -d would not reach
 printf '127.0.0.1 %s\n' localhost db square_stored_value-fake > "$STATE_DIR/hosts"
 source_state square_stored_value v1
 for source in "${SOURCES[@]}"; do
