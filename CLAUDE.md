@@ -81,4 +81,6 @@ Pure layers are unit-tested over the recorded fixtures (`composer test`); the Wo
 end to end against real WordPress + WooCommerce + MariaDB (`composer e2e`), including that an unchanged
 re-run leaves every content table byte-identical. `tools/ci.sh` is the gate, on a build runner lane or
 GitHub Actions, never on the desktop; Forgejo's job runs `composer check`, the same checks without the ratchets.
+`tools/e2e-lane.sh` runs the end-to-end suite with the companions on a lane, from their checkouts next to
+this repo, each of which must be at its commit in `tests/e2e/companions.txt`.
 `tools/ratchet.py` and `tools/test_ratchet.py` are shared, byte-identical; change them in opnsense-alloy first.

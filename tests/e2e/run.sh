@@ -10,14 +10,15 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PREFIX="iim-e2e-$$"
-NETWORK="${PREFIX}-net"
 DB="${PREFIX}-db"
 FAKE="${PREFIX}-fake"
 WP_VOLUME="${PREFIX}-wp"
 STATE_DIR="$(mktemp -d)"
-DB_IMAGE="docker.io/library/mariadb:11.4"
-WP_IMAGE="docker.io/library/wordpress:cli-php8.3"
-PHP_IMAGE="docker.io/library/php:8.4-cli"
+DB_IMAGE="docker.io/library/mariadb@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0"   # 11.4
+WP_IMAGE="docker.io/library/wordpress@sha256:50ab25a2d8495c847057edad73787e26b8246c984d238090efe0cc001e93897c" # cli-php8.3
+PHP_IMAGE="docker.io/library/php@sha256:cc6198488c02913c0d13f530f3033180d5754c4da03f232d79432483f418add3"       # 8.4-cli
+WORDPRESS_VERSION=7.2
+WOOCOMMERCE_VERSION=11.4.1
 PLUGIN_SLUG="wp-woo-idempotent-importer"
 PLUGIN_PATH="/var/www/html/wp-content/plugins/$PLUGIN_SLUG"
 DB_READY_ATTEMPTS=120
@@ -67,18 +68,22 @@ POLYLANG_VERSION=3.9.3
 # Optional: keep the image/container store somewhere else (e.g. local disk when $HOME is on NFS).
 if [ -n "${E2E_PODMAN_ROOT:-}" ]; then
     mkdir -p "$E2E_PODMAN_ROOT"
-    podman() { command podman --root "$E2E_PODMAN_ROOT" "$@"; }
+    podman() { command podman --root "$E2E_PODMAN_ROOT/root" --runroot "$E2E_PODMAN_ROOT/run" "$@"; }
 fi
+# Every container but the database's joins the database's network: they reach each other on 127.0.0.1, under the names
+# in the hosts file they share with it. That needs no name server, which a build runner's podman may not have.
+# Without cgroups of their own they stay under the memory cap of whoever started the suite.
+joined() { podman run --cgroups=disabled --network "container:$DB" "$@"; }
 
 cleanup() {
     local status=$?
     if [ "$status" -ne 0 ]; then
         echo "== Importer log (WooCommerce → Status → Logs)"
-        podman run --rm -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" sh -c 'cat /var/www/html/wp-content/uploads/wc-logs/idempotent-import-*.log 2>/dev/null || true' || true
+        podman run --cgroups=disabled --rm -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" sh -c 'cat /var/www/html/wp-content/uploads/wc-logs/idempotent-import-*.log 2>/dev/null || true' || true
     fi
-    podman rm -f "$DB" "$FAKE" >/dev/null 2>&1 || true
+    podman rm -f "$FAKE" >/dev/null 2>&1 || true # it uses the database's network, so it goes first
+    podman rm -f "$DB" >/dev/null 2>&1 || true
     podman volume rm -f "$WP_VOLUME" >/dev/null 2>&1 || true
-    podman network rm -f "$NETWORK" >/dev/null 2>&1 || true
     rm -rf "$STATE_DIR"
 }
 trap cleanup EXIT
@@ -90,7 +95,7 @@ PLUGIN_MOUNT=()
 # --context=cli: `wp plugin` commands otherwise load an admin page, where a plugin just installed (WooCommerce, Polylang)
 # may redirect to its setup screen and end the command silently, with exit 0.
 wp() {
-    podman run --rm -i --network "$NETWORK" --user 33:33 \
+    joined --rm -i --user 33:33 \
         -v "$WP_VOLUME:/var/www/html" \
         "${PLUGIN_MOUNT[@]}" \
         -v "$STATE_DIR:/state" \
@@ -141,30 +146,30 @@ import_source() {
     wp iim-e2e no-mail
 }
 
-podman network create "$NETWORK" >/dev/null
 podman volume create "$WP_VOLUME" >/dev/null
 chmod 0777 "$STATE_DIR"
 echo "${SOURCES[*]}" > "$STATE_DIR/sources"
-podman run -d --name "$DB" --network "$NETWORK" --network-alias db \
-    -e MARIADB_DATABASE=wp -e MARIADB_USER=wp -e MARIADB_PASSWORD=wp -e MARIADB_RANDOM_ROOT_PASSWORD=1 \
-    "$DB_IMAGE" >/dev/null
-FAKE_ALIASES=(--network-alias square_stored_value-fake)
+HOSTS=(--add-host db:127.0.0.1 --add-host square_stored_value-fake:127.0.0.1)
 source_state square_stored_value v1
 for source in "${SOURCES[@]}"; do
     source_state "$source" v1
-    FAKE_ALIASES+=(--network-alias "$source-fake")
+    HOSTS+=(--add-host "$source-fake:127.0.0.1")
 done
-podman run -d --name "$FAKE" --network "$NETWORK" "${FAKE_ALIASES[@]}" \
-    -v "$ROOT:/app:ro" -v "$STATE_DIR:/state" \
+podman run -d --cgroups=disabled --name "$DB" "${HOSTS[@]}" \
+    -e MARIADB_DATABASE=wp -e MARIADB_USER=wp -e MARIADB_PASSWORD=wp -e MARIADB_RANDOM_ROOT_PASSWORD=1 \
+    "$DB_IMAGE" >/dev/null
+joined -d --name "$FAKE" \
+    -v "$ROOT:/app:ro" -v "${E2E_VENDOR:-$ROOT/vendor}:/app/vendor:ro" -v "$STATE_DIR:/state" \
     "$PHP_IMAGE" php -S 0.0.0.0:8080 /app/tests/e2e/fake-store.php >/dev/null
 
-podman run --rm --user 0:0 -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" chown -R 33:33 /var/www/html
-wp core download --quiet
+joined --rm --user 0:0 -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" chown -R 33:33 /var/www/html
+wp core download --version="$WORDPRESS_VERSION" --quiet
 PLUGIN_MOUNT=(-v "$ROOT:$PLUGIN_PATH:ro")
+[ -z "${E2E_VENDOR:-}" ] || PLUGIN_MOUNT+=(-v "$E2E_VENDOR:$PLUGIN_PATH/vendor:ro")
 wp config create --dbname=wp --dbuser=wp --dbpass=wp --dbhost=db --skip-check --extra-php < "$ROOT/tests/e2e/wp-config-extra.php"
 wait_for_db
 wp core install --url=http://localhost --title=E2E --admin_user=e2e --admin_email=e2e@example.com --skip-email --quiet
-wp plugin install woocommerce --activate --quiet
+wp plugin install woocommerce --version="$WOOCOMMERCE_VERSION" --activate --quiet
 wp plugin install fluent-crm --version="$FLUENTCRM_VERSION" --activate
 wp plugin install fluent-boards --version="$FLUENTBOARDS_VERSION" --activate
 # A plugin can be "active" and still not load (a fatal on boot, a version it refuses): fail here, with what
@@ -172,7 +177,7 @@ wp plugin install fluent-boards --version="$FLUENTBOARDS_VERSION" --activate
 wp core version --extra
 wp plugin list --fields=name,status,version
 wp eval 'if (!defined("FLUENTCRM") || !defined("FLUENT_BOARDS")) { fwrite(STDERR, "FluentCRM or FluentBoards is active but did not load\n"); exit(1); }'
-podman run --rm --user 33:33 -v "$WP_VOLUME:/var/www/html" -v "$ROOT:/src:ro" "$WP_IMAGE" \
+joined --rm --user 33:33 -v "$WP_VOLUME:/var/www/html" -v "$ROOT:/src:ro" "$WP_IMAGE" \
     sh -c 'mkdir -p /var/www/html/wp-content/mu-plugins && cp /src/tests/e2e/mu-plugin.php /var/www/html/wp-content/mu-plugins/iim-e2e.php'
 
 # E2E_COMPANIONS=1: the companion plugins (companions.txt), each at its pinned commit and active before the
@@ -198,10 +203,21 @@ PHP
     while read -r -u 3 repo sha namespace; do
         case "$repo" in ''|'#'*) continue ;; esac
         echo "== companion $repo @ ${sha:0:7}"
-        git init -q "$COMPANIONS_DIR/$repo"
-        git -C "$COMPANIONS_DIR/$repo" fetch -q --depth 1 "https://github.com/JamesonRGrieve/$repo.git" "$sha"
-        git -C "$COMPANIONS_DIR/$repo" checkout -q FETCH_HEAD
         mkdir -p "$COMPANIONS_DIR/$repo/vendor"
+        # E2E_COMPANIONS_FROM: the folder with their checkouts, read as they stand, which must be the pinned commit.
+        if [ -n "${E2E_COMPANIONS_FROM:-}" ]; then
+            checkout="$E2E_COMPANIONS_FROM/$repo"
+            if [ "$(git -C "$checkout" rev-parse HEAD)" != "$sha" ] || [ -n "$(git -C "$checkout" --no-optional-locks status --porcelain)" ]; then
+                echo "$checkout is not at $sha, or has uncommitted changes" >&2
+                exit 1
+            fi
+        else
+            checkout="$COMPANIONS_DIR/$repo/checkout"
+            git init -q "$checkout"
+            git -C "$checkout" fetch -q --depth 1 "https://github.com/JamesonRGrieve/$repo.git" "$sha"
+            git -C "$checkout" checkout -q FETCH_HEAD
+        fi
+        mkdir -p "$checkout/vendor"
         cat > "$COMPANIONS_DIR/$repo/vendor/autoload.php" <<PHP
 <?php
 spl_autoload_register(static function (string \$class): void {
@@ -214,8 +230,7 @@ spl_autoload_register(static function (string \$class): void {
     }
 });
 PHP
-        podman run --rm --user 33:33 -v "$WP_VOLUME:/var/www/html" -v "$COMPANIONS_DIR/$repo:/src:ro" "$WP_IMAGE" \
-            sh -c "mkdir /var/www/html/wp-content/plugins/$repo && tar -C /src --exclude=.git -cf - . | tar -C /var/www/html/wp-content/plugins/$repo -xf -"
+        PLUGIN_MOUNT+=(-v "$checkout:/var/www/html/wp-content/plugins/$repo:ro" -v "$COMPANIONS_DIR/$repo/vendor:/var/www/html/wp-content/plugins/$repo/vendor:ro")
         wp plugin activate "$repo"
     done 3< "$ROOT/tests/e2e/companions.txt"
     wp plugin install secure-custom-fields --version="$SCF_VERSION" --activate
@@ -270,5 +285,5 @@ echo "== Lockout safety: a rate-limited source pauses the run; rejected credenti
 wp iim-e2e lockout
 
 echo "== Plugin errors and warnings logged by WordPress"
-podman run --rm -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" sh -c 'cat /var/www/html/wp-content/debug.log 2>/dev/null || true'
+joined --rm -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" sh -c 'cat /var/www/html/wp-content/debug.log 2>/dev/null || true'
 echo "E2E PASSED"
