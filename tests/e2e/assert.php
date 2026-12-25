@@ -155,6 +155,19 @@ function translated(string $gid, string $language, string $name): void
     expect(is_array($same) && in_array($original->get_id(), $same, true), 'what is set for the original holds for it');
 }
 
+/** The one group a customer is in: a wp-woo-b2b-companies group when that is active, else kept as meta. */
+function customerGroup(WP_User $customer, string $gid, string $name): void
+{
+    if (!class_exists(WooB2bCompanies\Wp\Store::class)) {
+        expect(get_user_meta($customer->ID, '_mirror_b2b_group', true) !== '', "without wp-woo-b2b-companies the group {$name} is kept as meta");
+
+        return;
+    }
+    $group = WooB2bCompanies\Wp\Store::find(WooB2bCompanies\Wp\Store::GROUP, $gid);
+    expect($group !== null && WooB2bCompanies\Wp\Store::group($group)?->name === $name, "the group {$name}");
+    expect($group !== null && get_user_meta($customer->ID, 'wcb2b_group', true) === (string) $group, "{$customer->user_email} is in it");
+}
+
 /** A mirrored FluentCRM contact. */
 function fluentContact(string $gid): Subscriber
 {

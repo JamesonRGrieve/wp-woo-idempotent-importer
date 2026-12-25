@@ -53,6 +53,13 @@ return [
         expect($rust instanceof WC_Product_Variation && !$rust->get_manage_stock(), 'a variant tracked by status is untracked');
         expect(get_post_status(target(Kind::Product, 'gid://wix/Product/1a7e5c10-0003-4c2e-9b41-6f0d2a1e0003')) === 'private', 'a hidden product is kept, private');
 
+        if (class_exists(WooSellingPlans\Wp\Plans::class)) {
+            $monthly = WooSellingPlans\Wp\Plans::get(target(Kind::SellingPlan, 'gid://wix/SellingPlan/5b0e7a40-0001-4d11-8c55-2a9f6d3b0001'));
+            expect($monthly !== null && $monthly->count === 1 && $monthly->discount === 10.0 && $monthly->productIds === [$towel->get_id()], 'a percentage off a subscription is a selling plan on the product');
+            $set = WooSellingPlans\Wp\Plans::get(target(Kind::SellingPlan, 'gid://wix/SellingPlan/5b0e7a40-0002-4d11-8c55-2a9f6d3b0002:7c1d3e20-0001-4f8a-a3b2-1d9c4e5f0001'));
+            expect($set !== null && $set->count === 3 && $set->fixedPrice === 15.0 && $set->maxCycles === 4 && $set->productIds === [$sageId], 'an amount off is a price on each variation');
+        }
+
         $order = order(Kind::Order, $orderGid);
         expect($order->get_status() === 'completed' && $order->get_order_number() === '#10001', 'paid and fulfilled → completed, Wix number kept');
         expect(money($order->get_total()) === '69.93' && money($order->get_total_tax()) === '3.33', "Wix's total and tax");

@@ -34,6 +34,7 @@ return [
 
         $clay = product('gid://hubspot/Product/7001');
         expect($clay instanceof WC_Product_Simple && $clay->get_regular_price() === '42.5' && $clay->get_sku() === 'HS-CLAY-10', 'a library product is a WooCommerce product');
+        expect(services()->links()->targetId(Kind::SellingPlan, 'gid://hubspot/SellingPlan/7002') === null, 'a product billed again and again without saying how often is sold once');
         $order = order(Kind::Order, 'gid://hubspot/Order/6001');
         expect($order->get_order_number() === 'HS-1001' && money($order->get_total()) === '100.00' && $order->get_currency() === 'CAD', 'a commerce order is a WooCommerce order, totalled from its line items');
         $buyer = user('gid://hubspot/Customer/501');
@@ -60,6 +61,12 @@ return [
         expect(fluentLists($cy) === ['Glaze lovers'] && fluentNoteTypes($cy) === ['note'], 'a new contact joins the segment, with its note');
         expect(fluentLists(fluentContact('gid://hubspot/Contact/502')) === [], 'a contact who left the segment leaves the list');
         expect(product('gid://hubspot/Product/7001')->get_regular_price() === '44', 'price updated');
+        if (class_exists(WooSellingPlans\Wp\Plans::class)) {
+            $class = product('gid://hubspot/Product/7002');
+            $plan = WooSellingPlans\Wp\Plans::get(target(Kind::SellingPlan, 'gid://hubspot/SellingPlan/7002'));
+            expect($plan !== null && $plan->interval === WooSellingPlans\Interval::Month && $plan->count === 1 && $plan->maxCycles === 12 && $plan->productIds === [$class->get_id()], 'once it says monthly it is a selling plan, for its term');
+            expect(WooSellingPlans\Wp\Plans::only($class), 'and is sold on that plan only');
+        }
         $new = order(Kind::Order, 'gid://hubspot/Order/6002');
         expect($new->get_customer_id() === user('gid://hubspot/Customer/503')->ID && money($new->get_total()) === '160.00', 'a new order by a new customer');
 

@@ -67,6 +67,14 @@ return [
         expect($rowan->user_login === 'ecwid-9401' && $rowan->user_email === 'rowan.pike@example.com', 'customer and email');
         expect(get_user_meta($rowan->ID, 'billing_postcode', true) === 'T1L 1A1', 'billing address');
 
+        if (class_exists(WooSellingPlans\Wp\Plans::class)) {
+            $monthly = target(Kind::SellingPlan, 'gid://ecwid/SellingPlan/9201-MONTH-1');
+            $quarterly = WooSellingPlans\Wp\Plans::get(target(Kind::SellingPlan, 'gid://ecwid/SellingPlan/9201-MONTH-3'));
+            expect($quarterly !== null && $quarterly->enabled && $quarterly->interval === WooSellingPlans\Interval::Month && $quarterly->count === 3 && $quarterly->productIds === [$candle->get_id()], 'each way a product is billed is a selling plan on it');
+            $contract = WooSellingPlans\Wp\Contracts::get(target(Kind::Subscription, 'gid://ecwid/Subscription/9901'));
+            expect($contract !== null && $contract->held && $contract->customerId === $rowan->ID && $contract->planId === $monthly && $contract->cycles === 2 && $contract->total() === 56.0, 'a subscription Ecwid still bills is on hold here, on its plan');
+        }
+
         $welcome = new WC_Coupon('ECW-WELCOME5');
         expect($welcome->get_discount_type() === 'fixed_cart' && money($welcome->get_amount()) === '5.00' && money($welcome->get_minimum_amount()) === '30.00', 'amount off the order, minimum subtotal');
         expect((new WC_Coupon('ECW-MELTS15'))->get_product_ids() === [$melts->get_id()], 'a percentage off one product');
@@ -100,6 +108,7 @@ return [
         expect($refunded->get_status() === 'completed' && count($refunded->get_refunds()) === 1 && money($refunded->get_total_refunded()) === '29.40', 'refund mirrored');
         $new = order(Kind::Order, 'gid://ecwid/Order/CW-1003');
         expect($new->get_status() === 'processing' && $new->get_customer_id() === user('gid://ecwid/Customer/9403')->ID, 'new paid order → processing, linked to the new customer');
+        customerGroup(user('gid://ecwid/Customer/9403'), 'gid://ecwid/CustomerGroup/77', 'Trade');
         $lines = array_values($new->get_items());
         expect($lines[0] instanceof WC_Order_Item_Product && $lines[0]->get_variation_id() === target(Kind::Variant, 'gid://ecwid/Variant/920202'), 'the new line points at its variation');
         expect(count(reviews(product('gid://ecwid/Product/9202')->get_id())) === 1, 'new published review on the sampler');

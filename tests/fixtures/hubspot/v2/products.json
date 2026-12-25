@@ -26,6 +26,7 @@
           "description": "Four evening classes.",
           "price": "160",
           "hs_recurring_billing_period": "P12M",
+          "recurringbillingfrequency": "monthly",
           "createdate": "2026-08-01T16:00:00.000Z",
           "hs_object_id": "7002"
         },

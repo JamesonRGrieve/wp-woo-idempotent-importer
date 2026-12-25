@@ -31,6 +31,8 @@ return [
         translated('gid://magento/Product/11', 'fr_CA', 'Bouilloire en cuivre');
         expect($kettle->get_regular_price() === '89.99' && $kettle->get_sale_price() === '79.99', 'price and special price → sale price');
         expect($kettle->get_sku() === 'MAG-KETTLE-1' && $kettle->get_stock_quantity() === 12, 'SKU and what the website\'s sources have');
+        $levels = class_exists(WooStockLocations\Wp\StockLocations::class) ? WooStockLocations\Wp\StockLocations::levels($kettle) : null;
+        expect($levels !== null ? $levels->levels === ['default' => 7, 'pier_9' => 5, 'showroom' => 2] : $kettle->get_meta('_mirror_location_stock') !== '', 'stock at each source, the one the website does not sell from included');
         expect($kettle->get_weight() === '1.4', 'weight in kilograms');
         expect($kettle->get_image_id() > 0 && count($kettle->get_gallery_image_ids()) === 1, 'base image featured, the other enabled image in the gallery');
         expect(wp_get_post_terms($kettle->get_id(), 'product_cat', ['fields' => 'names']) === ['Galley'], 'category (not the store root) → product category');

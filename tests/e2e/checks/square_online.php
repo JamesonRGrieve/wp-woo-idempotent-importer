@@ -85,6 +85,8 @@ return [
             expect(is_array($pending) && isset($pending[$pricingRule]), 'without wp-woo-discount-rules a pricing rule waits in the pending option');
         }
 
+        customerGroup(user('gid://square_online/Customer/CUST_BOB'), 'gid://square_online/CustomerGroup/GRP_TRADE', 'Trade');
+
         if (class_exists(WooSellingPlans\Wp\Plans::class)) {
             $plan = WooSellingPlans\Wp\Plans::get(target(Kind::SellingPlan, 'gid://square_online/SubscriptionPlanVariation/PLANVAR_MONTH'));
             expect($plan !== null && $plan->enabled && $plan->discount === 15.0 && in_array($mug->get_id(), $plan->productIds, true) && count($plan->productIds) === 2, "a plan variation is a selling plan on its items and its categories' items");
