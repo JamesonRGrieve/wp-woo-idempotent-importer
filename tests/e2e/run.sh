@@ -71,15 +71,15 @@ if [ -n "${E2E_PODMAN_ROOT:-}" ]; then
     podman() { command podman --root "$E2E_PODMAN_ROOT/root" --runroot "$E2E_PODMAN_ROOT/run" "$@"; }
 fi
 # Every container but the database's joins the database's network: they reach each other on 127.0.0.1, under the names
-# in the hosts file they share with it. That needs no name server, which a build runner's podman may not have.
+# in one hosts file. That needs no name server, which a build runner's podman may not have.
 # Without cgroups of their own they stay under the memory cap of whoever started the suite.
-joined() { podman run --cgroups=disabled --network "container:$DB" "$@"; }
+joined() { podman run --cgroups=disabled --network "container:$DB" -v "$STATE_DIR/hosts:/etc/hosts:ro" "$@"; }
 
 cleanup() {
     local status=$?
     if [ "$status" -ne 0 ]; then
         echo "== Importer log (WooCommerce → Status → Logs)"
-        podman run --cgroups=disabled --rm -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" sh -c 'cat /var/www/html/wp-content/uploads/wc-logs/idempotent-import-*.log 2>/dev/null || true' || true
+        podman run --cgroups=disabled --network none --rm -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" sh -c 'cat /var/www/html/wp-content/uploads/wc-logs/idempotent-import-*.log 2>/dev/null || true' || true
     fi
     podman rm -f "$FAKE" >/dev/null 2>&1 || true # it uses the database's network, so it goes first
     podman rm -f "$DB" >/dev/null 2>&1 || true
@@ -149,14 +149,14 @@ import_source() {
 podman volume create "$WP_VOLUME" >/dev/null
 chmod 0777 "$STATE_DIR"
 echo "${SOURCES[*]}" > "$STATE_DIR/sources"
-HOSTS=(--add-host db:127.0.0.1 --add-host square_stored_value-fake:127.0.0.1)
+printf '127.0.0.1 %s\n' localhost db square_stored_value-fake > "$STATE_DIR/hosts"
 source_state square_stored_value v1
 for source in "${SOURCES[@]}"; do
     source_state "$source" v1
-    HOSTS+=(--add-host "$source-fake:127.0.0.1")
+    echo "127.0.0.1 $source-fake" >> "$STATE_DIR/hosts"
 done
 # E2E_NETWORK=host where podman can't make a network of its own (no /dev/net/tun): the ports below are then the host's.
-podman run -d --cgroups=disabled --name "$DB" ${E2E_NETWORK:+--network "$E2E_NETWORK"} "${HOSTS[@]}" \
+podman run -d --cgroups=disabled --name "$DB" ${E2E_NETWORK:+--network "$E2E_NETWORK"} \
     -e MARIADB_DATABASE=wp -e MARIADB_USER=wp -e MARIADB_PASSWORD=wp -e MARIADB_RANDOM_ROOT_PASSWORD=1 \
     "$DB_IMAGE" --bind-address=127.0.0.1 >/dev/null
 joined -d --name "$FAKE" \
@@ -169,6 +169,7 @@ PLUGIN_MOUNT=(-v "$ROOT:$PLUGIN_PATH:ro")
 [ -z "${E2E_VENDOR:-}" ] || PLUGIN_MOUNT+=(-v "$E2E_VENDOR:$PLUGIN_PATH/vendor:ro")
 wp config create --dbname=wp --dbuser=wp --dbpass=wp --dbhost=db --skip-check --extra-php < "$ROOT/tests/e2e/wp-config-extra.php"
 wait_for_db
+wp eval 'if (gethostbyname("db") !== "127.0.0.1") { fwrite(STDERR, "the containers do not know the name db\n"); exit(1); }' --skip-wordpress
 wp core install --url=http://localhost --title=E2E --admin_user=e2e --admin_email=e2e@example.com --skip-email --quiet
 wp plugin install woocommerce --version="$WOOCOMMERCE_VERSION" --activate --quiet
 wp plugin install fluent-crm --version="$FLUENTCRM_VERSION" --activate
