@@ -455,6 +455,22 @@ final class MagentoMapperTest extends TestCase
         self::assertSame(2, $pending->records('line_items')[0]->int('quantity'), 'a JSON number quantity');
     }
 
+    public function testStoredValuePaysForAnOrderAndDoesNotShrinkIt(): void
+    {
+        $order = $this->nodes('v1', Kind::Order)[1];
+        $extension = $order->child('extension_attributes')?->raw() ?? [];
+        $paid = new Node([
+            ...$order->raw(),
+            'grand_total' => 108.48,
+            'extension_attributes' => [...$extension, 'gift_cards_amount' => 50, 'customer_balance_amount' => 15.5, 'reward_currency_amount' => 4.5],
+        ], $order->id());
+
+        $mapped = Values::of((new OrderMapper())->map($paid));
+
+        self::assertSame('178.48', $mapped->string('total'));
+        self::assertSame(50, $mapped->record('order')?->raw('gift_cards_amount'), 'what paid it is kept with the order');
+    }
+
     public function testRefundsAndNewOrders(): void
     {
         [$refunded, , $new] = $this->mapAll('v2', Kind::Order, new OrderMapper());

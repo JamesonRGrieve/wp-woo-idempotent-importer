@@ -27,7 +27,7 @@ final class OrderMapper implements Mapper
 {
     public const SOURCE = 'magento';
 
-    private const VERSION = 2;
+    private const VERSION = 3;
     /** Magento order state → WooCommerce status. */
     private const STATES = [
         'new' => 'pending',
@@ -53,6 +53,8 @@ final class OrderMapper implements Mapper
         'applied_rule_ids', 'discount_description', 'shipping_description', 'weight', 'remote_ip', 'is_virtual',
         'customer_dob', 'customer_taxvat',
     ];
+    /** Adobe Commerce: what gift cards, store credit and reward points paid, in the order's currency. */
+    private const STORED_VALUE = ['gift_cards_amount', 'customer_balance_amount', 'reward_currency_amount'];
     private const PAYMENT_DETAILS = ['method', 'cc_type', 'cc_last4', 'last_trans_id', 'amount_paid', 'amount_ordered', 'po_number'];
 
     public function kind(): Kind
@@ -106,7 +108,7 @@ final class OrderMapper implements Mapper
             'discount_total' => Fields::magnitude(Fields::decimalOrZero($node, 'discount_amount')),
             'shipping_total' => Fields::decimalOrZero($node, 'shipping_amount'),
             'tax_total' => Fields::decimalOrZero($node, 'tax_amount'),
-            'total' => Fields::decimalOrZero($node, 'grand_total'),
+            'total' => self::total($node, $extension),
             'status' => $status,
             'processed_at' => $paid ? Fields::time($node, 'created_at') : null,
             'closed_at' => self::closedAt($node, $state),
@@ -118,8 +120,17 @@ final class OrderMapper implements Mapper
             'refunds' => array_map(static fn(Node $memo): array => self::refund($memo, $lines), $node->list('credit_memos')),
             'notes' => self::notes($node),
             'tracking' => self::tracking($node),
-            'order' => Fields::details($node, self::DETAILS),
+            'order' => [...Fields::details($node, self::DETAILS), ...($extension === null ? [] : Fields::details($extension, self::STORED_VALUE))],
             'payment' => $payment === null ? null : Fields::details($payment, self::PAYMENT_DETAILS),
+        ]);
+    }
+
+    /** What the order came to: Magento's grand_total is what gift cards, store credit and points left to pay. */
+    private static function total(Node $order, ?Node $extension): string
+    {
+        return Decimal::sum([
+            Fields::decimalOrZero($order, 'grand_total'),
+            ...array_map(static fn(string $field): string => $extension?->optionalDecimal($field) ?? '0', self::STORED_VALUE),
         ]);
     }
 
