@@ -84,6 +84,16 @@ final class WixReaderTest extends TestCase
         self::assertSame(['query' => ['cursorPaging' => ['limit' => WixReader::PAGE_SIZE, 'cursor' => 'contacts-page-2']]], self::body($transport, 1), 'no filter or sort beside a cursor');
     }
 
+    public function testAnIncrementalRunReadsEveryCheckoutThatChangedNotOnlyAbandonedOnes(): void
+    {
+        $transport = self::transport('v1');
+
+        $checkouts = $this->reader($transport)->page(Kind::Cart, null, new DateTimeImmutable('2026-09-02T00:00:00Z'), '');
+
+        self::assertNotSame([], $checkouts->nodes);
+        self::assertSame(['updatedDate' => ['$gt' => '2026-09-02T00:00:00.000Z']], self::filter(self::body($transport, 0)), 'one completed since is read too, so that its copy goes');
+    }
+
     public function testIncrementalRunsFilterByUpdateTimeAndRereadProductsWhoseStockChanged(): void
     {
         $transport = self::transport('v1');

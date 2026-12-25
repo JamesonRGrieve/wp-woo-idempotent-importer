@@ -126,6 +126,18 @@ final class MagentoReaderTest extends TestCase
         }
     }
 
+    public function testAnIncrementalRunReadsEveryCartThatChangedNotOnlyOpenOnes(): void
+    {
+        $transport = self::transport('v1');
+
+        $carts = $this->reader($transport)->page(Kind::Cart, null, new DateTimeImmutable('2026-09-03T00:00:00Z'), '');
+
+        self::assertNotSame([], $carts->nodes);
+        $asked = implode(' ', array_column($transport->requests, 'url'));
+        self::assertStringContainsString('updated_at', $asked);
+        self::assertStringNotContainsString('is_active', $asked, 'a cart ordered since is read too, so that its copy goes');
+    }
+
     public function testRulesArriveWithTheirCouponsAndEveryCustomerGroup(): void
     {
         $transport = self::transport('v1');
