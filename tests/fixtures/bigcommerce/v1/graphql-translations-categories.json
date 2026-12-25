@@ -8,7 +8,11 @@
         "resourceType": "CATEGORIES",
         "channelId": "bc/store/channel/1",
         "localeId": "bc/store/locale/fr",
-        "first": 50
+        "first": 50,
+        "resourceIds": [
+          "bc/store/category/21",
+          "bc/store/category/22"
+        ]
       }
     }
   },
