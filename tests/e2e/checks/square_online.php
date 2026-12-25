@@ -130,7 +130,7 @@ return [
                 'its mug names the mirrored product; its custom amount only its name',
             );
             expect($noReceipt !== null && !$noReceipt->items[0]->restock && services()->links()->targetId(Kind::Return, $noReceiptGid) === $id, 'nothing restocked; the return links to it');
-            expect(WooReturns\Wp\Returns::forOrder(0) === [] && count(WooReturns\Wp\Returns::forOrder(order(Kind::Order, 'gid://square_online/Order/ORDER_1')->get_id())) === 0, 'it is counted against no order');
+            expect(WooReturns\Wp\Returns::forOrder(0) === [] && !isset(WooReturns\Wp\Returns::forOrder($refunded->get_id())[$id]), 'it is counted against no order');
         } else {
             $pending = get_option(IdempotentImporter\Wp\Companion\Returns::PENDING_OPTION, []);
             expect(is_array($pending) && isset($pending[$noReceiptGid]) && services()->links()->targetId(Kind::Return, $noReceiptGid) === null, 'without wp-woo-returns a no-receipt return waits in the pending option, unmirrored');

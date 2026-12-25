@@ -119,6 +119,12 @@ source_state() {
     echo "== $1 store state: $2"
 }
 
+# One check. A failed one is noted and the suite goes on, so that one run shows every fault; it fails at the end.
+FAILED=()
+proven() {
+    wp iim-e2e "$@" || FAILED+=("$*")
+}
+
 # One source, imported beside the mirrors of the sources before it (tests/e2e/checks/<source>.php): the
 # first full import, full and incremental re-runs of the unchanged store that must write nothing, then the
 # changed store ($2 says what changed) and a re-run of it that must write nothing.
@@ -127,23 +133,23 @@ import_source() {
     echo "== $source: first full import"
     wp iim-e2e configure "$source"
     wp idempotent-import run --full
-    wp iim-e2e state "$source" v1
+    proven state "$source" v1
 
     echo "== $source unchanged: full and incremental re-runs must write nothing"
     wp iim-e2e checksum "/state/checksum-$source-v1"
     wp idempotent-import run --full
-    wp iim-e2e zero-writes "/state/checksum-$source-v1"
+    proven zero-writes "/state/checksum-$source-v1"
     wp idempotent-import run
-    wp iim-e2e zero-writes "/state/checksum-$source-v1"
+    proven zero-writes "/state/checksum-$source-v1"
 
     source_state "$source" v2
     echo "== $source changed: $changes"
     wp idempotent-import run --full
-    wp iim-e2e state "$source" v2
+    proven state "$source" v2
     wp iim-e2e checksum "/state/checksum-$source-v2"
     wp idempotent-import run --full
-    wp iim-e2e zero-writes "/state/checksum-$source-v2"
-    wp iim-e2e no-mail
+    proven zero-writes "/state/checksum-$source-v2"
+    proven no-mail
 }
 
 podman volume create "$WP_VOLUME" >/dev/null
@@ -278,14 +284,18 @@ wp plugin activate "$PLUGIN_SLUG"
 for source in "${SOURCES[@]}"; do
     import_source "$source" "${CHANGES[$source]}"
     case "$source" in
-        shopify) echo "== Shopify webhooks"; wp iim-e2e webhook ;;
-        square_online) echo "== Square webhooks"; wp iim-e2e square-webhook ;;
+        shopify) echo "== Shopify webhooks"; proven webhook ;;
+        square_online) echo "== Square webhooks"; proven square-webhook ;;
     esac
 done
 
 echo "== Lockout safety: a rate-limited source pauses the run; rejected credentials stop it and hold scheduled runs"
-wp iim-e2e lockout
+proven lockout
 
 echo "== Plugin errors and warnings logged by WordPress"
 joined --rm -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" sh -c 'cat /var/www/html/wp-content/debug.log 2>/dev/null || true'
+if [ "${#FAILED[@]}" -gt 0 ]; then
+    printf 'E2E FAILED: %s\n' "${FAILED[@]}"
+    exit 1
+fi
 echo "E2E PASSED"
