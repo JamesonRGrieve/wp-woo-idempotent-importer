@@ -208,8 +208,11 @@ final class WebflowReader implements SourceReader
     {
         $collection = $this->collectionBySlug($collectionSlug);
         $primary = $this->site()->child('locales')?->child('primary')?->optionalString('tag');
+        if ($collection === null || $primary === null) {
+            return new Page([], $originals->hasNextPage, $originals->endCursor);
+        }
         $nodes = [];
-        foreach ($collection === null || $primary === null ? [] : $this->locales() as $localeId => $language) {
+        foreach ($this->locales() as $localeId => $language) {
             $words = $this->words($collection->id(), $localeId);
             foreach ($originals->nodes as $original) {
                 $translated = $words[Identity::sourceId($original->id())] ?? null;
@@ -227,8 +230,11 @@ final class WebflowReader implements SourceReader
     private function locales(): array
     {
         $locales = $this->site()->child('locales');
+        if ($locales === null || !is_array($locales->raw()['secondary'] ?? null)) {
+            return [];
+        }
         $languages = [];
-        foreach (is_array($locales?->raw()['secondary'] ?? null) ? $locales->list('secondary') : [] as $locale) {
+        foreach ($locales->list('secondary') as $locale) {
             $id = $locale->optionalString('cmsLocaleId');
             $tag = $locale->optionalString('tag');
             if ($id !== null && $tag !== null && ($locale->raw()['enabled'] ?? false) === true) {
