@@ -117,6 +117,11 @@ namespace WooB2bCompanies\Wp {
             return null;
         }
 
+        public static function group(int $id): ?Group
+        {
+            return null;
+        }
+
         public static function priceList(int $id): ?PriceList
         {
             return null;
