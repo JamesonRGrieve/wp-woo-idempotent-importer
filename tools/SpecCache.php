@@ -22,9 +22,9 @@ final class SpecCache
     /**
      * The BigCommerce documents the adapter reads: name → [path under BIGCOMMERCE_BASE, SHA-256]. BigCommerce
      * publishes one OpenAPI 3 YAML document per API area and version at an unversioned URL, so each is pinned to
-     * the bytes fetched on 2026-12-22 (wishlists: 2026-12-24; inventory and price lists: 2026-12-25). (Their earlier JSON documents, at `<name>.json`, were withdrawn; every
+     * the bytes fetched on 2026-12-22 (wishlists: 2026-12-24; inventory, price lists and B2B Edition: 2026-12-25). (Their earlier JSON documents, at `<name>.json`, were withdrawn; every
      * operation they held is in these, checked path by path.) Their paths are relative to a server of
-     * `…/stores/{store_hash}/v2|v3`, so that prefix is stripped from request paths.
+     * `…/stores/{store_hash}/v2|v3` (B2B Edition's: `…/api/v3/io`), so that prefix is stripped from request paths.
      */
     private const BIGCOMMERCE_DOCUMENTS = [
         'admin-management-store-information-v2' => ['management/store-information.v2.yaml', 'f53eaa6107288f25b109ae308640de3d32e9cc7b4ac674ca6b11269e3b22e411'],
@@ -37,6 +37,9 @@ final class SpecCache
         'admin-management-wishlists' => ['management/wishlists.v3.yaml', '4830dda82b122ed05ac5464a3c2b7f86a02d40d94d80096eb70efcbdcb8faedb'],
         'admin-management-inventory' => ['management/inventory.v3.yaml', '1065e733335a9d996888d62aa42d5ffa8040080a733c66b552aee2dd409459ce'],
         'admin-management-price-lists' => ['management/price-lists.v3.yaml', '68be75e5d27d7a4f667a6da2063460622dcebda0104bf6c4e3ed8b1b6aa9c642'],
+        'b2b-management-company' => ['b2b-management/company.yaml', 'c9807a00f63366f5e93f68892c7740d1ea33847fa58b15f31217c76488e22e10'],
+        'b2b-management-address' => ['b2b-management/address.yaml', '162d15001ad6404d4621f1b53f91892a94a8fe2c14e1c719d606a13238afa56c'],
+        'b2b-management-user' => ['b2b-management/user.yaml', '9678db30593c46f77bfefe2a744d23365b654dae456e1a3c23185027e86ee21c'],
         'admin-content-marketing' => ['content/marketing.v2.yaml', '6065eecf69c4ccb77b2f318b5ddf05d1eaf05bc856045375032914b02a934a02'],
         'admin-management-promotions' => ['management/promotions.v3.yaml', 'da17aae6ba0c092d38513840ffb64acabca2c97d54cdd0e487e1e3228f56143c'],
         'admin-management-orders' => ['management/orders.v2.yaml', '0a2421b896a0e6e1b6c70f71204a26bf77fdf89d1862ce8ae46b632ca11c27b1'],
@@ -213,7 +216,8 @@ final class SpecCache
         $documents = [];
         foreach (self::BIGCOMMERCE_DOCUMENTS as $name => [$path, $sha256]) {
             $version = preg_match('/\.(v[23])\.yaml$/', $path, $match) === 1 ? $match[1] : 'v3';
-            $documents[] = new SpecDocument('bigcommerce', $name, self::BIGCOMMERCE_BASE . $path, "/stores/[^/]+/{$version}", false, SpecDocument::FORMAT_YAML, $sha256);
+            $prefix = str_starts_with($path, 'b2b-management/') ? '/api/v3/io' : "/stores/[^/]+/{$version}";
+            $documents[] = new SpecDocument('bigcommerce', $name, self::BIGCOMMERCE_BASE . $path, $prefix, false, SpecDocument::FORMAT_YAML, $sha256);
         }
 
         return $documents;

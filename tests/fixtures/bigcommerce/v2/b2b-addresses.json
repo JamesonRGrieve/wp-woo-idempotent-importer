@@ -1,0 +1,87 @@
+{
+  "request": {
+    "path": "/api/v3/io/addresses"
+  },
+  "response": {
+    "code": 200,
+    "data": [
+      {
+        "addressId": 1101,
+        "companyId": 11,
+        "firstName": "Tomas",
+        "lastName": "Berg",
+        "phoneNumber": "",
+        "zipCode": "A1C 5T7",
+        "addressLine1": "1 Harbour Dr",
+        "addressLine2": "",
+        "city": "St. John's",
+        "stateName": "Newfoundland and Labrador",
+        "stateCode": "NL",
+        "countryName": "Canada",
+        "countryCode": "CA",
+        "isBilling": true,
+        "isShipping": false,
+        "isDefaultBilling": false,
+        "isDefaultShipping": false,
+        "label": "",
+        "externalId": "",
+        "createdAt": 1788250000,
+        "updatedAt": 1788250000
+      },
+      {
+        "addressId": 1102,
+        "companyId": 11,
+        "firstName": "Tomas",
+        "lastName": "Berg",
+        "phoneNumber": "",
+        "zipCode": "A1C 1A1",
+        "addressLine1": "9 Water St",
+        "addressLine2": "",
+        "city": "St. John's",
+        "stateName": "Newfoundland and Labrador",
+        "stateCode": "NL",
+        "countryName": "Canada",
+        "countryCode": "CA",
+        "isBilling": true,
+        "isShipping": false,
+        "isDefaultBilling": true,
+        "isDefaultShipping": false,
+        "label": "",
+        "externalId": "",
+        "createdAt": 1788250000,
+        "updatedAt": 1788250000
+      },
+      {
+        "addressId": 1201,
+        "companyId": 12,
+        "firstName": "Maya",
+        "lastName": "Chen",
+        "phoneNumber": "",
+        "zipCode": "T1L 1A1",
+        "addressLine1": "7 Summit Rd",
+        "addressLine2": "",
+        "city": "Banff",
+        "stateName": "Alberta",
+        "stateCode": "AB",
+        "countryName": "Canada",
+        "countryCode": "CA",
+        "isBilling": false,
+        "isShipping": true,
+        "isDefaultBilling": false,
+        "isDefaultShipping": false,
+        "label": "",
+        "externalId": "",
+        "createdAt": 1788250000,
+        "updatedAt": 1788250000
+      }
+    ],
+    "meta": {
+      "pagination": {
+        "totalCount": 3,
+        "limit": 100,
+        "offset": 0
+      },
+      "message": "SUCCESS"
+    }
+  }
+}

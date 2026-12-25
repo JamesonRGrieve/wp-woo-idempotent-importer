@@ -309,6 +309,30 @@ final class BigCommerceMapperTest extends TestCase
         self::assertStringContainsString('for larger quantities', (new CustomerMapper())->map(new Node($raw))->warnings[0]);
     }
 
+    public function testABuyersB2bCompany(): void
+    {
+        $tomas = $this->nodes('v1', Kind::Customer)[1];
+        self::assertNull(Values::of((new CustomerMapper())->map($tomas))->record('b2b_company'), 'buys for themselves');
+
+        $raw = $tomas->raw();
+        $raw['b2b_company'] = ['companyId' => 11, 'companyName' => 'Fjord Outfitters', 'companyPhone' => '+1 709-555-0123', 'address' => [
+            'firstName' => 'Tomas', 'lastName' => 'Berg', 'addressLine1' => '9 Water St', 'addressLine2' => '', 'city' => "St. John's",
+            'stateCode' => 'NL', 'zipCode' => 'A1C 1A1', 'countryCode' => 'CA', 'phoneNumber' => '',
+        ]];
+        self::assertSame([
+            'gid' => 'gid://bigcommerce/Company/11',
+            'name' => 'Fjord Outfitters',
+            'tax_id' => '',
+            'address' => [
+                'first_name' => 'Tomas', 'last_name' => 'Berg', 'company' => 'Fjord Outfitters', 'address_1' => '9 Water St', 'city' => "St. John's",
+                'state' => 'NL', 'postcode' => 'A1C 1A1', 'country' => 'CA', 'phone' => '+1 709-555-0123',
+            ],
+        ], Values::of((new CustomerMapper())->map(new Node($raw)))->record('b2b_company')?->all(), "the company's phone when the address has none");
+
+        unset($raw['b2b_company']['address']);
+        self::assertSame([], Values::of((new CustomerMapper())->map(new Node($raw)))->record('b2b_company')?->raw('address'));
+    }
+
     public function testStockAtOtherLocationsIsShownAndNotSold(): void
     {
         $toque = $this->nodes('v1', Kind::Product)[1];

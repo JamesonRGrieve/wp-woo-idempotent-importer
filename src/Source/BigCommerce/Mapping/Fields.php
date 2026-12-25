@@ -180,7 +180,7 @@ final class Fields
      *
      * @return array<string, string>
      */
-    private static function filled(array $fields): array
+    public static function filled(array $fields): array
     {
         return array_filter($fields, static fn(?string $value): bool => $value !== null && $value !== '');
     }

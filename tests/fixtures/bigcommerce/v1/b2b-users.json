@@ -1,0 +1,31 @@
+{
+  "request": {
+    "path": "/api/v3/io/users"
+  },
+  "response": {
+    "code": 200,
+    "data": [
+      {
+        "id": 1,
+        "firstName": "Tomas",
+        "lastName": "Berg",
+        "email": "tomas@example.com",
+        "phoneNumber": "",
+        "role": 0,
+        "uuid": "",
+        "companyId": 11,
+        "customerId": 42,
+        "createdAt": 1788250000,
+        "updatedAt": 1788250000
+      }
+    ],
+    "meta": {
+      "pagination": {
+        "totalCount": 1,
+        "limit": 100,
+        "offset": 0
+      },
+      "message": "SUCCESS"
+    }
+  }
+}

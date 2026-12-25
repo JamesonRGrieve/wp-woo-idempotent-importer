@@ -1,0 +1,35 @@
+{
+  "request": {
+    "path": "/api/v3/io/companies",
+    "query": {
+      "companyStatus": "1",
+      "offset": "0"
+    }
+  },
+  "response": {
+    "code": 200,
+    "data": [
+      {
+        "companyId": 12,
+        "companyName": "Peak Supply",
+        "companyEmail": "buy@peak.example",
+        "companyPhone": "",
+        "bcGroupName": "Dealers",
+        "companyStatus": "1",
+        "catalogId": "",
+        "catalogName": "",
+        "uuid": "",
+        "createdAt": "1788250000",
+        "updatedAt": "1788250000"
+      }
+    ],
+    "meta": {
+      "pagination": {
+        "totalCount": 2,
+        "limit": 100,
+        "offset": 0
+      },
+      "message": "SUCCESS"
+    }
+  }
+}

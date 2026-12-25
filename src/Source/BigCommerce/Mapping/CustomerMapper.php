@@ -19,12 +19,13 @@ use IdempotentImporter\Source\Node;
  * mirrored as meta. A customer group is `b2b_group` (B2bContract), sold through wp-woo-b2b-companies: its
  * store-wide percentage discount, its product rules that set a price, the prices of its price list, and its category access. Its other
  * rules (a fixed amount off, category discounts) and a price list's prices for larger quantities have no equivalent there and are warned of.
+ * The B2B Edition company they buy for is `b2b_company`, kept there too, with its billing address.
  */
 final class CustomerMapper implements Mapper
 {
     public const USERNAME_PREFIX = 'bigcommerce-';
 
-    private const VERSION = 3;
+    private const VERSION = 4;
     private const PRICE_LIST = 'price_list';
     private const DETAILS = [
         'company', 'customer_group_id', 'tax_exempt_category', 'registration_ip_address', 'store_credit_amounts',
@@ -73,7 +74,31 @@ final class CustomerMapper implements Mapper
             ], $addresses),
             'customer' => Fields::details($node, self::DETAILS),
             'b2b_group' => $group,
+            'b2b_company' => self::company($node->child('b2b_company')),
         ], warnings: $warnings);
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function company(?Node $company): ?array
+    {
+        if ($company === null) {
+            return null;
+        }
+        $name = $company->optionalString('companyName') ?? '';
+        $address = $company->child('address');
+
+        return B2bContract::company(Fields::id('Company', $company->int('companyId')), $name, '', $address === null ? [] : Fields::filled([
+            'first_name' => $address->optionalString('firstName'),
+            'last_name' => $address->optionalString('lastName'),
+            'company' => $name,
+            'address_1' => $address->optionalString('addressLine1'),
+            'address_2' => $address->optionalString('addressLine2'),
+            'city' => $address->optionalString('city'),
+            'state' => $address->optionalString('stateCode'),
+            'postcode' => $address->optionalString('zipCode'),
+            'country' => $address->optionalString('countryCode'),
+            'phone' => $address->optionalString('phoneNumber') ?? $company->optionalString('companyPhone'),
+        ]));
     }
 
     /**

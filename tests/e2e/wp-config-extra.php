@@ -11,6 +11,7 @@ define('IIM_SQUARE_ONLINE_ACCESS_TOKEN', 'e2e-square-token');
 define('IIM_BIGCOMMERCE_ENDPOINT', 'http://bigcommerce-fake:8080');
 define('IIM_BIGCOMMERCE_STORE_HASH', 'bcfix123');
 define('IIM_BIGCOMMERCE_ACCESS_TOKEN', 'e2e-bigcommerce-token');
+define('IIM_BIGCOMMERCE_B2B_EDITION', 'yes');
 define('IIM_SQUARESPACE_ENDPOINT', 'http://squarespace-fake:8080');
 define('IIM_SQUARESPACE_API_KEY', 'e2e-squarespace-key');
 define('IIM_WIX_ENDPOINT', 'http://wix-fake:8080');

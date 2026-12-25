@@ -102,6 +102,37 @@ final class BigCommerceReaderTest extends TestCase
         self::assertCount(2, array_filter(array_column($transport->requests, 'url'), static fn(string $url): bool => str_contains($url, '/records?currency=CAD')));
     }
 
+    public function testABuyerCarriesTheirApprovedB2bCompany(): void
+    {
+        $transport = self::transport('v2');
+        $reader = BigCommerceReader::connect(self::API_BASE, self::STORE_HASH, self::TOKEN, $transport, $this->sleeper, 'https://api-b2b.bigcommerce.test');
+
+        $customers = $this->all($reader, Kind::Customer);
+        $this->all($reader, Kind::Customer);
+
+        self::assertNull($customers[0]->child('b2b_company'), 'buys for themselves');
+        self::assertSame([11, 12], array_map(static fn(Node $customer): int => $customer->requiredChild('b2b_company')->int('companyId'), [$customers[1], $customers[2]]));
+        self::assertSame(1102, $customers[1]->requiredChild('b2b_company')->child('address')?->int('addressId'), 'the default billing address before another one');
+        self::assertNull($customers[2]->requiredChild('b2b_company')->child('address'), 'a shipping address is not its registered one');
+        $b2b = array_values(array_filter($transport->requests, static fn(array $request): bool => str_starts_with($request['url'], 'https://api-b2b.bigcommerce.test/api/v3/io/')));
+        self::assertSame(
+            ['/companies?companyStatus=1&limit=100&offset=0', '/companies?companyStatus=1&limit=100&offset=1', '/addresses?limit=100&offset=0', '/users?limit=100&offset=0'],
+            array_map(static fn(array $request): string => substr($request['url'], strlen('https://api-b2b.bigcommerce.test/api/v3/io')), $b2b),
+            'read once, page by page',
+        );
+        self::assertSame(self::STORE_HASH, $b2b[0]['headers'][BigCommerceAuthorizer::STORE_HEADER] ?? null);
+    }
+
+    public function testAStoreWithoutB2bEditionIsSaidToHaveNone(): void
+    {
+        $customers = new HttpResponse(200, '{"data":[{"id":41}],"meta":{"pagination":{"total_pages":1}}}');
+        $transport = new ScriptedTransport(new FixtureResponder('bigcommerce', 'v2'), [$customers, new HttpResponse(404, '{}')]);
+
+        $this->expectException(SourceError::class);
+        $this->expectExceptionMessage('no B2B Edition');
+        BigCommerceReader::connect(self::API_BASE, self::STORE_HASH, self::TOKEN, $transport, $this->sleeper, 'https://api-b2b.bigcommerce.test')->page(Kind::Customer, null, null, '');
+    }
+
     public function testAnInactivePriceListGivesNoPrices(): void
     {
         $inactive = new HttpResponse(200, '{"data":{"id":7,"name":"Dealer prices","active":false}}');

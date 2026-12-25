@@ -11,13 +11,16 @@ use IdempotentImporter\Source\SourceError;
 
 /**
  * BigCommerce requests as a store-level API account: its access token in `X-Auth-Token`. The token is
- * static (it lives until the account is deleted), so there is nothing to renew.
+ * static (it lives until the account is deleted), so there is nothing to renew. B2B Edition's API is one host for every
+ * store, so it is told the store too.
  */
 final readonly class BigCommerceAuthorizer implements RequestAuthorizer
 {
     public const TOKEN_HEADER = 'X-Auth-Token';
 
-    public function __construct(#[\SensitiveParameter] private string $accessToken)
+    public const STORE_HEADER = 'X-Store-Hash';
+
+    public function __construct(#[\SensitiveParameter] private string $accessToken, private ?string $storeHash = null)
     {
         if ($accessToken === '') {
             throw new SourceError('BigCommerce is not configured: enter the API account access token.');
@@ -26,7 +29,7 @@ final readonly class BigCommerceAuthorizer implements RequestAuthorizer
 
     public function headers(): array
     {
-        return [self::TOKEN_HEADER => $this->accessToken];
+        return [self::TOKEN_HEADER => $this->accessToken, ...($this->storeHash === null ? [] : [self::STORE_HEADER => $this->storeHash])];
     }
 
     public function renew(): bool

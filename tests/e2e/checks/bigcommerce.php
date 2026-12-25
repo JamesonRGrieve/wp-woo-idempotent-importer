@@ -99,6 +99,11 @@ return [
             $trade !== null ? get_user_meta($tomas->ID, 'wcb2b_group', true) === (string) $trade : get_user_meta($tomas->ID, '_mirror_b2b_group', true) !== '',
             'a customer group (in wp-woo-b2b-companies when active, else as meta)',
         );
+        $fjord = $trade !== null ? WooB2bCompanies\Wp\Store::find(WooB2bCompanies\Wp\Store::COMPANY, 'gid://bigcommerce/Company/11') : null;
+        expect(
+            $fjord !== null ? in_array($tomas->ID, WooB2bCompanies\Wp\Store::company($fjord)->buyers ?? [], true) : get_user_meta($tomas->ID, '_mirror_b2b_company', true) !== '',
+            'the B2B Edition company they buy for (in wp-woo-b2b-companies when active, else as meta)',
+        );
 
         $welcome = new WC_Coupon('BC-WELCOME');
         expect($welcome->get_discount_type() === 'fixed_cart' && money($welcome->get_amount()) === '4.50' && money($welcome->get_minimum_amount()) === '50.00', 'legacy coupon: amount off the order, minimum spend');

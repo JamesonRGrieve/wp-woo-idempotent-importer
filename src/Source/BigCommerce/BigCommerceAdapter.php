@@ -41,6 +41,9 @@ final class BigCommerceAdapter implements Adapter
     public const ID = 'bigcommerce';
     public const STORE_HASH = 'IIM_BIGCOMMERCE_STORE_HASH';
     public const ACCESS_TOKEN = 'IIM_BIGCOMMERCE_ACCESS_TOKEN';
+    public const B2B_EDITION = 'IIM_BIGCOMMERCE_B2B_EDITION';
+    /** What the operator enters when the store has B2B Edition. */
+    public const HAS_B2B_EDITION = 'yes';
     /** Test harness only: points the client at a local fake BigCommerce. Never settable from the admin. */
     public const ENDPOINT_OVERRIDE = 'IIM_BIGCOMMERCE_ENDPOINT';
 
@@ -83,12 +86,16 @@ final class BigCommerceAdapter implements Adapter
 
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
+        $override = Credentials::constant(self::ENDPOINT_OVERRIDE);
+        $hasB2b = strtolower(trim(Credentials::get(self::B2B_EDITION))) === self::HAS_B2B_EDITION;
+
         return BigCommerceReader::connect(
-            Credentials::constant(self::ENDPOINT_OVERRIDE) ?? BigCommerceReader::API_BASE,
+            $override ?? BigCommerceReader::API_BASE,
             Credentials::get(self::STORE_HASH),
             Credentials::get(self::ACCESS_TOKEN),
             $transport,
             new SystemSleeper(),
+            $hasB2b ? $override ?? BigCommerceReader::B2B_API_HOST : null,
         );
     }
 
@@ -107,6 +114,7 @@ final class BigCommerceAdapter implements Adapter
         return [
             self::STORE_HASH => 'BigCommerce store hash',
             self::ACCESS_TOKEN => 'BigCommerce API account access token',
+            self::B2B_EDITION => 'BigCommerce B2B Edition (enter "yes" to mirror its companies, "no" to stop)',
         ];
     }
 }

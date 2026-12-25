@@ -27,7 +27,8 @@ use IdempotentImporter\Source\SourceReader;
  * many pages there are, v2 lists end at a short page). Every node carries its identity as `id`
  * (`gid://bigcommerce/<Type>/<id>`). Products arrive with their variants, brand name and the store's weight
  * unit (injected as `variants`, `brand` and `weight_units`), and a variant whose stock is tracked with its stock at
- * each location (`locations`); a customer's group with its price list's prices (`price_records`); orders with their lines, shipping addresses,
+ * each location (`locations`); a customer's group with its price list's prices (`price_records`), and in a store with B2B Edition
+ * the approved company they buy for (`b2b_company`, with its `address`); orders with their lines, shipping addresses,
  * taxes, coupons, shipments and refunds (injected under those names); coupon promotions with their codes;
  * blog posts with the store's URL (their thumbnails are store paths). Coupons come before promotions in one
  * Discount run (the cursor is "<phase>:<page>"). Products, customers and orders are incremental (by
@@ -36,6 +37,11 @@ use IdempotentImporter\Source\SourceReader;
 final class BigCommerceReader implements SourceReader
 {
     public const API_BASE = 'https://api.bigcommerce.com';
+    /** B2B Edition's API: one host for every store, its lists paged by offset. */
+    public const B2B_API_HOST = 'https://api-b2b.bigcommerce.com';
+    public const B2B_API_PATH = '/api/v3/io';
+    /** Its addresses take fewer than 250; its companies name no limit. */
+    public const B2B_PAGE_SIZE = 100;
     /** v2 and v3 lists take up to 250 per page. */
     public const PAGE_SIZE = 250;
     /** Each product is followed by a read of its variants, so product pages are kept small. */
@@ -53,6 +59,7 @@ final class BigCommerceReader implements SourceReader
     public const REQUESTS_LEFT_HEADER = 'X-Rate-Limit-Requests-Left';
     public const RESET_MS_HEADER = 'X-Rate-Limit-Time-Reset-Ms';
 
+    private const COMPANY_APPROVED = '1';
     private const PHASE_COUPONS = 'coupons';
     private const PHASE_PROMOTIONS = 'promotions';
     private const PHASE_CERTIFICATES = 'certificates';
@@ -69,9 +76,13 @@ final class BigCommerceReader implements SourceReader
     /** @var array<int, list<array<array-key, mixed>>> price list id → the price it gives each variant, read once */
     private array $priceLists = [];
 
-    public function __construct(private readonly RestClient $client, private readonly string $storeHash) {}
+    /** @var array<int, array<array-key, mixed>>|null customer id → the approved company they buy for, read once */
+    private ?array $companies = null;
 
-    public static function connect(string $apiBase, string $storeHash, #[\SensitiveParameter] string $accessToken, HttpTransport $transport, Sleeper $sleeper): self
+    /** @param RestClient|null $b2b B2B Edition's API, for a store that has it */
+    public function __construct(private readonly RestClient $client, private readonly string $storeHash, private readonly ?RestClient $b2b = null) {}
+
+    public static function connect(string $apiBase, string $storeHash, #[\SensitiveParameter] string $accessToken, HttpTransport $transport, Sleeper $sleeper, ?string $b2bApiHost = null): self
     {
         if (preg_match(self::STORE_HASH_PATTERN, $storeHash) !== 1) {
             throw new SourceError('BigCommerce is not configured: enter the store hash (the code after /stores/ in the API path).');
@@ -84,7 +95,11 @@ final class BigCommerceReader implements SourceReader
             resetFormat: ResetFormat::MillisecondsFromNow,
         );
 
-        return new self(new RestClient('BigCommerce', rtrim($apiBase, '/') . '/stores/' . $storeHash, $authorizer, $transport, $sleeper, $rateLimit), $storeHash);
+        $b2b = $b2bApiHost === null
+            ? null
+            : new RestClient('BigCommerce B2B Edition', rtrim($b2bApiHost, '/') . self::B2B_API_PATH, new BigCommerceAuthorizer($accessToken, $storeHash), $transport, $sleeper);
+
+        return new self(new RestClient('BigCommerce', rtrim($apiBase, '/') . '/stores/' . $storeHash, $authorizer, $transport, $sleeper, $rateLimit), $storeHash, $b2b);
     }
 
     public function shop(): Node
@@ -239,7 +254,7 @@ final class BigCommerceReader implements SourceReader
         return self::paged(array_map(fn(Node $customer): Node => $this->customer($customer), $customers), $next);
     }
 
-    /** A customer, with their customer group (v2, read once for the store) injected as `customer_group` when they are in one. */
+    /** A customer, with their customer group (v2, read once for the store) as `customer_group` when they are in one, and the company they buy for as `b2b_company`. */
     private function customer(Node $customer): Node
     {
         $raw = $customer->raw();
@@ -255,7 +270,63 @@ final class BigCommerceReader implements SourceReader
             $raw['customer_group'] = $group === null ? null : [...$group, 'price_records' => $this->groupPrices(new Node($group))];
         }
 
+        $company = $this->companyOf($customer->int('id'));
+        if ($company !== null) {
+            $raw['b2b_company'] = $company;
+        }
+
         return self::identified('Customer', $customer->int('id'), $raw);
+    }
+
+    /** @return array<array-key, mixed>|null the approved company a customer buys for; null in a store without B2B Edition */
+    private function companyOf(int $customerId): ?array
+    {
+        if ($this->b2b === null) {
+            return null;
+        }
+        if ($this->companies === null) {
+            $companies = [];
+            foreach ($this->allB2b($this->b2b, '/companies', ['companyStatus' => self::COMPANY_APPROVED]) as $company) {
+                $companies[$company->int('companyId')] = $company->raw();
+            }
+            foreach ($companies === [] ? [] : $this->allB2b($this->b2b, '/addresses') as $address) {
+                $companyId = $address->int('companyId');
+                $isDefault = ($address->raw()['isDefaultBilling'] ?? false) === true;
+                if (isset($companies[$companyId]) && ($isDefault || (($address->raw()['isBilling'] ?? false) === true && !isset($companies[$companyId]['address'])))) {
+                    $companies[$companyId]['address'] = $address->raw();
+                }
+            }
+            $this->companies = [];
+            foreach ($companies === [] ? [] : $this->allB2b($this->b2b, '/users') as $user) {
+                $buyer = $user->optionalInt('customerId');
+                $company = $companies[$user->int('companyId')] ?? null;
+                if ($buyer !== null && $company !== null) {
+                    $this->companies[$buyer] = $company;
+                }
+            }
+        }
+
+        return $this->companies[$customerId] ?? null;
+    }
+
+    /**
+     * Every item of a B2B Edition list, which counts them all in its paging information.
+     *
+     * @param array<string, scalar> $query
+     *
+     * @return list<Node>
+     */
+    private function allB2b(RestClient $b2b, string $path, array $query = []): array
+    {
+        $items = [];
+        do {
+            $response = $b2b->get($path, [...$query, 'limit' => self::B2B_PAGE_SIZE, 'offset' => count($items)])
+                ?? throw new SourceError('BigCommerce has no B2B Edition for this store; enter "no" for it in the settings.');
+            $data = $response->list('data');
+            $items = [...$items, ...$data];
+        } while ($data !== [] && count($items) < $response->requiredChild('meta')->requiredChild('pagination')->int('totalCount'));
+
+        return $items;
     }
 
     /**
