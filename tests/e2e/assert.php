@@ -368,6 +368,24 @@ function large(int $products, int $customers, int $orders): void
     }
 }
 
+/** Makes the recurring run due now, as when its interval has passed. */
+function due(): void
+{
+    as_enqueue_async_action(Scheduler::RECURRING_HOOK, [], Scheduler::GROUP);
+}
+
+/** Prints where the scheduled run is; exits with 1 until it is over. */
+function progress(): void
+{
+    $state = RunState::load();
+    if ($state !== null) {
+        WP_CLI::log(sprintf('reading %s from %s: %s', $state->current()->value ?? 'nothing', $state->cursor ?? 'the start', str_replace("\n", '; ', $state->counts->summary())));
+    }
+    if ($state !== null || services()->runLog()->recent(1) === []) {
+        WP_CLI::halt(1);
+    }
+}
+
 /** Prints the memory in use at each page a run read, list by list, and the most it ever used; it must not grow with the shop. */
 function memory(): void
 {
@@ -532,6 +550,8 @@ function scenario(array $arguments): void
         'square-webhook' => squareWebhook(),
         'large' => large((int) argument($arguments, 1), (int) argument($arguments, 2), (int) argument($arguments, 3)),
         'memory' => memory(),
+        'due' => due(),
+        'progress' => progress(),
         'no-mail' => noMail(),
         'lockout' => lockout(),
         default => throw new RuntimeException("Unknown scenario {$scenario}"),

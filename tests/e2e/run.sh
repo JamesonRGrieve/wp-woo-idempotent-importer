@@ -49,6 +49,7 @@ declare -A CHANGES=(
 # one; the full suite (the default, and CI) runs them all, each beside the mirrors of the ones before it.
 # E2E_LARGE="<products> <customers> <orders>" instead imports one generated store with that many copies of each
 # (tests/Support/LargeShop.php) and prints the memory in use at every page read. E2E_MEMORY sets PHP's limit.
+# With E2E_SCHEDULED=1 the first import is a scheduled one, carried by WordPress's cron (see scheduled below).
 PHP_MEMORY="${E2E_MEMORY:-$PHP_MEMORY}"
 [ -z "${E2E_LARGE:-}" ] || E2E_SOURCES=ecwid
 SOURCES=()
@@ -103,12 +104,15 @@ PLUGIN_MOUNT=()
 # may redirect to its setup screen and end the command silently, with exit 0.
 wp() {
     echo "$(date -u +%s) $*" >> "$STATE_DIR/steps"
+    php_in_wp /usr/local/bin/wp --context=cli "$@"
+}
+php_in_wp() {
     joined --rm -i --user 33:33 \
         -v "$WP_VOLUME:/var/www/html" \
         "${PLUGIN_MOUNT[@]}" \
         -v "$STATE_DIR:/state" \
         -v "$STATE_DIR/php.ini:/usr/local/etc/php/conf.d/zz-e2e.ini:ro" \
-        --entrypoint php "$WP_IMAGE" /usr/local/bin/wp --context=cli "$@"
+        --entrypoint php "$WP_IMAGE" "$@"
 }
 
 # MariaDB's image first runs a socket-only server to initialise, so readiness is a TCP ping: it only
@@ -171,13 +175,36 @@ measured() {
     proven memory
 }
 
+# The first import as a site makes it: the recurring run comes due, and wp-cron.php, called once a minute, carries it
+# from step to step. Each call has the limits of an ordinary web host.
+CRON_MEMORY=128M
+CRON_SECONDS=30
+CRON_CALLS=45
+scheduled() {
+    local call started
+    : > "$STATE_DIR/memory"
+    chmod 0666 "$STATE_DIR/memory"
+    wp iim-e2e due
+    for call in $(seq "$CRON_CALLS"); do
+        started=$SECONDS
+        echo "$(date -u +%s) wp-cron.php, call $call" >> "$STATE_DIR/steps"
+        php_in_wp -d "memory_limit=$CRON_MEMORY" -d "max_execution_time=$CRON_SECONDS" /var/www/html/wp-cron.php \
+            || echo "call $call died"
+        echo "call $call took $((SECONDS - started)) s"
+        ! wp iim-e2e progress || break
+        sleep $((started + 60 > SECONDS ? started + 60 - SECONDS : 0))
+    done
+    mv "$STATE_DIR/memory" "$STATE_DIR/measured"
+    proven memory
+}
+
 import_large() {
     local products customers orders
     read -r products customers orders <<< "$E2E_LARGE"
     echo "$products $customers $orders" > "$STATE_DIR/large"
     wp iim-e2e configure ecwid
     echo "== large store ($products products, $customers customers, $orders orders): first full import"
-    measured --full
+    if [ "${E2E_SCHEDULED:-0}" = "1" ]; then scheduled; else measured --full; fi
     proven large "$products" "$customers" "$orders"
     echo "== large store unchanged: a full re-run must write nothing"
     wp iim-e2e checksum /state/checksum-large
