@@ -29,6 +29,7 @@ use IdempotentImporter\Source\SquareOnline\SquareOnlineAdapter;
 use IdempotentImporter\Source\SquareOnline\SquareWebhooks;
 use IdempotentImporter\Store\RunRecord;
 use IdempotentImporter\Sync\Mode;
+use IdempotentImporter\Sync\Outcome;
 use IdempotentImporter\Sync\Runner;
 use IdempotentImporter\Sync\RunState;
 use IdempotentImporter\Wp\Fluent\FluentBoards;
@@ -69,6 +70,9 @@ const STEP_BUDGET_SECONDS = 60.0;
  */
 const SOURCES_FILE = '/state/sources';
 const FIRST_STATE = 'v1';
+/** What the e2e mu-plugin measured of a run: `<bytes in use> <peak bytes> <page read>` per line. */
+const MEMORY_FILE = '/state/measured';
+const BYTES_PER_MB = 1048576;
 
 function expect(bool $condition, string $what): void
 {
@@ -352,6 +356,39 @@ function state(string $source, string $state): void
     }
 }
 
+/** The run that imported the generated store completed and made a copy of every object of it. */
+function large(int $products, int $customers, int $orders): void
+{
+    $run = latestRun();
+    expect($run->status === 'complete', 'the large import completed: ' . str_replace("\n", '; ', $run->message));
+    foreach ([[Kind::Product, 3 + $products], [Kind::Customer, 2 + $customers], [Kind::Order, 2 + $orders]] as [$kind, $expected]) {
+        expect($run->counts->get($kind, Outcome::Created) === $expected, "{$expected} of {$kind->value} created");
+    }
+}
+
+/** Prints the memory in use at each page a run read, list by list, and the most it ever used. */
+function memory(): void
+{
+    $peak = 0;
+    $lists = [];
+    $previous = '';
+    foreach (file(MEMORY_FILE, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+        [$bytes, $highest, $page] = array_pad(explode(' ', $line, 3), 3, '');
+        $peak = max($peak, (int) $highest);
+        if ($page !== 'end' && !str_contains($page, 'offset=')) {
+            continue; // the store's profile, read once in the middle of a list
+        }
+        $path = explode('?', $page)[0];
+        if ($path !== $previous || str_contains($page, 'offset=0&')) {
+            $lists[] = $path . ':';
+            $previous = $path;
+        }
+        $lists[count($lists) - 1] .= ' ' . number_format((int) $bytes / BYTES_PER_MB, 1);
+    }
+    WP_CLI::log("Memory in use (MB) at each page read:\n" . implode("\n", $lists));
+    WP_CLI::log('Peak: ' . number_format($peak / BYTES_PER_MB, 1) . ' MB');
+}
+
 function noMail(): void
 {
     $before = Options::int('iim_e2e_mail_sent');
@@ -485,6 +522,8 @@ function scenario(array $arguments): void
         'zero-writes' => zeroWrites((string) file_get_contents(argument($arguments, 1))),
         'webhook' => webhook(),
         'square-webhook' => squareWebhook(),
+        'large' => large((int) argument($arguments, 1), (int) argument($arguments, 2), (int) argument($arguments, 3)),
+        'memory' => memory(),
         'no-mail' => noMail(),
         'lockout' => lockout(),
         default => throw new RuntimeException("Unknown scenario {$scenario}"),

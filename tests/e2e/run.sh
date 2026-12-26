@@ -47,6 +47,10 @@ declare -A CHANGES=(
 )
 # E2E_SOURCES (space-separated) runs only those sources, in the order above, for a quicker check while developing
 # one; the full suite (the default, and CI) runs them all, each beside the mirrors of the ones before it.
+# E2E_LARGE="<products> <customers> <orders>" instead imports one generated store with that many copies of each
+# (tests/Support/LargeShop.php) and prints the memory in use at every page read. E2E_MEMORY sets PHP's limit.
+PHP_MEMORY="${E2E_MEMORY:-$PHP_MEMORY}"
+[ -z "${E2E_LARGE:-}" ] || E2E_SOURCES=ecwid
 SOURCES=()
 for source in "${ALL_SOURCES[@]}"; do
     if [ -z "${E2E_SOURCES:-}" ] || [[ " ${E2E_SOURCES} " == *" ${source} "* ]]; then
@@ -154,6 +158,31 @@ import_source() {
     wp iim-e2e checksum "/state/checksum-$source-v2"
     wp idempotent-import run --full
     proven zero-writes "/state/checksum-$source-v2"
+    proven no-mail
+}
+
+# A run of the generated store, with what it used.
+measured() {
+    : > "$STATE_DIR/memory"
+    chmod 0666 "$STATE_DIR/memory"
+    # Noted, not fatal: a run that died of its memory limit still shows how it got there.
+    time wp idempotent-import run "$@" || FAILED+=("run $*")
+    mv "$STATE_DIR/memory" "$STATE_DIR/measured"
+    proven memory
+}
+
+import_large() {
+    local products customers orders
+    read -r products customers orders <<< "$E2E_LARGE"
+    echo "$products $customers $orders" > "$STATE_DIR/large"
+    wp iim-e2e configure ecwid
+    echo "== large store ($products products, $customers customers, $orders orders): first full import"
+    measured --full
+    proven large "$products" "$customers" "$orders"
+    echo "== large store unchanged: a full re-run must write nothing"
+    wp iim-e2e checksum /state/checksum-large
+    measured --full
+    proven zero-writes /state/checksum-large
     proven no-mail
 }
 
@@ -289,6 +318,7 @@ PHP
 fi
 wp plugin activate "$PLUGIN_SLUG"
 
+[ -z "${E2E_LARGE:-}" ] || { import_large; SOURCES=(); }
 for source in "${SOURCES[@]}"; do
     import_source "$source" "${CHANGES[$source]}"
     case "$source" in
@@ -297,8 +327,10 @@ for source in "${SOURCES[@]}"; do
     esac
 done
 
-echo "== Lockout safety: a rate-limited source pauses the run; rejected credentials stop it and hold scheduled runs"
-proven lockout
+if [ -z "${E2E_LARGE:-}" ]; then
+    echo "== Lockout safety: a rate-limited source pauses the run; rejected credentials stop it and hold scheduled runs"
+    proven lockout
+fi
 
 echo "== Plugin errors and warnings logged by WordPress"
 joined --rm --entrypoint sh -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" -c 'cat /var/www/html/wp-content/debug.log 2>/dev/null || true' | tee "$STATE_DIR/debug.log"

@@ -10,7 +10,8 @@ declare(strict_types=1);
  * the responders the unit tests use: Shopify GraphQL POSTs through the ShopifyResponder, Etsy (`/v3/…`)
  * through the EtsyResponder, and the REST sources in REST_SOURCES through the FixtureResponder. Requests
  * must carry the test credentials. Media paths return small generated files of the right type. While
- * TROUBLE_FILE exists, every API request is rate limited or refused instead (the lockout-safety checks).
+ * TROUBLE_FILE exists, every API request is rate limited or refused instead (the lockout-safety checks). While
+ * LARGE_FILE exists, Ecwid's store has that many copies of its products, customers and orders (LargeShop).
  */
 
 use IdempotentImporter\Http\HttpResponse;
@@ -25,6 +26,7 @@ use IdempotentImporter\Source\Wix\WixAuthorizer;
 use IdempotentImporter\Source\Zoho\ZohoAdapter;
 use IdempotentImporter\Tests\Support\EtsyResponder;
 use IdempotentImporter\Tests\Support\FixtureResponder;
+use IdempotentImporter\Tests\Support\LargeShop;
 use IdempotentImporter\Tests\Support\ShopifyResponder;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
@@ -63,6 +65,8 @@ const FAKE_HOST_SUFFIX = '-fake';
 /** Written by the lockout checks (assert.php): `throttle` or `reject`; absent normally. */
 const TROUBLE_FILE = '/state/trouble';
 const TROUBLE_THROTTLE = 'throttle';
+/** Written by run.sh for a memory measurement: `<products> <customers> <orders>`. */
+const LARGE_FILE = '/state/large';
 const THROTTLE_RETRY_AFTER_SECONDS = 120;
 const MEDIA_EXTENSIONS = ['png', 'pdf'];
 const PNG_1X1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -118,7 +122,10 @@ if (isset(REST_SOURCES[$source]) && preg_match(REST_SOURCES[$source][0], $path) 
             return;
         }
     }
-    sendJson((new FixtureResponder($source, fixtureState($source)))->respond($method, "http://{$host}{$uri}", requestBody()));
+    $responder = $source === 'ecwid' && is_file(LARGE_FILE)
+        ? LargeShop::described((string) file_get_contents(LARGE_FILE))
+        : new FixtureResponder($source, fixtureState($source));
+    sendJson($responder->respond($method, "http://{$host}{$uri}", requestBody()));
 
     return;
 }

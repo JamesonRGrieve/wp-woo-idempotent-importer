@@ -36,6 +36,21 @@ foreach ([
     });
 }
 
+// For a memory measurement (E2E_LARGE), the memory in use at every page read from the store and at the end.
+const IIM_E2E_MEMORY = '/state/memory';
+const IIM_E2E_API_PATH = '#/api/v3/\d+/(.+)$#';
+if (is_file(IIM_E2E_MEMORY)) {
+    $iimE2eSample = static function (string $page): void {
+        file_put_contents(IIM_E2E_MEMORY, memory_get_usage() . ' ' . memory_get_peak_usage() . " {$page}\n", FILE_APPEND);
+    };
+    add_action('http_api_debug', static function (mixed $response, string $context, string $class, array $request, string $url) use ($iimE2eSample): void {
+        if (preg_match(IIM_E2E_API_PATH, $url, $parts) === 1) {
+            $iimE2eSample($parts[1]);
+        }
+    }, 10, 5);
+    add_action('shutdown', static fn() => $iimE2eSample('end'));
+}
+
 if (defined('WP_CLI') && constant('WP_CLI') === true) {
     add_action('plugins_loaded', static function (): void {
         require IIM_E2E_CHECKS;

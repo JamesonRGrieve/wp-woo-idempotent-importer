@@ -259,6 +259,7 @@ composer schema           # cache Shopify's Admin GraphQL schema (needed by vali
 composer specs            # cache every REST source's published API spec (needed by validate-fixtures)
 composer check            # lint, format, PHPStan (max), unit tests, GraphQL + REST fixture validation, audit
 bash tools/ci.sh <dir>    # all of that in podman, with type and test coverage, dead code and the ratchets
+E2E_LARGE="600 1000 1500" composer e2e   # one generated store of that many products, customers and orders, with the memory its import used
 composer e2e              # WordPress + WooCommerce + MariaDB in podman, against a fake store of every built source
 ```
 
