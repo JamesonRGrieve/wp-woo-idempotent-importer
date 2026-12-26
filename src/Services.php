@@ -24,6 +24,7 @@ use IdempotentImporter\Store\Tables;
 use IdempotentImporter\Sync\CredentialHold;
 use IdempotentImporter\Sync\Cursors;
 use IdempotentImporter\Sync\Handler;
+use IdempotentImporter\Sync\MemoryRelease;
 use IdempotentImporter\Sync\ObjectSync;
 use IdempotentImporter\Sync\RunLock;
 use IdempotentImporter\Sync\Runner;
@@ -211,6 +212,8 @@ final class Services
             $this->credentialHold(),
             $this->runLog(),
             $this->log(),
+            // Only what this process holds: a persistent cache (Redis, …) keeps its data.
+            new MemoryRelease(static fn(): bool => wp_cache_supports('flush_runtime') && wp_cache_flush_runtime()),
         );
     }
 

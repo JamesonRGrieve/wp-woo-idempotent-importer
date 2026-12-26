@@ -30,16 +30,9 @@ use IdempotentImporter\Wp\Log;
  * growing pause, instead of failing the kind and carrying on against a source that is refusing requests.
  * When the source rejects the credentials (CredentialsRejected) the run stops at once and CredentialHold
  * keeps scheduled work from retrying them.
- *
- * WordPress keeps every object it loads in memory until the process ends, so a run in one process (the CLI's) would
- * grow with the size of the shop: that cache is emptied every few objects.
  */
 final class Runner
 {
-    private const OBJECTS_PER_CACHE_FLUSH = 100;
-
-    private int $handled = 0;
-
     public function __construct(
         private readonly Adapter $adapter,
         private readonly SourceReader $reader,
@@ -52,6 +45,7 @@ final class Runner
         private readonly CredentialHold $credentialHold,
         private readonly RunLog $runLog,
         private readonly Log $log,
+        private readonly MemoryRelease $memory,
     ) {}
 
     /**
@@ -198,19 +192,11 @@ final class Runner
             if ($state->mode === Mode::Full) {
                 $this->seen->mark($state->id, $kind, $node->id());
             }
-            $this->releaseMemory();
+            $this->memory->afterObject();
         }
         $state->cursor = $page->endCursor;
 
         return !$page->hasNextPage;
-    }
-
-    /** Empties WordPress's in-process object cache every few objects; a persistent cache (Redis, …) keeps its data. */
-    private function releaseMemory(): void
-    {
-        if (++$this->handled % self::OBJECTS_PER_CACHE_FLUSH === 0 && wp_cache_supports('flush_runtime')) {
-            wp_cache_flush_runtime();
-        }
     }
 
     private function finishKind(RunState $state, Kind $kind): void
@@ -226,7 +212,7 @@ final class Runner
             } else {
                 foreach ($this->links->unseen($kind, $state->id, Identity::prefix($this->adapter->id())) as $link) {
                     $state->counts->add($kind, $this->sync->retire($kind, $link->gid, $state->dryRun));
-                    $this->releaseMemory();
+                    $this->memory->afterObject();
                 }
             }
         }
