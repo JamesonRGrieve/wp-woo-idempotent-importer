@@ -7,7 +7,7 @@
 #
 # It reads this repo and the companions' repos next to it, read-only and at the commits that are checked out (Git and
 # Commits: no exports). The Composer packages and the containers live in memory and are removed at the end.
-# The containers use the host's network, on 127.0.0.1 only: ports 3306 and 8080 must be free.
+# The containers use the host's network, on 127.0.0.1 only: ports 3306, 8080 and, for a scheduled import, 8081 must be free.
 # E2E_SOURCES limits the run to some sources, E2E_COMPANIONS=0 leaves the companions out.
 set -uo pipefail
 COMPOSER_IMAGE="docker.io/library/composer:2"
@@ -17,8 +17,8 @@ if [ -n "$(git -C "$repo" --no-optional-locks status --porcelain)" ]; then
     echo "e2e: FAIL, $repo has uncommitted changes; it tests one commit" >&2
     exit 1
 fi
-if [ -n "$(ss -Hltn '( sport = :3306 or sport = :8080 )')" ]; then
-    echo "e2e: FAIL, port 3306 or 8080 is in use" >&2
+if [ -n "$(ss -Hltn '( sport = :3306 or sport = :8080 or sport = :8081 )')" ]; then
+    echo "e2e: FAIL, port 3306, 8080 or 8081 is in use" >&2
     exit 1
 fi
 mkdir -m 700 "$store" && mkdir "$store/vendor" "$store/tmp" "$store/podman" && mkdir -p "$repo/vendor" || exit 1

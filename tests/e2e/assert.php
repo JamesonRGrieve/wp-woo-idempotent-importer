@@ -368,6 +368,22 @@ function large(int $products, int $customers, int $orders): void
     }
 }
 
+/** The orders, on which one step after another died, were given up as failed, and the run ended without them. */
+function givenUp(): void
+{
+    $run = latestRun();
+    expect($run->status === 'incomplete', 'the run says it is incomplete: ' . str_replace("\n", '; ', $run->message));
+    expect($run->counts->get(Kind::Order, Outcome::Failed) === 1 && $run->counts->get(Kind::Order, Outcome::Created) === 0, 'the orders were given up');
+}
+
+/** The run after that made up for them. */
+function madeUp(int $orders): void
+{
+    $run = latestRun();
+    expect($run->status === 'complete', 'the run after it completed: ' . str_replace("\n", '; ', $run->message));
+    expect($run->counts->get(Kind::Order, Outcome::Created) === 2 + $orders, 'and created every order');
+}
+
 /** Makes the recurring run due now, as when its interval has passed. */
 function due(): void
 {
@@ -549,6 +565,8 @@ function scenario(array $arguments): void
         'webhook' => webhook(),
         'square-webhook' => squareWebhook(),
         'large' => large((int) argument($arguments, 1), (int) argument($arguments, 2), (int) argument($arguments, 3)),
+        'given-up' => givenUp(),
+        'made-up' => madeUp((int) argument($arguments, 1)),
         'memory' => memory(),
         'due' => due(),
         'progress' => progress(),

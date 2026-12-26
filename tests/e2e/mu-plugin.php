@@ -40,6 +40,26 @@ foreach ([
 const IIM_E2E_MEMORY = '/state/memory';
 const IIM_E2E_DIE = '/state/die';
 const IIM_E2E_API_PATH = '#/api/v3/\d+/(.+)$#';
+/** The proof that a step which dies is made up for: the process dies here as it would on a real site, each time in the next of the ways listed. */
+function iim_e2e_die(): void
+{
+    $ways = file(IIM_E2E_DIE, FILE_IGNORE_NEW_LINES) ?: [];
+    $way = array_shift($ways);
+    unlink(IIM_E2E_DIE);
+    if ($ways !== []) {
+        file_put_contents(IIM_E2E_DIE, implode("\n", $ways) . "\n");
+    }
+    file_put_contents('/state/died', "{$way}\n", FILE_APPEND);
+    if ($way === 'kill') { // as a host does that is out of memory itself: PHP gets to do nothing more
+        posix_kill((int) getmypid(), 9);
+    }
+    $held = [];
+    while (true) { // until PHP's limit of time or memory ends it
+        if ($way === 'memory') {
+            $held[] = str_repeat('x', 1048576);
+        }
+    }
+}
 if (is_file(IIM_E2E_MEMORY)) {
     $iimE2eSample = static function (string $page): void {
         file_put_contents(IIM_E2E_MEMORY, memory_get_usage() . ' ' . memory_get_peak_usage() . " {$page}\n", FILE_APPEND);
@@ -47,10 +67,8 @@ if (is_file(IIM_E2E_MEMORY)) {
     add_action('http_api_debug', static function (mixed $response, string $context, string $class, array $request, string $url) use ($iimE2eSample): void {
         if (preg_match(IIM_E2E_API_PATH, $url, $parts) === 1) {
             $iimE2eSample($parts[1]);
-            // The scheduled run's proof that a step which dies is made up for: the process ends here, once.
             if (is_file(IIM_E2E_DIE) && str_starts_with($parts[1], 'orders')) {
-                unlink(IIM_E2E_DIE);
-                exit(1);
+                iim_e2e_die();
             }
         }
     }, 10, 5);

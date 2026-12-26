@@ -86,7 +86,7 @@ cleanup() {
         echo "== Importer log (WooCommerce → Status → Logs)"
         podman run --cgroups=disabled --network none --rm --entrypoint sh -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" -c 'cat /var/www/html/wp-content/uploads/wc-logs/idempotent-import-*.log 2>/dev/null || true' || true
     fi
-    podman rm -f "$FAKE" >/dev/null 2>&1 || true # it uses the database's network, so it goes first
+    podman rm -f "$FAKE" "${PREFIX}-web" >/dev/null 2>&1 || true # it uses the database's network, so it goes first
     podman rm -f "$DB" >/dev/null 2>&1 || true
     podman volume rm -f "$WP_VOLUME" >/dev/null 2>&1 || true
     rm -rf "$STATE_DIR"
@@ -106,8 +106,19 @@ wp() {
     echo "$(date -u +%s) $*" >> "$STATE_DIR/steps"
     php_in_wp /usr/local/bin/wp --context=cli "$@"
 }
-php_in_wp() {
-    joined --rm -i --user 33:33 \
+php_in_wp() { php_container --rm -i "$WP_IMAGE" "$@"; }
+# The same, left running under a name.
+php_in_wp_as() {
+    local name="$1"
+    shift
+    php_container -d --name "$name" "$WP_IMAGE" "$@"
+}
+# podman's options, the image, and PHP's arguments.
+php_container() {
+    local options=()
+    while [ "$1" != "$WP_IMAGE" ]; do options+=("$1"); shift; done
+    shift
+    joined "${options[@]}" --user 33:33 \
         -v "$WP_VOLUME:/var/www/html" \
         "${PLUGIN_MOUNT[@]}" \
         -v "$STATE_DIR:/state" \
@@ -175,28 +186,55 @@ measured() {
     proven memory
 }
 
-# The first import as a site makes it: the recurring run comes due, and wp-cron.php, called once a minute, carries it
-# from step to step. Each call has the limits of an ordinary web host. One step dies as it reads the orders
-# (mu-plugin.php), and must be made up for.
+# The first import as a site makes it: the recurring run comes due, and wp-cron.php, requested from a web server once a
+# minute, carries it from step to step. The server has the limits of a strict web host: PHP may not raise its time limit.
+# Steps die as they read the orders, in each of the ways of E2E_DIE in turn (mu-plugin.php), and must be made up for:
+# at PHP's memory limit, at its time limit, and killed from outside. With more than
+# six, the orders must be given up: after five steps in a row that saved nothing, and one before them that had.
 CRON_MEMORY=128M
 CRON_SECONDS=30
-CRON_CALLS=45
+CRON_CALLS=60
+CRON_PORT=8081
+WEB="${PREFIX}-web"
+EXPECTED_FATALS=0
+read -ra DIE <<< "${E2E_DIE:-memory time kill}"
+# One request of wp-cron.php, waited for: it answers before it works, and PHP's server takes one request at a time.
+cron_call() {
+    php_in_wp_as "$WEB" -d "memory_limit=$CRON_MEMORY" -d "max_execution_time=$CRON_SECONDS" -d disable_functions=set_time_limit \
+        -S "127.0.0.1:$CRON_PORT" -t /var/www/html >/dev/null
+    podman exec "$WEB" php -d default_socket_timeout=300 -r '
+        $url = "http://127.0.0.1:" . $argv[1];
+        for ($try = 0; $try < 50 && @file_get_contents("$url/license.txt") === false; ++$try) { usleep(100000); }
+        file_get_contents("$url/wp-cron.php");
+        exit(file_get_contents("$url/license.txt") === false ? 1 : 0);' "$CRON_PORT" || echo "call $1: the server died"
+    podman rm -f "$WEB" >/dev/null 2>&1 || true
+}
+gives_up() { [ "${#DIE[@]}" -gt 6 ]; }
 scheduled() {
-    local call started
+    local call started way died
     : > "$STATE_DIR/memory"
     chmod 0666 "$STATE_DIR/memory"
-    : > "$STATE_DIR/die"
+    printf '%s\n' "${DIE[@]}" > "$STATE_DIR/die"
     wp iim-e2e due
     for call in $(seq "$CRON_CALLS"); do
         started=$SECONDS
         echo "$(date -u +%s) wp-cron.php, call $call" >> "$STATE_DIR/steps"
-        php_in_wp -d "memory_limit=$CRON_MEMORY" -d "max_execution_time=$CRON_SECONDS" /var/www/html/wp-cron.php \
-            || echo "call $call died"
+        cron_call "$call"
         echo "call $call took $((SECONDS - started)) s"
         ! wp iim-e2e progress || break
         sleep $((started + 60 > SECONDS ? started + 60 - SECONDS : 0))
     done
-    [ ! -e "$STATE_DIR/die" ] || FAILED+=("no step died reading the orders")
+    touch "$STATE_DIR/died"
+    rm -f "$STATE_DIR/die"
+    mapfile -t died < "$STATE_DIR/died"
+    echo "died: ${died[*]}"
+    if gives_up; then
+        [ "${#died[@]}" -eq 5 ] || [ "${#died[@]}" -eq 6 ] || FAILED+=("the orders were given up after ${#died[@]} dead steps")
+    else
+        [ "${died[*]}" = "${DIE[*]}" ] || FAILED+=("not every step died that should")
+    fi
+    # The deaths meant to happen, and no others: PHP notes those at its own limits.
+    for way in "${died[@]}"; do [ "$way" = kill ] || EXPECTED_FATALS=$((EXPECTED_FATALS + 1)); done
     mv "$STATE_DIR/memory" "$STATE_DIR/measured"
     proven memory
 }
@@ -208,7 +246,13 @@ import_large() {
     wp iim-e2e configure ecwid
     echo "== large store ($products products, $customers customers, $orders orders): first full import"
     if [ "${E2E_SCHEDULED:-0}" = "1" ]; then scheduled; else measured --full; fi
-    proven large "$products" "$customers" "$orders"
+    if [ "${E2E_SCHEDULED:-0}" = "1" ] && gives_up; then
+        proven given-up
+        measured --full
+        proven made-up "$orders"
+    else
+        proven large "$products" "$customers" "$orders"
+    fi
     echo "== large store unchanged: a full re-run must write nothing"
     wp iim-e2e checksum /state/checksum-large
     measured --full
@@ -369,9 +413,9 @@ cat "$STATE_DIR/fatals" 2>/dev/null || true
 grep -F 'PHP Fatal error' "$STATE_DIR/debug.log" | sed -E 's/^\[([^]]+)\].*/\1/' | sort -u | while read -r moment; do
     echo "$moment: wp $(awk -v at="$(date -ud "$moment" +%s)" '$1 <= at { $1 = ""; last = $0 } END { print last }' "$STATE_DIR/steps")"
 done || true
-if [ -s "$STATE_DIR/fatals" ] || grep -qF 'PHP Fatal error' "$STATE_DIR/debug.log"; then
-    FAILED+=("a PHP process died of a fatal error")
-fi
+for fatals in "$(wc -l < <(grep -F ' limit ' "$STATE_DIR/fatals" 2>/dev/null))" "$(grep -cF 'PHP Fatal error' "$STATE_DIR/debug.log" || true)"; do
+    [ "$fatals" -eq "${EXPECTED_FATALS:-0}" ] || FAILED+=("$fatals PHP processes died of a fatal error, not ${EXPECTED_FATALS:-0}")
+done
 if [ "${#FAILED[@]}" -gt 0 ]; then
     printf 'E2E FAILED: %s\n' "${FAILED[@]}"
     exit 1

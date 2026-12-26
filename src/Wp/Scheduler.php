@@ -28,7 +28,6 @@ final class Scheduler
     public const OBJECT_HOOK = 'iim_sync_object';
     public const LAST_FULL_OPTION = 'iim_last_full_run';
     public const INTERVAL_OPTION = 'iim_scheduled_interval';
-    public const STEP_BUDGET_SECONDS = 20.0;
     public const LOCKED_RETRY_SECONDS = 60;
     /** When a step that died is made up for: as long as Action Scheduler itself waits before it calls an action failed. */
     public const DEAD_STEP_SECONDS = 300;
@@ -100,14 +99,20 @@ final class Scheduler
 
     /**
      * Carries the run forward; a run pausing for its source is picked up again when its pause ends. PHP's time or memory
-     * limit can end the process at any moment, so the step that would make up for this one is scheduled first.
+     * limit can end the process at any moment, so the step that would make up for this one is scheduled first. A step with
+     * too little time left in this process leaves the work to the next one.
      */
     public function step(): void
     {
+        $budget = self::budget();
+        if ($budget <= 0.0) {
+            as_schedule_single_action(time() + self::LOCKED_RETRY_SECONDS, self::STEP_HOOK, [], self::GROUP);
+
+            return;
+        }
         $runner = $this->services->runner();
         as_schedule_single_action(time() + self::DEAD_STEP_SECONDS, self::STEP_HOOK, [], self::GROUP);
-        ActionScheduler_Compatibility::raise_time_limit(self::STEP_LIMIT_SECONDS);
-        $finished = $runner->step(self::STEP_BUDGET_SECONDS);
+        $finished = $runner->step($budget);
         as_unschedule_all_actions(self::STEP_HOOK, [], self::GROUP);
         if ($finished) {
             return;
@@ -118,6 +123,19 @@ final class Scheduler
         } else {
             as_enqueue_async_action(self::STEP_HOOK, [], self::GROUP);
         }
+    }
+
+    /** The seconds for a step: PHP's limit starts anew with it, or, on a host that forbids that, what is left of it. */
+    private static function budget(): float
+    {
+        if (function_exists('set_time_limit')) {
+            ActionScheduler_Compatibility::raise_time_limit(self::STEP_LIMIT_SECONDS);
+
+            return StepBudget::of((int) ini_get('max_execution_time'), 0.0);
+        }
+        $started = $_SERVER['REQUEST_TIME_FLOAT'] ?? null;
+
+        return StepBudget::of((int) ini_get('max_execution_time'), is_float($started) ? microtime(true) - $started : 0.0);
     }
 
     /** Whether the source's credentials were rejected, so scheduled work must not retry them (logged once per attempt). */
