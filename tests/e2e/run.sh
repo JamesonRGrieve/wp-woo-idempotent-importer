@@ -79,7 +79,7 @@ cleanup() {
     local status=$?
     if [ "$status" -ne 0 ]; then
         echo "== Importer log (WooCommerce → Status → Logs)"
-        podman run --cgroups=disabled --network none --rm -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" sh -c 'cat /var/www/html/wp-content/uploads/wc-logs/idempotent-import-*.log 2>/dev/null || true' || true
+        podman run --cgroups=disabled --network none --rm --entrypoint sh -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" -c 'cat /var/www/html/wp-content/uploads/wc-logs/idempotent-import-*.log 2>/dev/null || true' || true
     fi
     podman rm -f "$FAKE" >/dev/null 2>&1 || true # it uses the database's network, so it goes first
     podman rm -f "$DB" >/dev/null 2>&1 || true
@@ -88,6 +88,9 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
+
+# Every container of $WP_IMAGE names its --entrypoint: the image's own script first runs `wp help <command>` with all
+# plugins loaded, which takes time, and more memory than PHP's default allows.
 
 # WP-CLI as www-data. The plugin is mounted only once WordPress has created wp-content itself (a bind
 # mount would otherwise create its parent directories as root).
@@ -101,7 +104,7 @@ wp() {
         "${PLUGIN_MOUNT[@]}" \
         -v "$STATE_DIR:/state" \
         -v "$STATE_DIR/php.ini:/usr/local/etc/php/conf.d/zz-e2e.ini:ro" \
-        "$WP_IMAGE" php /usr/local/bin/wp --context=cli "$@"
+        --entrypoint php "$WP_IMAGE" /usr/local/bin/wp --context=cli "$@"
 }
 
 # MariaDB's image first runs a socket-only server to initialise, so readiness is a TCP ping: it only
@@ -174,7 +177,7 @@ joined -d --name "$FAKE" \
     -v "$ROOT:/app:ro" -v "${E2E_VENDOR:-$ROOT/vendor}:/app/vendor:ro" -v "$STATE_DIR:/state" \
     "$PHP_IMAGE" php -S 127.0.0.1:8080 /app/tests/e2e/fake-store.php >/dev/null
 
-joined --rm --user 0:0 -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" chown -R 33:33 /var/www/html
+joined --rm --user 0:0 --entrypoint chown -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" -R 33:33 /var/www/html
 wp core download --version="$WORDPRESS_VERSION" --quiet
 PLUGIN_MOUNT=(-v "$ROOT:$PLUGIN_PATH:ro")
 [ -z "${E2E_VENDOR:-}" ] || PLUGIN_MOUNT+=(-v "$E2E_VENDOR:$PLUGIN_PATH/vendor:ro")
@@ -190,8 +193,8 @@ wp plugin install fluent-boards --version="$FLUENTBOARDS_VERSION" --activate
 wp core version --extra
 wp plugin list --fields=name,status,version
 wp eval 'if (!defined("FLUENTCRM") || !defined("FLUENT_BOARDS")) { fwrite(STDERR, "FluentCRM or FluentBoards is active but did not load\n"); exit(1); }'
-joined --rm --user 33:33 -v "$WP_VOLUME:/var/www/html" -v "$ROOT:/src:ro" "$WP_IMAGE" \
-    sh -c 'mkdir -p /var/www/html/wp-content/mu-plugins && cp /src/tests/e2e/mu-plugin.php /var/www/html/wp-content/mu-plugins/iim-e2e.php'
+joined --rm --user 33:33 --entrypoint sh -v "$WP_VOLUME:/var/www/html" -v "$ROOT:/src:ro" "$WP_IMAGE" \
+    -c 'mkdir -p /var/www/html/wp-content/mu-plugins && cp /src/tests/e2e/mu-plugin.php /var/www/html/wp-content/mu-plugins/iim-e2e.php'
 
 # E2E_COMPANIONS=1: the companion plugins (companions.txt), each at its pinned commit and active before the
 # imports, so every source writes into them instead of keeping meta. Without it, the suite proves the importer
@@ -298,12 +301,15 @@ echo "== Lockout safety: a rate-limited source pauses the run; rejected credenti
 proven lockout
 
 echo "== Plugin errors and warnings logged by WordPress"
-joined --rm -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" sh -c 'cat /var/www/html/wp-content/debug.log 2>/dev/null || true' | tee "$STATE_DIR/debug.log"
+joined --rm --entrypoint sh -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" -c 'cat /var/www/html/wp-content/debug.log 2>/dev/null || true' | tee "$STATE_DIR/debug.log"
 echo "== Fatal errors, each with the wp command that was running"
 cat "$STATE_DIR/fatals" 2>/dev/null || true
 grep -F 'PHP Fatal error' "$STATE_DIR/debug.log" | sed -E 's/^\[([^]]+)\].*/\1/' | sort -u | while read -r moment; do
     echo "$moment: wp $(awk -v at="$(date -ud "$moment" +%s)" '$1 <= at { $1 = ""; last = $0 } END { print last }' "$STATE_DIR/steps")"
 done || true
+if [ -s "$STATE_DIR/fatals" ] || grep -qF 'PHP Fatal error' "$STATE_DIR/debug.log"; then
+    FAILED+=("a PHP process died of a fatal error")
+fi
 if [ "${#FAILED[@]}" -gt 0 ]; then
     printf 'E2E FAILED: %s\n' "${FAILED[@]}"
     exit 1
