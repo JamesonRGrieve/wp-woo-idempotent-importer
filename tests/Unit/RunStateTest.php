@@ -98,7 +98,7 @@ final class RunStateTest extends TestCase
         unset($stored['handled'], $stored['all_read'], $stored['deaths']);
 
         self::assertEquals(self::state(), RunState::fromStored($stored));
-        self::assertNull(RunState::fromStored(false));
+        self::assertNull(RunState::fromStored([]));
         self::assertNull(RunState::fromStored([...$stored, 'mode' => 'unknown']));
     }
 

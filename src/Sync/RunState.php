@@ -7,6 +7,10 @@ declare(strict_types=1);
 namespace IdempotentImporter\Sync;
 
 use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Source\Node;
+use IdempotentImporter\Source\SourceError;
+use IdempotentImporter\Wp\Options;
+use ValueError;
 
 /** A run in progress, persisted between steps so a run survives across scheduler actions. */
 final class RunState
@@ -97,41 +101,32 @@ final class RunState
     /** @phpstan-impure the run in progress, as last saved */
     public static function load(): ?self
     {
-        return self::fromStored(get_option(self::OPTION));
+        return self::fromStored(Options::array(self::OPTION));
     }
 
-    public static function fromStored(mixed $stored): ?self
+    /** @param array<array-key, mixed> $stored what toArray gave, perhaps in an earlier version; null when it is no run */
+    public static function fromStored(array $stored): ?self
     {
-        if (!is_array($stored) || !is_string($stored['id'] ?? null)) {
+        $state = new Node($stored);
+        try {
+            return new self(
+                $state->string('id'),
+                Mode::from($state->string('mode')),
+                $state->has('dry_run') && $state->bool('dry_run'),
+                array_values(array_filter(array_map(Kind::tryFrom(...), $state->strings('kinds')))),
+                $state->string('started_at'),
+                $state->optionalInt('index') ?? 0,
+                $state->optionalString('cursor'),
+                RunCounts::fromArray($state->child('counts')?->raw() ?? []),
+                $state->optionalInt('resume_at'),
+                $state->optionalInt('pauses') ?? 0,
+                array_fill_keys($state->strings('handled'), true),
+                $state->has('all_read') && $state->bool('all_read'),
+                $state->optionalInt('deaths') ?? 0,
+            );
+        } catch (SourceError|ValueError) {
             return null;
         }
-        $mode = Mode::tryFrom(is_string($stored['mode'] ?? null) ? $stored['mode'] : '');
-        $kinds = [];
-        foreach (is_array($stored['kinds'] ?? null) ? $stored['kinds'] : [] as $kind) {
-            $parsed = is_string($kind) ? Kind::tryFrom($kind) : null;
-            if ($parsed !== null) {
-                $kinds[] = $parsed;
-            }
-        }
-        if ($mode === null || !is_string($stored['started_at'] ?? null)) {
-            return null;
-        }
-
-        return new self(
-            $stored['id'],
-            $mode,
-            ($stored['dry_run'] ?? false) === true,
-            $kinds,
-            $stored['started_at'],
-            is_int($stored['index'] ?? null) ? $stored['index'] : 0,
-            is_string($stored['cursor'] ?? null) ? $stored['cursor'] : null,
-            RunCounts::fromArray(is_array($stored['counts'] ?? null) ? $stored['counts'] : []),
-            is_int($stored['resume_at'] ?? null) ? $stored['resume_at'] : null,
-            is_int($stored['pauses'] ?? null) ? $stored['pauses'] : 0,
-            array_fill_keys(array_filter(is_array($stored['handled'] ?? null) ? $stored['handled'] : [], is_string(...)), true),
-            ($stored['all_read'] ?? false) === true,
-            is_int($stored['deaths'] ?? null) ? $stored['deaths'] : 0,
-        );
     }
 
     public function save(): void

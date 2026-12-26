@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Wp;
 
+use ActionScheduler_Compatibility;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Services;
 use IdempotentImporter\Source\CredentialsRejected;
@@ -31,6 +32,8 @@ final class Scheduler
     public const LOCKED_RETRY_SECONDS = 60;
     /** When a step that died is made up for: as long as Action Scheduler itself waits before it calls an action failed. */
     public const DEAD_STEP_SECONDS = 300;
+    /** PHP's time for a step: its budget and one slow object, whatever ran before it in the same process. */
+    private const STEP_LIMIT_SECONDS = 60;
     private const SECONDS_PER_MINUTE = 60;
     private const SECONDS_PER_HOUR = 3600;
 
@@ -103,6 +106,7 @@ final class Scheduler
     {
         $runner = $this->services->runner();
         as_schedule_single_action(time() + self::DEAD_STEP_SECONDS, self::STEP_HOOK, [], self::GROUP);
+        ActionScheduler_Compatibility::raise_time_limit(self::STEP_LIMIT_SECONDS);
         $finished = $runner->step(self::STEP_BUDGET_SECONDS);
         as_unschedule_all_actions(self::STEP_HOOK, [], self::GROUP);
         if ($finished) {
