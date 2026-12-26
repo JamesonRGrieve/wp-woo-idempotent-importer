@@ -73,6 +73,8 @@ const FIRST_STATE = 'v1';
 /** What the e2e mu-plugin measured of a run: `<bytes in use> <peak bytes> <page read>` per line. */
 const MEMORY_FILE = '/state/measured';
 const BYTES_PER_MB = 1048576;
+/** How much more memory a run may hold at its end than at its first page, whatever the size of the shop. */
+const MEMORY_GROWTH_MB = 40;
 
 function expect(bool $condition, string $what): void
 {
@@ -366,18 +368,22 @@ function large(int $products, int $customers, int $orders): void
     }
 }
 
-/** Prints the memory in use at each page a run read, list by list, and the most it ever used. */
+/** Prints the memory in use at each page a run read, list by list, and the most it ever used; it must not grow with the shop. */
 function memory(): void
 {
     $peak = 0;
     $lists = [];
     $previous = '';
+    $first = null;
+    $last = 0;
     foreach (file(MEMORY_FILE, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
         [$bytes, $highest, $page] = array_pad(explode(' ', $line, 3), 3, '');
         $peak = max($peak, (int) $highest);
         if ($page !== 'end' && !str_contains($page, 'offset=')) {
             continue; // the store's profile, read once in the middle of a list
         }
+        $last = (int) $bytes;
+        $first ??= $last;
         $path = explode('?', $page)[0];
         if ($path !== $previous || str_contains($page, 'offset=0&')) {
             $lists[] = $path . ':';
@@ -387,6 +393,8 @@ function memory(): void
     }
     WP_CLI::log("Memory in use (MB) at each page read:\n" . implode("\n", $lists));
     WP_CLI::log('Peak: ' . number_format($peak / BYTES_PER_MB, 1) . ' MB');
+    $grown = ($last - ($first ?? 0)) / BYTES_PER_MB;
+    expect($first !== null && $grown <= MEMORY_GROWTH_MB, sprintf('the run held %.1f MB more at its end than at its first page (at most %d)', $grown, MEMORY_GROWTH_MB));
 }
 
 function noMail(): void
