@@ -95,6 +95,7 @@ PLUGIN_MOUNT=()
 # --context=cli: `wp plugin` commands otherwise load an admin page, where a plugin just installed (WooCommerce, Polylang)
 # may redirect to its setup screen and end the command silently, with exit 0.
 wp() {
+    echo "$(date -u +%s) $*" >> "$STATE_DIR/steps"
     joined --rm -i --user 33:33 \
         -v "$WP_VOLUME:/var/www/html" \
         "${PLUGIN_MOUNT[@]}" \
@@ -156,7 +157,9 @@ import_source() {
 podman volume create "$WP_VOLUME" >/dev/null
 chmod 0777 "$STATE_DIR"
 echo "${SOURCES[*]}" > "$STATE_DIR/sources"
-echo "memory_limit=$PHP_MEMORY" > "$STATE_DIR/php.ini" # for the processes wp starts too, which a -d would not reach
+cp "$ROOT/tests/e2e/watch.php" "$STATE_DIR/watch.php"
+# For the processes wp starts too, which a -d would not reach.
+printf 'memory_limit=%s\nauto_prepend_file=/state/watch.php\n' "$PHP_MEMORY" > "$STATE_DIR/php.ini"
 printf '127.0.0.1 %s\n' localhost db square_stored_value-fake > "$STATE_DIR/hosts"
 source_state square_stored_value v1
 for source in "${SOURCES[@]}"; do
@@ -295,7 +298,12 @@ echo "== Lockout safety: a rate-limited source pauses the run; rejected credenti
 proven lockout
 
 echo "== Plugin errors and warnings logged by WordPress"
-joined --rm -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" sh -c 'cat /var/www/html/wp-content/debug.log 2>/dev/null || true'
+joined --rm -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" sh -c 'cat /var/www/html/wp-content/debug.log 2>/dev/null || true' | tee "$STATE_DIR/debug.log"
+echo "== Fatal errors, each with the wp command that was running"
+cat "$STATE_DIR/fatals" 2>/dev/null || true
+grep -F 'PHP Fatal error' "$STATE_DIR/debug.log" | sed -E 's/^\[([^]]+)\].*/\1/' | sort -u | while read -r moment; do
+    echo "$moment: wp $(awk -v at="$(date -ud "$moment" +%s)" '$1 <= at { $1 = ""; last = $0 } END { print last }' "$STATE_DIR/steps")"
+done || true
 if [ "${#FAILED[@]}" -gt 0 ]; then
     printf 'E2E FAILED: %s\n' "${FAILED[@]}"
     exit 1
