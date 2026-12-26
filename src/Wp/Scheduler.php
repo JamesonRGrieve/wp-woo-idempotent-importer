@@ -29,6 +29,8 @@ final class Scheduler
     public const INTERVAL_OPTION = 'iim_scheduled_interval';
     public const STEP_BUDGET_SECONDS = 20.0;
     public const LOCKED_RETRY_SECONDS = 60;
+    /** When a step that died is made up for: as long as Action Scheduler itself waits before it calls an action failed. */
+    public const DEAD_STEP_SECONDS = 300;
     private const SECONDS_PER_MINUTE = 60;
     private const SECONDS_PER_HOUR = 3600;
 
@@ -93,11 +95,17 @@ final class Scheduler
         return true;
     }
 
-    /** Carries the run forward; a run pausing for its source is picked up again when its pause ends. */
+    /**
+     * Carries the run forward; a run pausing for its source is picked up again when its pause ends. PHP's time or memory
+     * limit can end the process at any moment, so the step that would make up for this one is scheduled first.
+     */
     public function step(): void
     {
         $runner = $this->services->runner();
-        if ($runner->step(self::STEP_BUDGET_SECONDS)) {
+        as_schedule_single_action(time() + self::DEAD_STEP_SECONDS, self::STEP_HOOK, [], self::GROUP);
+        $finished = $runner->step(self::STEP_BUDGET_SECONDS);
+        as_unschedule_all_actions(self::STEP_HOOK, [], self::GROUP);
+        if ($finished) {
             return;
         }
         $resumeAt = $runner->resumeAt();

@@ -8,6 +8,7 @@ namespace IdempotentImporter\Tests\Unit;
 
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Sync\Mode;
+use IdempotentImporter\Sync\Outcome;
 use IdempotentImporter\Sync\RunState;
 use PHPUnit\Framework\TestCase;
 
@@ -43,6 +44,62 @@ final class RunStateTest extends TestCase
 
         self::assertTrue($state->isPaused(1059));
         self::assertFalse($state->isPaused(1060));
+    }
+
+    public function testAStepOutOfTimeInTheMiddleOfAPageIsTakenUpThere(): void
+    {
+        $state = self::state();
+        $state->turnTo('100');
+        $state->markHandled('gid://ecwid/Product/1');
+        $state->markHandled('gid://ecwid/Product/2');
+        $state->counts->add(Kind::Product, Outcome::Created);
+
+        $resumed = RunState::fromStored($state->toArray());
+
+        self::assertNotNull($resumed);
+        self::assertSame('100', $resumed->cursor);
+        self::assertSame(['gid://ecwid/Product/1', 'gid://ecwid/Product/2'], array_keys($resumed->handled()));
+        self::assertEquals($state, $resumed);
+    }
+
+    public function testTheNextPageAndTheRetiringStartWithNothingHandled(): void
+    {
+        $state = self::state();
+        $state->markHandled('gid://ecwid/Product/1');
+        $state->turnTo('100');
+        self::assertSame([], $state->handled());
+
+        $state->markHandled('gid://ecwid/Product/2');
+        $state->finishReading();
+
+        self::assertTrue($state->allRead);
+        self::assertSame([], $state->handled());
+        $state->advance();
+        self::assertFalse($state->allRead);
+    }
+
+    public function testStepsThatKeepDyingAreCountedAcrossProcessesUntilOneSurvives(): void
+    {
+        $state = self::state();
+        for ($step = 1; $step <= RunState::MAX_DEATHS; ++$step) {
+            self::assertTrue($state->beginStep());
+            $state = RunState::fromStored($state->toArray()) ?? self::fail('the state did not survive being stored');
+        }
+        self::assertFalse($state->beginStep());
+
+        $state->survived();
+
+        self::assertTrue($state->beginStep());
+    }
+
+    public function testAStateStoredByAnEarlierVersionIsReadAndAnUnreadableOneIsNoRun(): void
+    {
+        $stored = self::state()->toArray();
+        unset($stored['handled'], $stored['all_read'], $stored['deaths']);
+
+        self::assertEquals(self::state(), RunState::fromStored($stored));
+        self::assertNull(RunState::fromStored(false));
+        self::assertNull(RunState::fromStored([...$stored, 'mode' => 'unknown']));
     }
 
     private static function state(): RunState

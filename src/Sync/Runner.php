@@ -21,15 +21,15 @@ use IdempotentImporter\Wp\Log;
 
 /**
  * A run of the active source, one step at a time: each step reads and mirrors pages until its time
- * budget is spent, then persists where it got to. Kinds run in dependency order. A full run retires
- * copies of this source's objects that it no longer has, but only for a kind that completed cleanly and
- * wasn't filtered.
+ * budget is spent, if need be in the middle of a page, then persists where it got to. Kinds run in
+ * dependency order. A full run retires copies of this source's objects that it no longer has, but only for
+ * a kind that completed cleanly and wasn't filtered.
  *
  * Lockout safety, which matters most in the long first catch-up: when the source keeps pushing back
  * (RetryLater) the run pauses exactly where it is — same kind, same page — and resumes after PausePolicy's
  * growing pause, instead of failing the kind and carrying on against a source that is refusing requests.
  * When the source rejects the credentials (CredentialsRejected) the run stops at once and CredentialHold
- * keeps scheduled work from retrying them.
+ * keeps scheduled work from retrying them. A kind on which one step after another dies is given up as failed.
  */
 final class Runner
 {
@@ -86,11 +86,12 @@ final class Runner
             return false;
         }
         $state->resumeAt = null;
+        $this->beginStep($state);
         $deadline = microtime(true) + $budgetSeconds;
         while (($kind = $state->current()) !== null && microtime(true) < $deadline) {
             $this->lock->refresh($state->id);
             try {
-                $done = $kind === Kind::Shop ? $this->shop($state) : $this->page($state, $kind);
+                $done = $state->allRead || ($kind === Kind::Shop ? $this->shop($state) : $this->page($state, $kind, $deadline));
                 $state->pauses = 0;
             } catch (RetryLater $e) {
                 if ($this->pause($state, $kind, $e)) {
@@ -106,10 +107,10 @@ final class Runner
                 $state->counts->add($kind, Outcome::Failed);
                 $done = true;
             }
-            if ($done) {
-                $this->finishKind($state, $kind);
+            if ($done && $this->finishKind($state, $kind, $deadline)) {
                 $state->advance();
             }
+            $state->survived();
             $state->save();
         }
         if ($state->current() !== null) {
@@ -118,6 +119,19 @@ final class Runner
         $this->finish($state);
 
         return true;
+    }
+
+    /** Saved before any work, so that a step that dies is counted; after too many in a row its kind is given up. */
+    private function beginStep(RunState $state): void
+    {
+        $kind = $state->current();
+        if (!$state->beginStep() && $kind !== null) {
+            $this->log->error("Reading {$kind->value} failed: " . RunState::MAX_DEATHS . ' steps in a row died (see the PHP error log).');
+            $state->counts->add($kind, Outcome::Failed);
+            $state->advance();
+            $state->survived();
+        }
+        $state->save();
     }
 
     /**
@@ -148,6 +162,7 @@ final class Runner
      */
     private function pause(RunState $state, Kind $kind, RetryLater $e): bool
     {
+        $state->survived();
         ++$state->pauses;
         if (PausePolicy::exhausted($state->pauses)) {
             $this->log->error("Reading {$kind->value} failed after {$state->pauses} pauses: {$e->getMessage()}");
@@ -182,43 +197,68 @@ final class Runner
         return true;
     }
 
-    /** Mirrors one page of a kind; returns true when the kind has no more pages. */
-    private function page(RunState $state, Kind $kind): bool
+    /**
+     * Mirrors one page of a kind, or as much of it as fits before the deadline (at least one object); returns true when
+     * the kind has no more pages.
+     */
+    private function page(RunState $state, Kind $kind, float $deadline): bool
     {
         $since = $state->mode === Mode::Incremental && $this->reader->isIncremental($kind) ? $this->cursors->since($kind) : null;
         $page = $this->reader->page($kind, $state->cursor, $since, $this->settings->filter($kind));
+        $earlier = $state->handled();
         foreach ($page->nodes as $node) {
+            if (isset($earlier[$node->id()])) {
+                continue;
+            }
             $state->counts->add($kind, $this->sync->sync($kind, $node, $state->dryRun));
             if ($state->mode === Mode::Full) {
                 $this->seen->mark($state->id, $kind, $node->id());
             }
             $this->memory->afterObject();
+            $state->markHandled($node->id());
+            if (microtime(true) >= $deadline) {
+                return false; // the next step reads this page again and goes on after what is handled
+            }
         }
-        $state->cursor = $page->endCursor;
+        $state->turnTo($page->endCursor);
 
         return !$page->hasNextPage;
     }
 
-    private function finishKind(RunState $state, Kind $kind): void
+    /** Retires what the source no longer has and moves the kind's cursor; returns false when the deadline came first. */
+    private function finishKind(RunState $state, Kind $kind, float $deadline): bool
     {
         if ($state->counts->isIncomplete($kind)) {
             $this->log->warning("{$kind->value} did not complete cleanly; it is retried next run.");
 
-            return;
+            return true;
         }
         if ($state->mode === Mode::Full && $kind !== Kind::Shop) {
             if ($this->settings->filter($kind) !== '') {
                 $this->log->info("{$kind->value} is filtered, so deletions aren't inferred from this full run.");
             } else {
+                if (!$state->allRead) {
+                    $state->finishReading();
+                }
+                $earlier = $state->handled();
                 foreach ($this->links->unseen($kind, $state->id, Identity::prefix($this->adapter->id())) as $link) {
+                    if (isset($earlier[$link->gid])) {
+                        continue;
+                    }
+                    if (microtime(true) >= $deadline) {
+                        return false;
+                    }
                     $state->counts->add($kind, $this->sync->retire($kind, $link->gid, $state->dryRun));
                     $this->memory->afterObject();
+                    $state->markHandled($link->gid);
                 }
             }
         }
         if (!$state->dryRun) {
             $this->cursors->advance($kind, $state->startedAt);
         }
+
+        return true;
     }
 
     private function finish(RunState $state): void

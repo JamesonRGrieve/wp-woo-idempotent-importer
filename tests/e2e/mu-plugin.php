@@ -38,6 +38,7 @@ foreach ([
 
 // For a memory measurement (E2E_LARGE), the memory in use at every page read from the store and at the end.
 const IIM_E2E_MEMORY = '/state/memory';
+const IIM_E2E_DIE = '/state/die';
 const IIM_E2E_API_PATH = '#/api/v3/\d+/(.+)$#';
 if (is_file(IIM_E2E_MEMORY)) {
     $iimE2eSample = static function (string $page): void {
@@ -46,6 +47,11 @@ if (is_file(IIM_E2E_MEMORY)) {
     add_action('http_api_debug', static function (mixed $response, string $context, string $class, array $request, string $url) use ($iimE2eSample): void {
         if (preg_match(IIM_E2E_API_PATH, $url, $parts) === 1) {
             $iimE2eSample($parts[1]);
+            // The scheduled run's proof that a step which dies is made up for: the process ends here, once.
+            if (is_file(IIM_E2E_DIE) && str_starts_with($parts[1], 'orders')) {
+                unlink(IIM_E2E_DIE);
+                exit(1);
+            }
         }
     }, 10, 5);
     add_action('shutdown', static fn() => $iimE2eSample('end'));

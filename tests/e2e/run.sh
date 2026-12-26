@@ -176,7 +176,8 @@ measured() {
 }
 
 # The first import as a site makes it: the recurring run comes due, and wp-cron.php, called once a minute, carries it
-# from step to step. Each call has the limits of an ordinary web host.
+# from step to step. Each call has the limits of an ordinary web host. One step dies as it reads the orders
+# (mu-plugin.php), and must be made up for.
 CRON_MEMORY=128M
 CRON_SECONDS=30
 CRON_CALLS=45
@@ -184,6 +185,7 @@ scheduled() {
     local call started
     : > "$STATE_DIR/memory"
     chmod 0666 "$STATE_DIR/memory"
+    : > "$STATE_DIR/die"
     wp iim-e2e due
     for call in $(seq "$CRON_CALLS"); do
         started=$SECONDS
@@ -194,6 +196,7 @@ scheduled() {
         ! wp iim-e2e progress || break
         sleep $((started + 60 > SECONDS ? started + 60 - SECONDS : 0))
     done
+    [ ! -e "$STATE_DIR/die" ] || FAILED+=("no step died reading the orders")
     mv "$STATE_DIR/memory" "$STATE_DIR/measured"
     proven memory
 }
