@@ -11,9 +11,8 @@ use RuntimeException;
 
 /**
  * An Ecwid store of any size, for measuring what a large import costs: the recorded v1 store followed by copies of
- * its products (a simple one and one with variations, in turn), its first customer and its first order, each with
- * ids, SKUs, addresses and pictures of its own. An order is placed by a copied customer for a copied product of
- * each sort. Lists are cut into pages as Ecwid does; every other request is answered from the recorded store.
+ * its products, customers and orders, each in turn, with ids, SKUs, barcodes, addresses and pictures of their own. An
+ * order is placed by a copied customer, for copies of the products that the recorded order is for. Lists are cut into pages as Ecwid does; every other request is answered from the recorded store.
  */
 final class LargeShop implements Responder
 {
@@ -23,6 +22,9 @@ final class LargeShop implements Responder
     private const STATE = 'v1';
     private const SOURCE = 'ecwid';
     private const LIST_PATH = '#^/api/v3/\d+/(products|customers|orders)$#';
+    private const RECORDED_PRODUCTS = 3;
+    private const EMAIL = 'EMAIL';
+    private const UPC = 'UPC';
     /** A copy's variations are numbered `<product id><position>`. */
     private const VARIATIONS_PER_ID = 10;
 
@@ -30,8 +32,8 @@ final class LargeShop implements Responder
 
     public function __construct(private readonly int $products, private readonly int $customers, private readonly int $orders)
     {
-        if ($products < 2 || $customers < 1 || $orders < 0) {
-            throw new RuntimeException('A large shop needs at least two products and one customer.');
+        if ($products < self::RECORDED_PRODUCTS || $customers < 1 || $orders < 0) {
+            throw new RuntimeException('A large shop needs at least three products and one customer.');
         }
         $this->recorded = new FixtureResponder(self::SOURCE, self::STATE);
     }
@@ -68,7 +70,7 @@ final class LargeShop implements Responder
             $items[] = $recorded[$position] ?? match ($parts[1]) {
                 'products' => self::product($recorded, $position - count($recorded)),
                 'customers' => self::customer($recorded, $position - count($recorded)),
-                default => $this->order($recorded, $position - count($recorded)),
+                default => $this->order($recorded, $position - count($recorded), $this->recordedProducts($url)),
             };
         }
         $answer = ['total' => $total, 'count' => count($items), 'offset' => $offset, 'limit' => $limit, 'items' => $items];
@@ -84,15 +86,47 @@ final class LargeShop implements Responder
     private static function product(array $recorded, int $index): array
     {
         $id = self::FIRST_ID + $index;
-        $product = self::renamed($recorded[$index % 2], (string) $id);
+        $product = self::renamed($recorded[$index % count($recorded)], (string) $id);
         $variations = [];
         foreach (self::rows($product['combinations'] ?? null) as $position => $variation) {
-            // A barcode belongs to one product only.
-            $variations[] = [...$variation, 'id' => $id * self::VARIATIONS_PER_ID + $position, 'attributes' => []];
+            $number = $id * self::VARIATIONS_PER_ID + $position;
+            $variations[] = [...$variation, 'id' => $number, 'attributes' => self::attributes($variation, $number)];
         }
-        $attributes = array_filter(self::rows($product['attributes'] ?? null), static fn(array $attribute): bool => ($attribute['type'] ?? null) !== 'UPC');
 
-        return [...$product, 'id' => $id, 'combinations' => $variations, 'attributes' => array_values($attributes)];
+        return [...$product, 'id' => $id, 'combinations' => $variations, 'attributes' => self::attributes($product, $id)];
+    }
+
+    /**
+     * The attributes of a product or variation, with a barcode of its own where it has one: a shop has each only once.
+     *
+     * @param array<array-key, mixed> $data
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private static function attributes(array $data, int $number): array
+    {
+        $attributes = [];
+        foreach (self::rows($data['attributes'] ?? null) as $attribute) {
+            if (($attribute['type'] ?? null) === self::UPC) {
+                $barcode = self::barcode($number);
+                $attribute = [...$attribute, 'value' => $barcode, 'valueTranslated' => ['en' => $barcode]];
+            }
+            $attributes[] = $attribute;
+        }
+
+        return $attributes;
+    }
+
+    /** An EAN-13 of the range that shops may number themselves (it begins with 2). */
+    private static function barcode(int $number): string
+    {
+        $digits = '2' . str_pad((string) $number, 11, '0', STR_PAD_LEFT);
+        $sum = 0;
+        foreach (str_split($digits) as $position => $digit) {
+            $sum += (int) $digit * ($position % 2 === 0 ? 1 : 3);
+        }
+
+        return $digits . (10 - $sum % 10) % 10;
     }
 
     /**
@@ -103,36 +137,65 @@ final class LargeShop implements Responder
     private static function customer(array $recorded, int $index): array
     {
         $id = self::FIRST_ID + $index;
-        $contact = ['contact' => self::email($id), 'type' => 'EMAIL', 'default' => true, 'orderBy' => 0, 'timestamp' => '2026-09-01 15:00:00 +0000'];
+        $customer = $recorded[$index % count($recorded)];
+        $contacts = [];
+        foreach (self::rows($customer['contacts'] ?? null) as $contact) {
+            $contacts[] = ($contact['type'] ?? null) === self::EMAIL ? [...$contact, 'contact' => self::email($id)] : $contact;
+        }
 
-        return [...$recorded[0], 'id' => $id, 'email' => self::email($id), 'contacts' => [$contact]];
+        return [...$customer, 'id' => $id, 'email' => self::email($id), 'contacts' => $contacts];
+    }
+
+    /**
+     * The recorded products, which the copies follow in turn.
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private function recordedProducts(string $url): array
+    {
+        $page = json_decode($this->recorded->respond('GET', (string) preg_replace('#/orders(\?.*)?$#', '/products?cleanUrls=true', $url), '')->body, true, 512, JSON_THROW_ON_ERROR);
+        $products = is_array($page) ? self::rows($page['items'] ?? null) : [];
+        if (count($products) !== self::RECORDED_PRODUCTS) {
+            throw new RuntimeException('The recorded store does not have ' . self::RECORDED_PRODUCTS . ' products.');
+        }
+
+        return $products;
     }
 
     /**
      * @param list<array<array-key, mixed>> $recorded
+     * @param list<array<array-key, mixed>> $products
      *
      * @return array<array-key, mixed>
      */
-    private function order(array $recorded, int $index): array
+    private function order(array $recorded, int $index, array $products): array
     {
         $id = self::FIRST_ID + $index;
         $customer = self::FIRST_ID + $index % $this->customers;
+        $order = $recorded[$index % count($recorded)];
+        $round = $index % intdiv($this->products, self::RECORDED_PRODUCTS);
         $lines = [];
-        foreach (self::rows($recorded[0]['items'] ?? null) as $position => $line) {
-            // The recorded order has a line for the simple product, then one for a variation of the other.
-            $product = ($index * 2 + $position) % ($this->products - $this->products % 2);
-            $line = [...self::renamed($line, (string) (self::FIRST_ID + $product)), 'id' => $id * self::VARIATIONS_PER_ID + $position, 'productId' => self::FIRST_ID + $product];
+        foreach (self::rows($order['items'] ?? null) as $position => $line) {
+            $sort = array_search($line['productId'] ?? null, array_column($products, 'id'), true);
+            if ($sort === false) {
+                throw new RuntimeException('A recorded order is for a product that the recorded store does not have.');
+            }
+            $product = self::FIRST_ID + $round * self::RECORDED_PRODUCTS + $sort;
+            $line = [...self::renamed($line, (string) $product), 'id' => $id * self::VARIATIONS_PER_ID + $position, 'productId' => $product];
             if (isset($line['combinationId'])) {
-                $line['combinationId'] = (self::FIRST_ID + $product) * self::VARIATIONS_PER_ID;
+                $variation = array_search($line['combinationId'], array_column(self::rows($products[$sort]['combinations'] ?? null), 'id'), true);
+                $line['combinationId'] = $product * self::VARIATIONS_PER_ID + (int) $variation;
             }
             $lines[] = $line;
         }
+        if (isset($order['externalTransactionId'])) {
+            $order['externalTransactionId'] = "ch_large_{$id}";
+        }
 
         return [
-            ...$recorded[0],
+            ...$order,
             'id' => "CW-{$id}",
             'internalId' => $id,
-            'externalTransactionId' => "ch_large_{$id}",
             'customerId' => $customer,
             'email' => self::email($customer),
             'items' => $lines,

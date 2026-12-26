@@ -83,5 +83,6 @@ re-run leaves every content table byte-identical. `tools/ci.sh` is the gate, on 
 GitHub Actions, never on the desktop; Forgejo's job runs `composer check`, the same checks without the ratchets.
 `tools/e2e-lane.sh` runs the end-to-end suite with the companions on a lane, from their checkouts next to
 this repo, each of which must be at its commit in `tests/e2e/companions.txt`. `E2E_LARGE="<products> <customers>
-<orders>"` makes either import one generated store of that size and print the memory in use at every page read.
+<orders>"` makes either import one generated store of that size and print the memory in use at every page read; with
+`E2E_SCHEDULED=1` WordPress's cron carries that import from step to step, and one step dies on the way.
 `tools/ratchet.py` and `tools/test_ratchet.py` are shared, byte-identical; change them in opnsense-alloy first.

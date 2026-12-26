@@ -260,6 +260,7 @@ composer specs            # cache every REST source's published API spec (needed
 composer check            # lint, format, PHPStan (max), unit tests, GraphQL + REST fixture validation, audit
 bash tools/ci.sh <dir>    # all of that in podman, with type and test coverage, dead code and the ratchets
 E2E_LARGE="600 1000 1500" composer e2e   # one generated store of that many products, customers and orders, with the memory its import used
+E2E_SCHEDULED=1 E2E_LARGE="300 400 600" composer e2e   # the same, imported by WordPress's cron, with a step that dies on the way
 composer e2e              # WordPress + WooCommerce + MariaDB in podman, against a fake store of every built source
 ```
 

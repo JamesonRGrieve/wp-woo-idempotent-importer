@@ -7,10 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Sync;
 
 use IdempotentImporter\Model\Kind;
-use IdempotentImporter\Source\Node;
-use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Wp\Options;
-use ValueError;
 
 /** A run in progress, persisted between steps so a run survives across scheduler actions. */
 final class RunState
@@ -104,29 +101,65 @@ final class RunState
         return self::fromStored(Options::array(self::OPTION));
     }
 
-    /** @param array<array-key, mixed> $stored what toArray gave, perhaps in an earlier version; null when it is no run */
+    /** @param array<array-key, mixed> $stored what toArray gave, perhaps in an earlier version: a field that can't be read counts as not set; null when it is no run */
     public static function fromStored(array $stored): ?self
     {
-        $state = new Node($stored);
-        try {
-            return new self(
-                $state->string('id'),
-                Mode::from($state->string('mode')),
-                $state->has('dry_run') && $state->bool('dry_run'),
-                array_values(array_filter(array_map(Kind::tryFrom(...), $state->strings('kinds')))),
-                $state->string('started_at'),
-                $state->optionalInt('index') ?? 0,
-                $state->optionalString('cursor'),
-                RunCounts::fromArray($state->child('counts')?->raw() ?? []),
-                $state->optionalInt('resume_at'),
-                $state->optionalInt('pauses') ?? 0,
-                array_fill_keys($state->strings('handled'), true),
-                $state->has('all_read') && $state->bool('all_read'),
-                $state->optionalInt('deaths') ?? 0,
-            );
-        } catch (SourceError|ValueError) {
+        $id = self::text($stored, 'id');
+        $mode = Mode::tryFrom(self::text($stored, 'mode') ?? '');
+        $startedAt = self::text($stored, 'started_at');
+        if ($id === null || $mode === null || $startedAt === null) {
             return null;
         }
+
+        return new self(
+            $id,
+            $mode,
+            self::isTrue($stored, 'dry_run'),
+            array_values(array_filter(array_map(Kind::tryFrom(...), self::texts($stored, 'kinds')))),
+            $startedAt,
+            self::number($stored, 'index') ?? 0,
+            self::text($stored, 'cursor'),
+            RunCounts::fromArray(is_array($stored['counts'] ?? null) ? $stored['counts'] : []),
+            self::number($stored, 'resume_at'),
+            self::number($stored, 'pauses') ?? 0,
+            array_fill_keys(self::texts($stored, 'handled'), true),
+            self::isTrue($stored, 'all_read'),
+            self::number($stored, 'deaths') ?? 0,
+        );
+    }
+
+    /** @param array<array-key, mixed> $stored */
+    private static function text(array $stored, string $field): ?string
+    {
+        $value = $stored[$field] ?? null;
+
+        return is_string($value) ? $value : null;
+    }
+
+    /** @param array<array-key, mixed> $stored */
+    private static function number(array $stored, string $field): ?int
+    {
+        $value = $stored[$field] ?? null;
+
+        return is_int($value) ? $value : null;
+    }
+
+    /** @param array<array-key, mixed> $stored */
+    private static function isTrue(array $stored, string $field): bool
+    {
+        return ($stored[$field] ?? null) === true;
+    }
+
+    /**
+     * @param array<array-key, mixed> $stored
+     *
+     * @return list<string>
+     */
+    private static function texts(array $stored, string $field): array
+    {
+        $values = $stored[$field] ?? null;
+
+        return is_array($values) ? array_values(array_filter($values, is_string(...))) : [];
     }
 
     public function save(): void

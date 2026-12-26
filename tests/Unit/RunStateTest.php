@@ -102,6 +102,19 @@ final class RunStateTest extends TestCase
         self::assertNull(RunState::fromStored([...$stored, 'mode' => 'unknown']));
     }
 
+    public function testAFieldThatCannotBeReadDoesNotLoseTheRun(): void
+    {
+        $state = self::state();
+        $state->turnTo('100');
+        $stored = $state->toArray();
+
+        foreach (['dry_run' => 'no', 'index' => '0', 'counts' => 'none', 'resume_at' => 'soon', 'pauses' => null, 'handled' => 'nothing', 'all_read' => 'no', 'deaths' => []] as $field => $broken) {
+            self::assertEquals($state, RunState::fromStored([...$stored, $field => $broken]), $field);
+        }
+        self::assertEquals($state, RunState::fromStored([...$stored, 'kinds' => ['product', 7, 'nothing we know', 'order']]));
+        self::assertNull(RunState::fromStored([...$stored, 'cursor' => 100])?->cursor);
+    }
+
     private static function state(): RunState
     {
         return new RunState('run-1', Mode::Full, false, [Kind::Product, Kind::Order], '2026-12-26T01:00:00+00:00');
