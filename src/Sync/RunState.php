@@ -104,9 +104,9 @@ final class RunState
     /** @param array<array-key, mixed> $stored what toArray gave, perhaps in an earlier version: a field that can't be read counts as not set; null when it is no run */
     public static function fromStored(array $stored): ?self
     {
-        $id = self::text($stored, 'id');
-        $mode = Mode::tryFrom(self::text($stored, 'mode') ?? '');
-        $startedAt = self::text($stored, 'started_at');
+        $id = self::text($stored['id'] ?? null);
+        $mode = Mode::tryFrom(self::text($stored['mode'] ?? null) ?? '');
+        $startedAt = self::text($stored['started_at'] ?? null);
         if ($id === null || $mode === null || $startedAt === null) {
             return null;
         }
@@ -114,51 +114,33 @@ final class RunState
         return new self(
             $id,
             $mode,
-            self::isTrue($stored, 'dry_run'),
-            array_values(array_filter(array_map(Kind::tryFrom(...), self::texts($stored, 'kinds')))),
+            ($stored['dry_run'] ?? null) === true,
+            array_values(array_filter(array_map(Kind::tryFrom(...), self::texts($stored['kinds'] ?? null)))),
             $startedAt,
-            self::number($stored, 'index') ?? 0,
-            self::text($stored, 'cursor'),
+            self::number($stored['index'] ?? null) ?? 0,
+            self::text($stored['cursor'] ?? null),
             RunCounts::fromArray(is_array($stored['counts'] ?? null) ? $stored['counts'] : []),
-            self::number($stored, 'resume_at'),
-            self::number($stored, 'pauses') ?? 0,
-            array_fill_keys(self::texts($stored, 'handled'), true),
-            self::isTrue($stored, 'all_read'),
-            self::number($stored, 'deaths') ?? 0,
+            self::number($stored['resume_at'] ?? null),
+            self::number($stored['pauses'] ?? null) ?? 0,
+            array_fill_keys(self::texts($stored['handled'] ?? null), true),
+            ($stored['all_read'] ?? null) === true,
+            self::number($stored['deaths'] ?? null) ?? 0,
         );
     }
 
-    /** @param array<array-key, mixed> $stored */
-    private static function text(array $stored, string $field): ?string
+    private static function text(mixed $value): ?string
     {
-        $value = $stored[$field] ?? null;
-
         return is_string($value) ? $value : null;
     }
 
-    /** @param array<array-key, mixed> $stored */
-    private static function number(array $stored, string $field): ?int
+    private static function number(mixed $value): ?int
     {
-        $value = $stored[$field] ?? null;
-
         return is_int($value) ? $value : null;
     }
 
-    /** @param array<array-key, mixed> $stored */
-    private static function isTrue(array $stored, string $field): bool
+    /** @return list<string> */
+    private static function texts(mixed $values): array
     {
-        return ($stored[$field] ?? null) === true;
-    }
-
-    /**
-     * @param array<array-key, mixed> $stored
-     *
-     * @return list<string>
-     */
-    private static function texts(array $stored, string $field): array
-    {
-        $values = $stored[$field] ?? null;
-
         return is_array($values) ? array_values(array_filter($values, is_string(...))) : [];
     }
 

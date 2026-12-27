@@ -54,7 +54,8 @@ function iim_e2e_die(): void
         posix_kill((int) getmypid(), 9);
     }
     $held = [];
-    while (true) { // until PHP's limit of time or memory ends it
+    $end = microtime(true) + 600;
+    while (microtime(true) < $end) { // until PHP's limit of time or memory ends it, long before that
         if ($way === 'memory') {
             $held[] = str_repeat('x', 1048576);
         }

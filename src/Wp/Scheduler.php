@@ -13,6 +13,7 @@ use IdempotentImporter\Source\CredentialsRejected;
 use IdempotentImporter\Source\RetryLater;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Sync\Mode;
+use IdempotentImporter\Sync\StepBudget;
 
 /**
  * Background work on Action Scheduler (bundled with WooCommerce): the recurring run, the steps that
