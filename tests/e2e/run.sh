@@ -107,11 +107,12 @@ wp() {
     php_in_wp /usr/local/bin/wp --context=cli "$@"
 }
 php_in_wp() { php_container --rm -i "$WP_IMAGE" "$@"; }
-# The same, left running under a name.
+# The same, left running under a name, and started by a shell: Linux ignores a kill that a container's first process sends
+# itself, and a step must be able to die of one (E2E_DIE).
 php_in_wp_as() {
     local name="$1"
     shift
-    php_container -d --name "$name" "$WP_IMAGE" "$@"
+    PHP_ENTRYPOINT=/bin/sh php_container -d --name "$name" "$WP_IMAGE" -c 'php "$@"; exit $?' sh "$@"
 }
 # podman's options, the image, and PHP's arguments.
 php_container() {
@@ -123,7 +124,7 @@ php_container() {
         "${PLUGIN_MOUNT[@]}" \
         -v "$STATE_DIR:/state" \
         -v "$STATE_DIR/php.ini:/usr/local/etc/php/conf.d/zz-e2e.ini:ro" \
-        --entrypoint php "$WP_IMAGE" "$@"
+        --entrypoint "${PHP_ENTRYPOINT:-php}" "$WP_IMAGE" "$@"
 }
 
 # MariaDB's image first runs a socket-only server to initialise, so readiness is a TCP ping: it only
