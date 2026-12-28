@@ -12,7 +12,9 @@ use RuntimeException;
 /**
  * An Ecwid store of any size, for measuring what a large import costs: the recorded v1 store followed by copies of
  * its products, customers and orders, each in turn, with ids, SKUs, barcodes, addresses and pictures of their own. An
- * order is placed by a copied customer, for copies of the products that the recorded order is for. Lists are cut into pages as Ecwid does; every other request is answered from the recorded store.
+ * order is placed by a copied customer, or by a guest with their address where the recorded one is, for copies of the
+ * products that the recorded order is for. Lists are cut into pages as Ecwid does; every other request is answered from
+ * the recorded store.
  */
 final class LargeShop implements Responder
 {
@@ -191,12 +193,14 @@ final class LargeShop implements Responder
         if (isset($order['externalTransactionId'])) {
             $order['externalTransactionId'] = "ch_large_{$id}";
         }
+        if (isset($order['customerId'])) { // a guest's order has none
+            $order['customerId'] = $customer;
+        }
 
         return [
             ...$order,
             'id' => "CW-{$id}",
             'internalId' => $id,
-            'customerId' => $customer,
             'email' => self::email($customer),
             'items' => $lines,
         ];

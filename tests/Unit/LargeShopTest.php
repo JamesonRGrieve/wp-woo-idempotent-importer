@@ -52,7 +52,10 @@ final class LargeShopTest extends TestCase
         self::assertCount($withOne, array_unique($pictures));
         self::assertCount($withOne, $barcodes);
         self::assertCount($withOne, array_unique($barcodes));
-        foreach ($barcodes as $barcode) {
+        // The recorded store's two are made up; those of the copies must be ones a shop can use.
+        $made = array_filter($barcodes, static fn(string $barcode): bool => str_starts_with($barcode, '2'));
+        self::assertCount($withOne - 2, $made);
+        foreach ($made as $barcode) {
             self::assertSame(0, array_sum(array_map(static fn(string $digit, int $position): int => (int) $digit * ($position % 2 === 0 ? 1 : 3), str_split($barcode), array_keys(str_split($barcode)))) % 10, $barcode);
         }
     }
@@ -79,8 +82,13 @@ final class LargeShopTest extends TestCase
         }
         $customers = array_map(static fn(Node $customer): string => $customer->id(), self::all(Kind::Customer));
 
+        $emails = array_map(static fn(Node $customer): string => $customer->string('email'), self::all(Kind::Customer));
+
         foreach (array_slice(self::all(Kind::Order), 2) as $order) {
-            self::assertContains('gid://ecwid/Customer/' . $order->int('customerId'), $customers);
+            self::assertContains($order->string('email'), $emails);
+            if (array_key_exists('customerId', $order->raw())) {
+                self::assertContains('gid://ecwid/Customer/' . $order->int('customerId'), $customers);
+            }
             [$simple] = $order->list('items');
             self::assertSame([], $products['gid://ecwid/Product/' . $simple->int('productId')]);
             foreach (array_slice($order->list('items'), 1) as $varied) {
