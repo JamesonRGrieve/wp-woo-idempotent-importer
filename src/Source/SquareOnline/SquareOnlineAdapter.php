@@ -42,21 +42,25 @@ final class SquareOnlineAdapter implements Adapter
     /** Test harness only: points the client at a local fake Square. Never settable from the admin. */
     public const ENDPOINT_OVERRIDE = 'IIM_SQUARE_ONLINE_ENDPOINT';
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Square Online';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [Kind::Shop, Kind::Collection, Kind::Product, Kind::SellingPlan, Kind::Customer, Kind::Subscription, Kind::Discount, Kind::Order, Kind::Return];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -72,6 +76,7 @@ final class SquareOnlineAdapter implements Adapter
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         return SquareOnlineReader::connect(
@@ -82,16 +87,19 @@ final class SquareOnlineAdapter implements Adapter
         );
     }
 
+    #[\Override]
     public function webhooks(): WebhookReceiver
     {
         return new SquareWebhooks(static fn(): string => Credentials::get(self::WEBHOOK_SIGNATURE_KEY));
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [self::ACCESS_TOKEN => 'Square access token', self::WEBHOOK_SIGNATURE_KEY => 'Square webhook signature key'];

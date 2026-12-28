@@ -39,16 +39,19 @@ final class EngagementMapper implements Mapper
     ];
     private const TYPE_TITLES = [CrmContract::NOTE => 'Note', CrmContract::CALL => 'Call', CrmContract::EMAIL => 'Email', CrmContract::MEETING => 'Meeting'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmNote;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         [$type, $titleProperty, $bodyProperties, $detailProperties] = self::TYPES[$node->string('engagement_type')];

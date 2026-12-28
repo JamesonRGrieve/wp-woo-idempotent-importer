@@ -48,21 +48,25 @@ final class WaveAdapter implements Adapter, ConnectsByOAuth
     /** Read access to what the adapter reads (Wave's OAuth scopes: `<resource>:read`). */
     public const SCOPES = ['business:read', 'product:read', 'customer:read', 'invoice:read', 'estimate:read', 'sales_tax:read'];
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Wave';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [Kind::Product, Kind::Customer, Kind::CrmCompany, Kind::Contact, Kind::Order, Kind::Quote];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -75,6 +79,7 @@ final class WaveAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         $token = Credentials::constant(self::ACCESS_TOKEN);
@@ -86,16 +91,19 @@ final class WaveAdapter implements Adapter, ConnectsByOAuth
         return WaveReader::connect(Credentials::constant(self::ENDPOINT_OVERRIDE) ?? WaveReader::API_BASE, $authorizer, $transport, new SystemSleeper(), $business === '' ? null : $business);
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [
@@ -105,21 +113,25 @@ final class WaveAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function authorizationUrl(HttpTransport $transport, string $redirectUri, string $state, string $verifier): string
     {
         return $this->connection()->authorizationUrl($transport, $redirectUri, $state, $verifier);
     }
 
+    #[\Override]
     public function callbackParameters(): array
     {
         return $this->connection()->callbackParameters();
     }
 
+    #[\Override]
     public function complete(HttpTransport $transport, string $code, string $verifier, string $redirectUri, array $callback): void
     {
         $this->connection()->complete($transport, $code, $verifier, $redirectUri, $callback);
     }
 
+    #[\Override]
     public function isConnected(): bool
     {
         return $this->connection()->isConnected();

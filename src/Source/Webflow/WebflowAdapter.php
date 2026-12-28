@@ -58,21 +58,25 @@ final class WebflowAdapter implements Adapter, ConnectsByOAuth
     /** Read-only scopes for everything the adapter reads (each endpoint's "Required scope"). */
     public const SCOPES = ['sites:read', 'cms:read', 'pages:read', 'assets:read', 'ecommerce:read'];
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Webflow';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [Kind::Shop, Kind::File, Kind::Collection, Kind::CollectionTranslation, Kind::Product, Kind::ProductTranslation, Kind::SellingPlan, Kind::Customer, Kind::Order, Kind::Page, Kind::Blog, Kind::Article, Kind::ContentType, Kind::ContentItem, Kind::UrlRedirect];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -94,6 +98,7 @@ final class WebflowAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         $token = Credentials::get(self::API_TOKEN);
@@ -109,16 +114,19 @@ final class WebflowAdapter implements Adapter, ConnectsByOAuth
         );
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [
@@ -130,21 +138,25 @@ final class WebflowAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function authorizationUrl(HttpTransport $transport, string $redirectUri, string $state, string $verifier): string
     {
         return $this->connection()->authorizationUrl($transport, $redirectUri, $state, $verifier);
     }
 
+    #[\Override]
     public function callbackParameters(): array
     {
         return $this->connection()->callbackParameters();
     }
 
+    #[\Override]
     public function complete(HttpTransport $transport, string $code, string $verifier, string $redirectUri, array $callback): void
     {
         $this->connection()->complete($transport, $code, $verifier, $redirectUri, $callback);
     }
 
+    #[\Override]
     public function isConnected(): bool
     {
         return $this->connection()->isConnected();

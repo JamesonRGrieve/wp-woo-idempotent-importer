@@ -49,16 +49,19 @@ final class ShopifyAdapter implements Adapter
     /** Test harness only: points the client at a local fake Shopify. Never settable from the admin. */
     public const ENDPOINT_OVERRIDE = 'IIM_SHOPIFY_ENDPOINT';
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Shopify';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [
@@ -68,6 +71,7 @@ final class ShopifyAdapter implements Adapter
         ];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -90,6 +94,7 @@ final class ShopifyAdapter implements Adapter
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         return new Reader($this->client($settings, $transport));
@@ -123,16 +128,19 @@ final class ShopifyAdapter implements Adapter
         return new ClientCredentialsAuthorizer($connection->tokenUrl(), Credentials::get(self::CLIENT_ID), Credentials::get(self::CLIENT_SECRET), $transport);
     }
 
+    #[\Override]
     public function webhooks(): WebhookReceiver
     {
         return new ShopifyWebhooks(self::webhookSecret(...));
     }
 
+    #[\Override]
     public function filterHint(): string
     {
         return 'Shopify search, e.g. status:active';
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [

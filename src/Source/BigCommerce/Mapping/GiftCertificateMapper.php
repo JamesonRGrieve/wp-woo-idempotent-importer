@@ -36,16 +36,19 @@ final class GiftCertificateMapper implements Mapper
 
     public function __construct(private readonly Settings $settings) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::GiftCard;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         if (str_contains($node->id(), '/StoreCredit/')) {

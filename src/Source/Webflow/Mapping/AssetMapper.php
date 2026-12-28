@@ -20,16 +20,19 @@ final class AssetMapper implements Mapper
     private const VERSION = 1;
     private const DETAILS = ['displayName', 'originalFileName', 'contentType', 'size', 'folderId', 'createdOn'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::File;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         return new Desired(Kind::File, $node->id(), [

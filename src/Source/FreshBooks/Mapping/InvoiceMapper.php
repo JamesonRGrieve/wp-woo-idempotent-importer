@@ -49,16 +49,19 @@ final class InvoiceMapper implements Mapper
         'outstanding', 'discount_value', 'discount_description', 'description', 'vat_name', 'vat_number', 'accountid', 'date_paid',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Order;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $number = Fields::text($node, 'invoice_number') ?? Fields::sourceId($node);

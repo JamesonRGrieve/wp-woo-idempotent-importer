@@ -23,16 +23,19 @@ final class ReturnMapper implements Mapper
     private const ARRIVED = ['RECEIVED', 'RESOLVED'];
     private const DECLINED = 'DECLINE';
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Return;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $name = $node->string('rma');

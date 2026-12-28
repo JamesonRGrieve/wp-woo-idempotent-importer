@@ -22,16 +22,19 @@ final class PageMapper implements Mapper
     private const VERSION = 1;
     private const DETAILS = ['isLocked', 'sortOrder'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Page;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $title = $node->string('title');

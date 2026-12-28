@@ -33,16 +33,19 @@ final class InvoiceMapper implements Mapper
     private const PAID = ['PAID', 'OVERPAID'];
     private const DETAILS = ['status', 'title', 'subhead', 'poNumber', 'dueDate', 'memo', 'footer', 'discounts', 'exchangeRate', 'amountPaid', 'amountDue', 'wave_id'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Order;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $customer = $node->requiredChild('customer');

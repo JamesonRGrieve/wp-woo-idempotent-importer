@@ -41,11 +41,13 @@ final class ProductTranslationWriter implements Writer
 
     public function __construct(private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::ProductTranslation;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -85,11 +87,13 @@ final class ProductTranslationWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return wc_get_product($targetId) instanceof WC_Product;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         $product = wc_get_product($link->targetId);

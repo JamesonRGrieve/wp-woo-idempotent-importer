@@ -30,16 +30,19 @@ final class ContactMapper implements Mapper
         's_country', 'vat_name', 'vat_number', 'currency_code', 'language', 'note', 'signup_date', 'accounting_systemid',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Contact;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $email = Fields::text($node, 'email');

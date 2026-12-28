@@ -25,16 +25,19 @@ final class DealMapper implements Mapper
     private const OUTCOMES = ['won' => BoardContract::WON, 'lost' => BoardContract::LOST];
     private const DETAILS = ['probability', 'lost_reason', 'label_ids', 'origin', 'origin_id', 'channel', 'channel_id', 'source_lead_id', 'visible_to', 'is_archived', 'arr', 'mrr', 'acv', 'custom_fields'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmDeal;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         if (($node->raw()['is_deleted'] ?? false) === true) {

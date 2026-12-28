@@ -63,16 +63,19 @@ final class OrderMapper implements Mapper
         'is_email_opt_in', 'staff_notes', 'coupons',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Order;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         $statusId = $node->int('status_id');

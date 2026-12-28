@@ -48,11 +48,13 @@ final class ClientCredentialsAuthorizer implements RequestAuthorizer
         }
     }
 
+    #[\Override]
     public function headers(): array
     {
         return [ShopifyTokenAuthorizer::HEADER => $this->accessToken ??= $this->grant()];
     }
 
+    #[\Override]
     public function renew(): bool
     {
         $this->accessToken = null;

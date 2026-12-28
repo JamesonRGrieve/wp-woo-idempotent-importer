@@ -32,16 +32,19 @@ final class ContactMapper implements Mapper
     /** A member's details, without their login sessions (which change on every login). */
     private const MEMBER_DETAILS = ['memberId', 'signupDate', 'email', 'emailVerified', 'status', 'profileInfo', 'userInfo', 'groupInfo'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Customer;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $email = $node->child('email');

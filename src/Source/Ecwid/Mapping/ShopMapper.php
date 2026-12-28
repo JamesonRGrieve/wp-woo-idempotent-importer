@@ -41,16 +41,19 @@ final class ShopMapper implements Mapper
     ];
     private const TAX_DETAILS = ['automaticTaxEnabled', 'taxes', 'taxExemptBusiness'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Shop;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $general = $node->requiredChild('generalInfo');

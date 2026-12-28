@@ -35,11 +35,13 @@ final class ShopWriter implements Writer
 
     public function __construct(private readonly Targets $targets, private readonly RedirectStore $redirects) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Shop;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -84,11 +86,13 @@ final class ShopWriter implements Writer
         }
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return true;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         // The shop itself is never retired.

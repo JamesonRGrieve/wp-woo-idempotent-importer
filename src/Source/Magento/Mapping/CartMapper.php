@@ -19,17 +19,20 @@ final class CartMapper implements Mapper
 {
     private const VERSION = 1;
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Cart;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
     /** Null for a cart that was ordered, is empty, or whose visitor left no email address. */
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         $customer = $node->child('customer');

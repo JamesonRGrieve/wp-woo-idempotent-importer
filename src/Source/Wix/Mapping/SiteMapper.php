@@ -27,16 +27,19 @@ final class SiteMapper implements Mapper
         'businessSchedule', 'multilingual', 'consentPolicy', 'businessConfig', 'externalSiteUrl', 'companyId', 'address',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Shop;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $address = self::address($node->child('address'));

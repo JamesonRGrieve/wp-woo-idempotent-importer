@@ -27,16 +27,19 @@ final class ContactMapper implements Mapper
     private const VERSION = 2;
     private const DETAILS = ['DisplayName', 'MiddleName', 'Suffix', 'AlternatePhone', 'Mobile', 'Fax', 'WebAddr', 'Notes', 'ShipAddr', 'ParentRef', 'Balance', 'Active'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Contact;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $email = Fields::email($node, 'PrimaryEmailAddr');

@@ -33,16 +33,19 @@ final class EstimateMapper implements Mapper
     /** The day in front of an ISO 8601 time. */
     private const DAY_LENGTH = 10;
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Quote;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $customer = $node->child('customer');

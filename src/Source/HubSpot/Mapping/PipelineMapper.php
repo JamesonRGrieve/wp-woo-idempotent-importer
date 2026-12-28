@@ -29,16 +29,19 @@ final class PipelineMapper implements Mapper
     public const TASK_BOARD_TITLE = 'HubSpot tasks';
     public const COMPLETED = 'COMPLETED';
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmPipeline;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         if (str_contains($node->id(), '/TaskBoard/')) {

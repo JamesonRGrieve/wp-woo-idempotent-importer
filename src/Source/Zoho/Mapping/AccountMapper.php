@@ -25,16 +25,19 @@ final class AccountMapper implements Mapper
         'Billing_City', 'Billing_State', 'Billing_Code', 'Billing_Country', 'Created_Time',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmCompany;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $employees = Fields::text($node, 'Employees');

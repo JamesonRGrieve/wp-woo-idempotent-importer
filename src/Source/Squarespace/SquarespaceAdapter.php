@@ -38,21 +38,25 @@ final class SquarespaceAdapter implements Adapter
     /** Test harness only: points the client at a local fake Squarespace. Never settable from the admin. */
     public const ENDPOINT_OVERRIDE = 'IIM_SQUARESPACE_ENDPOINT';
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Squarespace';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [Kind::Shop, Kind::Collection, Kind::Product, Kind::Customer, Kind::Discount, Kind::Order];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -65,6 +69,7 @@ final class SquarespaceAdapter implements Adapter
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         return SquarespaceReader::connect(
@@ -76,16 +81,19 @@ final class SquarespaceAdapter implements Adapter
         );
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [self::API_KEY => 'Squarespace API key'];

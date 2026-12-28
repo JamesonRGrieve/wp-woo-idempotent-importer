@@ -60,21 +60,25 @@ final class HubSpotAdapter implements Adapter, ConnectsByOAuth
         'crm.objects.tasks.read', 'crm.schemas.tasks.read', 'crm.objects.owners.read',
     ];
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'HubSpot';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [Kind::Product, Kind::SellingPlan, Kind::Customer, Kind::CrmCompany, Kind::CrmList, Kind::Contact, Kind::CrmNote, Kind::CrmPipeline, Kind::CrmDeal, Kind::CrmTask, Kind::Order];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -92,6 +96,7 @@ final class HubSpotAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         $token = Credentials::get(self::ACCESS_TOKEN);
@@ -104,16 +109,19 @@ final class HubSpotAdapter implements Adapter, ConnectsByOAuth
         );
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [
@@ -123,21 +131,25 @@ final class HubSpotAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function authorizationUrl(HttpTransport $transport, string $redirectUri, string $state, string $verifier): string
     {
         return $this->connection()->authorizationUrl($transport, $redirectUri, $state, $verifier);
     }
 
+    #[\Override]
     public function callbackParameters(): array
     {
         return $this->connection()->callbackParameters();
     }
 
+    #[\Override]
     public function complete(HttpTransport $transport, string $code, string $verifier, string $redirectUri, array $callback): void
     {
         $this->connection()->complete($transport, $code, $verifier, $redirectUri, $callback);
     }
 
+    #[\Override]
     public function isConnected(): bool
     {
         return $this->connection()->isConnected();

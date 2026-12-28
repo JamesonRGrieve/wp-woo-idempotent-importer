@@ -43,21 +43,25 @@ final class MagentoAdapter implements Adapter
     /** Test harness only: points the client at a local fake Magento. Never settable from the admin. */
     public const ENDPOINT_OVERRIDE = 'IIM_MAGENTO_ENDPOINT';
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Magento / Adobe Commerce';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [Kind::Shop, Kind::Collection, Kind::CollectionTranslation, Kind::Product, Kind::ProductTranslation, Kind::Customer, Kind::Discount, Kind::Order, Kind::Return, Kind::Cart, Kind::Page];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -75,6 +79,7 @@ final class MagentoAdapter implements Adapter
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         return MagentoReader::connect(
@@ -86,16 +91,19 @@ final class MagentoAdapter implements Adapter
         );
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [

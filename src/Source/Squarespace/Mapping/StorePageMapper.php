@@ -22,16 +22,19 @@ final class StorePageMapper implements Mapper
     private const VERSION = 1;
     private const DETAILS = ['isEnabled'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Collection;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $name = $node->string('title');

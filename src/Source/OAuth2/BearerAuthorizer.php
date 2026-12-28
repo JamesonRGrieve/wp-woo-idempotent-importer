@@ -46,11 +46,13 @@ final readonly class BearerAuthorizer implements RequestAuthorizer
         return new self(null, $token, $headers, $scheme);
     }
 
+    #[\Override]
     public function headers(): array
     {
         return [...$this->headers, 'Authorization' => $this->scheme . ' ' . ($this->staticToken ?? $this->client()->current()->accessToken)];
     }
 
+    #[\Override]
     public function renew(): bool
     {
         if ($this->oauth === null) {

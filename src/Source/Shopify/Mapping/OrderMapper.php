@@ -33,16 +33,19 @@ final class OrderMapper implements Mapper
     ];
     private const DONE_FULFILLMENT = ['FULFILLED', 'FULFILLMENT_NOT_REQUIRED'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Order;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $financial = $node->optionalString('displayFinancialStatus');

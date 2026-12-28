@@ -54,21 +54,25 @@ final class PipedriveAdapter implements Adapter, ConnectsByOAuth
     /** The token response field naming the company's API host. */
     public const API_DOMAIN_FIELD = 'api_domain';
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Pipedrive';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [Kind::Collection, Kind::Product, Kind::SellingPlan, Kind::CrmCompany, Kind::CrmList, Kind::CrmTag, Kind::Contact, Kind::CrmNote, Kind::CrmPipeline, Kind::CrmDeal, Kind::CrmTask];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -86,6 +90,7 @@ final class PipedriveAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         $override = Credentials::constant(self::ENDPOINT_OVERRIDE);
@@ -99,16 +104,19 @@ final class PipedriveAdapter implements Adapter, ConnectsByOAuth
         return PipedriveReader::connect($domain, $authorizer, $transport, new SystemSleeper());
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [
@@ -118,21 +126,25 @@ final class PipedriveAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function authorizationUrl(HttpTransport $transport, string $redirectUri, string $state, string $verifier): string
     {
         return $this->connection()->authorizationUrl($transport, $redirectUri, $state, $verifier);
     }
 
+    #[\Override]
     public function callbackParameters(): array
     {
         return $this->connection()->callbackParameters();
     }
 
+    #[\Override]
     public function complete(HttpTransport $transport, string $code, string $verifier, string $redirectUri, array $callback): void
     {
         $this->connection()->complete($transport, $code, $verifier, $redirectUri, $callback);
     }
 
+    #[\Override]
     public function isConnected(): bool
     {
         return $this->connection()->isConnected();

@@ -32,16 +32,19 @@ final class DealMapper implements Mapper
     ];
     private const TRUE = 'true';
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmDeal;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $closed = Fields::property($node, 'hs_is_closed') === self::TRUE;

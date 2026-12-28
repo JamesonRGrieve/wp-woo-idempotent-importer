@@ -42,21 +42,25 @@ final class EcwidAdapter implements Adapter
     /** Test harness only: points the client at a local fake Ecwid. Never settable from the admin. */
     public const ENDPOINT_OVERRIDE = 'IIM_ECWID_ENDPOINT';
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Ecwid (Lightspeed)';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [Kind::Shop, Kind::Collection, Kind::CollectionTranslation, Kind::Product, Kind::ProductTranslation, Kind::SellingPlan, Kind::Customer, Kind::Subscription, Kind::Discount, Kind::Order, Kind::UrlRedirect, Kind::Review];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -75,6 +79,7 @@ final class EcwidAdapter implements Adapter
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         return EcwidReader::connect(
@@ -86,16 +91,19 @@ final class EcwidAdapter implements Adapter
         );
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [

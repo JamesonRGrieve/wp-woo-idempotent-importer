@@ -111,6 +111,7 @@ final class BigCommerceReader implements SourceReader
         return new self(new RestClient('BigCommerce', rtrim($apiBase, '/') . '/stores/' . $storeHash, $authorizer, $transport, $sleeper, $rateLimit), $storeHash, $b2b);
     }
 
+    #[\Override]
     public function shop(): Node
     {
         $store = $this->store();
@@ -118,6 +119,7 @@ final class BigCommerceReader implements SourceReader
         return self::identified('Store', $store->string('id'), $store->raw());
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         return match ($kind) {
@@ -139,6 +141,7 @@ final class BigCommerceReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         if (!in_array($kind, self::SINGLY_READABLE, true)) {
@@ -160,6 +163,7 @@ final class BigCommerceReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return in_array($kind, self::INCREMENTAL, true);

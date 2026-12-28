@@ -23,16 +23,19 @@ final class ArticleMapper implements Mapper
     private const VERSION = 1;
     private const DETAILS = ['meta_keywords', 'preview_url', 'thumbnail_path'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Article;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $title = $node->string('title');

@@ -35,11 +35,13 @@ final class CustomerWriter implements Writer
 
     public function __construct(private readonly B2bCompanies $b2b) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Customer;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -75,11 +77,13 @@ final class CustomerWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return get_user_by('id', $targetId) instanceof WP_User;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         Retirement::mark(WpMeta::user($link->targetId));

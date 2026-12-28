@@ -29,16 +29,19 @@ final class EstimateMapper implements Mapper
     private const VERSION = 1;
     private const DELETED = 'DELETED';
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Quote;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         $status = $node->string('status');

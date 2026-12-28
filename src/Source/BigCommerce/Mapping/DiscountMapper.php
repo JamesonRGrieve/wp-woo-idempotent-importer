@@ -50,16 +50,19 @@ final class DiscountMapper implements Mapper
         'notifications', 'promotion_category', 'stop',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Discount;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         $gid = $node->id();

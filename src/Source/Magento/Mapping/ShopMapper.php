@@ -27,16 +27,19 @@ final class ShopMapper implements Mapper
         'store_view', 'store_group', 'website', 'currency',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Shop;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         return new Desired(Kind::Shop, $node->id(), [

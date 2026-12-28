@@ -20,16 +20,19 @@ final class CollectionMapper implements Mapper
 {
     private const VERSION = 1;
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::ContentType;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         return new Desired(Kind::ContentType, $node->id(), [

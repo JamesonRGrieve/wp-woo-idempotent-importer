@@ -29,11 +29,13 @@ final class AbandonedCartWriter implements Writer
 
     public function __construct(private readonly Targets $targets, private readonly wpdb $db) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Cart;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         if (!self::active()) {
@@ -79,11 +81,13 @@ final class AbandonedCartWriter implements Writer
         return $row['id'] ?? $this->db->insert_id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return self::active() && $this->row('id', (string) $targetId) !== null;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         if (self::active()) {

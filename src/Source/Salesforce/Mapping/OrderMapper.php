@@ -31,16 +31,19 @@ final class OrderMapper implements Mapper
         'ShippingCountry', 'Description', 'TotalAmount', 'StatusCode', 'CreatedDate',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Order;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $billTo = Fields::text($node, 'BillToContactId');

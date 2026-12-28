@@ -37,21 +37,25 @@ final class EtsyAdapter implements Adapter, ConnectsByOAuth
     /** Test harness only: points the client at a local fake Etsy. Never settable from the admin. */
     public const ENDPOINT_OVERRIDE = 'IIM_ETSY_ENDPOINT';
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Etsy';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [Kind::Shop, Kind::Collection, Kind::Product, Kind::ProductTranslation, Kind::Customer, Kind::Order, Kind::Review];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -65,6 +69,7 @@ final class EtsyAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         $connection = $this->connection();
@@ -72,16 +77,19 @@ final class EtsyAdapter implements Adapter, ConnectsByOAuth
         return EtsyReader::connect($connection, $this->oauth($connection, $transport), $transport, new SystemSleeper());
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [
@@ -90,6 +98,7 @@ final class EtsyAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function authorizationUrl(HttpTransport $transport, string $redirectUri, string $state, string $verifier): string
     {
         $connection = $this->connection();
@@ -97,17 +106,20 @@ final class EtsyAdapter implements Adapter, ConnectsByOAuth
         return $this->oauth($connection, $transport)->authorizationUrl($redirectUri, $state, $verifier);
     }
 
+    #[\Override]
     public function callbackParameters(): array
     {
         return [];
     }
 
+    #[\Override]
     public function complete(HttpTransport $transport, string $code, string $verifier, string $redirectUri, array $callback): void
     {
         $connection = $this->connection();
         $this->oauth($connection, $transport)->exchange($code, $verifier, $redirectUri);
     }
 
+    #[\Override]
     public function isConnected(): bool
     {
         return Credentials::get(self::REFRESH_TOKEN) !== '';

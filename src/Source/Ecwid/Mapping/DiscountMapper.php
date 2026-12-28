@@ -62,16 +62,19 @@ final class DiscountMapper implements Mapper
         'maxDiscountedProductQuantity', 'shippingMethods',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Discount;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         return str_contains($node->id(), '/' . EcwidReader::PROMOTION . '/') ? $this->promotion($node) : $this->coupon($node);

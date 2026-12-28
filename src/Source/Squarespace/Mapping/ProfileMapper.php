@@ -25,11 +25,13 @@ final class ProfileMapper implements Mapper
     private const VERSION = 1;
     private const DETAILS = ['acceptsMarketing', 'isCustomer', 'hasAccount'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Customer;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
@@ -43,6 +45,7 @@ final class ProfileMapper implements Mapper
         return ($raw['isCustomer'] ?? false) === true || ($raw['hasAccount'] ?? false) === true;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         if (!self::isCustomer($node)) {

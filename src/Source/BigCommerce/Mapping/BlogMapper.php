@@ -23,16 +23,19 @@ final class BlogMapper implements Mapper
     private const VERSION = 1;
     private const DETAILS = ['id', 'is_visible', 'channel_id', 'meta_title', 'meta_description', 'meta_keywords', 'search_keywords'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Blog;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $page = $node->child('page');

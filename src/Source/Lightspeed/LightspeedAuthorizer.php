@@ -28,11 +28,13 @@ final readonly class LightspeedAuthorizer implements RequestAuthorizer
         $this->credentials = base64_encode("{$apiKey}:{$apiSecret}");
     }
 
+    #[\Override]
     public function headers(): array
     {
         return [self::HEADER => "Basic {$this->credentials}"];
     }
 
+    #[\Override]
     public function renew(): bool
     {
         return false;

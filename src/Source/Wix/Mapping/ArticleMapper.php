@@ -27,16 +27,19 @@ final class ArticleMapper implements Mapper
         'relatedPostIds', 'commentingEnabled', 'heroImage', 'lastPublishedDate', 'hasUnpublishedChanges', 'preview',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Article;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $title = $node->string('title');

@@ -22,16 +22,19 @@ final class UrlRedirectMapper implements Mapper
     private const VERSION = 1;
     private const URL_TARGET = 'url';
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::UrlRedirect;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $fromPath = $node->string('from_path');

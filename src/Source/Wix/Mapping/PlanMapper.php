@@ -29,11 +29,13 @@ final class PlanMapper implements Mapper
         'YEAR' => SellingPlanContract::YEAR,
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::SellingPlan;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
@@ -76,6 +78,7 @@ final class PlanMapper implements Mapper
         return $offers;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $subscription = $node->requiredChild('subscription');

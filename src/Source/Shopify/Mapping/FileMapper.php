@@ -18,16 +18,19 @@ final class FileMapper implements Mapper
 {
     private const VERSION = 1;
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::File;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $url = $node->child('image')?->string('url')

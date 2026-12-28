@@ -40,16 +40,19 @@ final class SaleMapper implements Mapper
         'ExchangeRate', 'GlobalTaxCalculation', 'ShipDate', 'TrackingNum', 'ShipMethodRef', 'DepositToAccountRef', 'TxnStatus', 'Deposit',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Order;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $receipt = $node->string('record_type') === self::SALES_RECEIPT;

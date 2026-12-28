@@ -37,16 +37,19 @@ final class ContactMapper implements Mapper
         'Country', 'HasOptedOutOfEmail', 'CreatedDate',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Contact;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $lead = $node->requiredChild('attributes')->string('type') === 'Lead';

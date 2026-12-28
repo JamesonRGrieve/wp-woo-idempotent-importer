@@ -63,11 +63,13 @@ final class WaveReader implements SourceReader
         return new self(new RestClient('Wave', rtrim($apiBase, '/'), $authorizer, $transport, $sleeper, $rateLimit), $businessId);
     }
 
+    #[\Override]
     public function shop(): Node
     {
         throw new SourceError('Wave has no store settings to mirror.');
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         $changed = $since?->setTimezone(new DateTimeZone('UTC'))->format(self::CHANGED_SINCE_FORMAT);
@@ -83,11 +85,13 @@ final class WaveReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         throw new SourceError("Wave records are read in runs; a single {$kind->value} ({$gid}) is not read on its own.");
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return in_array($kind, self::KINDS, true);

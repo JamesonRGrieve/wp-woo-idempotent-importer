@@ -16,17 +16,20 @@ final class WishlistMapper implements Mapper
 {
     private const VERSION = 1;
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Wishlist;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
     /** Null for a list without a customer: nobody could see it. */
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         $customerId = $node->optionalInt('customer_id') ?? 0;

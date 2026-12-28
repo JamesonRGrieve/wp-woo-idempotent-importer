@@ -118,6 +118,7 @@ final class LightspeedReader implements SourceReader
         return new self(new RestClient('Lightspeed eCom', rtrim($apiBase, '/'), $authorizer, $transport, $sleeper, $rateLimit), $language);
     }
 
+    #[\Override]
     public function shop(): Node
     {
         $shop = $this->store();
@@ -126,6 +127,7 @@ final class LightspeedReader implements SourceReader
         return self::identified('Shop', $shop->int('id'), [...$shop->raw(), 'website' => $website->raw()]);
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         return match ($kind) {
@@ -140,6 +142,7 @@ final class LightspeedReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         $id = self::numericId($gid);
@@ -154,6 +157,7 @@ final class LightspeedReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return in_array($kind, self::INCREMENTAL, true);

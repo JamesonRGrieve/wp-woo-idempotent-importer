@@ -10,6 +10,7 @@ final class SystemSleeper implements Sleeper
 {
     private const MICROSECONDS_PER_SECOND = 1_000_000;
 
+    #[\Override]
     public function sleep(float $seconds): void
     {
         if ($seconds > 0) {
@@ -17,6 +18,7 @@ final class SystemSleeper implements Sleeper
         }
     }
 
+    #[\Override]
     public function now(): float
     {
         return microtime(true);

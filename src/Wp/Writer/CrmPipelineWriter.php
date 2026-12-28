@@ -30,11 +30,13 @@ final class CrmPipelineWriter implements Writer
     private const CONSUMED = ['title', 'currency', 'created_at'];
     private const STAGE_TITLE_LENGTH = 100;
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmPipeline;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         FluentBoards::require();
@@ -58,11 +60,13 @@ final class CrmPipelineWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return FluentBoards::isActive() && FluentBoards::board($targetId) !== null;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         $board = FluentBoards::board($link->targetId);

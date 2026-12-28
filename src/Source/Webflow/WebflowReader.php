@@ -99,6 +99,7 @@ final class WebflowReader implements SourceReader
         return new self(new RestClient('Webflow', rtrim($apiBase, '/'), $authorizer, $transport, $sleeper, $rateLimit), $siteId, $blogCollectionId === '' ? null : $blogCollectionId);
     }
 
+    #[\Override]
     public function shop(): Node
     {
         $site = $this->site();
@@ -107,6 +108,7 @@ final class WebflowReader implements SourceReader
         return self::identified('Shop', $this->siteId, [...$site->raw(), 'ecommerce' => $ecommerce?->raw()]);
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         return match ($kind) {
@@ -128,6 +130,7 @@ final class WebflowReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         $id = rawurlencode(Identity::sourceId($gid));
@@ -145,6 +148,7 @@ final class WebflowReader implements SourceReader
         throw new SourceError("Webflow can't read a single {$kind->value}; only products and orders.");
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return false;

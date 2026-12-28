@@ -24,16 +24,19 @@ final class LoyaltyAccountMapper implements Mapper
     private const SUBTRACTING = ['REDEEM', 'EXPIRE'];
     private const DETAILS = ['memberId', 'tier', 'pointsExpiration', 'rewardAvailable', 'lastActivityDate', 'createdDate'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::LoyaltyAccount;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $contact = $node->child('contact');

@@ -66,21 +66,25 @@ final class ZohoAdapter implements Adapter, ConnectsByOAuth
     public const ACCOUNTS_SERVER = 'accounts-server';
     public const API_DOMAIN_FIELD = 'api_domain';
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Zoho CRM';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [Kind::Collection, Kind::Product, Kind::Customer, Kind::CrmCompany, Kind::CrmList, Kind::CrmTag, Kind::Contact, Kind::CrmNote, Kind::CrmPipeline, Kind::CrmDeal, Kind::CrmTask, Kind::Order];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -99,6 +103,7 @@ final class ZohoAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         $token = Credentials::constant(self::ACCESS_TOKEN);
@@ -111,16 +116,19 @@ final class ZohoAdapter implements Adapter, ConnectsByOAuth
         return ZohoReader::connect($domain, $authorizer, $transport, new SystemSleeper());
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [
@@ -130,21 +138,25 @@ final class ZohoAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function authorizationUrl(HttpTransport $transport, string $redirectUri, string $state, string $verifier): string
     {
         return $this->connection()->authorizationUrl($transport, $redirectUri, $state, $verifier);
     }
 
+    #[\Override]
     public function callbackParameters(): array
     {
         return $this->connection()->callbackParameters();
     }
 
+    #[\Override]
     public function complete(HttpTransport $transport, string $code, string $verifier, string $redirectUri, array $callback): void
     {
         $this->connection($callback[self::ACCOUNTS_SERVER] ?? null)->complete($transport, $code, $verifier, $redirectUri, $callback);
     }
 
+    #[\Override]
     public function isConnected(): bool
     {
         return $this->connection()->isConnected();

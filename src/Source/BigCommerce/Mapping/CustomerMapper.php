@@ -33,16 +33,19 @@ final class CustomerMapper implements Mapper
         'authentication',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Customer;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $email = $node->optionalString('email');

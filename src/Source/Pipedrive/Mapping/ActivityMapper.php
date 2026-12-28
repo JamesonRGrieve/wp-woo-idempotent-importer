@@ -26,16 +26,19 @@ final class ActivityMapper implements Mapper
     private const VERSION = 1;
     private const TYPES = ['call' => CrmContract::CALL, 'email' => CrmContract::EMAIL, 'meeting' => CrmContract::MEETING, 'lunch' => CrmContract::MEETING];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmNote;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $isNote = $node->string('record') === 'note';

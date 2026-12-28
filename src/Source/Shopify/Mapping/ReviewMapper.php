@@ -22,16 +22,19 @@ final class ReviewMapper implements Mapper
     private const HIDDEN_STATES = ['unpublished', 'hidden', 'false', 'spam', 'archived'];
     private const TRUE_VALUES = ['true', 'yes', '1'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Review;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $rating = $node->int('rating');

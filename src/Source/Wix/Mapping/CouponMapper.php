@@ -33,16 +33,19 @@ final class CouponMapper implements Mapper
     private const UNSUPPORTED_TYPES = ['fixedPriceAmount' => 'fixed-price', 'buyXGetY' => 'buy-X-get-Y'];
     private const DETAILS = ['type', 'tags', 'appliesToSubscriptions', 'discountedCycleCount', 'scope', 'limitedToOneItem'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Discount;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         $spec = $node->requiredChild('specification');

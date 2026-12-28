@@ -88,11 +88,13 @@ final class ZohoReader implements SourceReader
         return new self(new RestClient('Zoho CRM', rtrim($apiDomain, '/') . self::API_PATH, $authorizer, $transport, $sleeper));
     }
 
+    #[\Override]
     public function shop(): Node
     {
         throw new SourceError('Zoho CRM has no store settings to mirror.');
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         return match ($kind) {
@@ -112,11 +114,13 @@ final class ZohoReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         throw new SourceError("Zoho CRM records are read in runs; a single {$kind->value} ({$gid}) is not read on its own.");
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return false;

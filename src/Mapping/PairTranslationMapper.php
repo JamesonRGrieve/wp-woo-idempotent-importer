@@ -29,16 +29,19 @@ final class PairTranslationMapper implements Mapper
         return new Node(['id' => $gid, 'original' => $original->raw(), 'translated' => $translated->raw(), 'from' => $from, 'language' => $language], $gid);
     }
 
+    #[\Override]
     public function kind(): Kind
     {
         return $this->kind;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         $original = $this->object->map($node->requiredChild('original'));

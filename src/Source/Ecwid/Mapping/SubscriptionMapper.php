@@ -30,16 +30,19 @@ final class SubscriptionMapper implements Mapper
         'CANCELLED' => SubscriptionContract::CANCELLED,
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Subscription;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $id = Fields::sourceId($node);

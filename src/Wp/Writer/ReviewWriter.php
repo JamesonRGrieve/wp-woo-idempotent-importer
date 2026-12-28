@@ -31,11 +31,13 @@ final class ReviewWriter implements Writer
 
     public function __construct(private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Review;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -62,11 +64,13 @@ final class ReviewWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return get_comment($targetId) !== null;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         Retirement::comment($link->targetId);

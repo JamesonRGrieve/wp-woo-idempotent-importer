@@ -32,11 +32,13 @@ final class CrmCompanyWriter implements Writer
     private const META_CUSTOM_VALUES = 'custom_values';
     private const CONSUMED = [...self::ATTRIBUTES, 'employees_number', 'address', 'created_at', 'custom_fields', 'custom_group'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmCompany;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         FluentCrm::requireCompanies();
@@ -71,11 +73,13 @@ final class CrmCompanyWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return defined('FLUENTCRM') && FluentCrm::company($targetId) !== null;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         Retirement::mark(new FluentMeta(Kind::CrmCompany, $link->targetId));

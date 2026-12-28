@@ -24,11 +24,13 @@ final class ShopifyTokenAuthorizer implements RequestAuthorizer
         }
     }
 
+    #[\Override]
     public function headers(): array
     {
         return [self::HEADER => $this->accessToken];
     }
 
+    #[\Override]
     public function renew(): bool
     {
         return false;

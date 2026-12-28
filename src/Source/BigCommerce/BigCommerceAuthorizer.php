@@ -27,11 +27,13 @@ final readonly class BigCommerceAuthorizer implements RequestAuthorizer
         }
     }
 
+    #[\Override]
     public function headers(): array
     {
         return [self::TOKEN_HEADER => $this->accessToken, ...($this->storeHash === null ? [] : [self::STORE_HEADER => $this->storeHash])];
     }
 
+    #[\Override]
     public function renew(): bool
     {
         return false;

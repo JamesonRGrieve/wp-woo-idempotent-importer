@@ -92,6 +92,7 @@ final class EcwidReader implements SourceReader
         return new self(new RestClient('Ecwid', rtrim($apiHost, '/') . self::API_PATH . $storeId, $authorizer, $transport, $sleeper, $rateLimit));
     }
 
+    #[\Override]
     public function shop(): Node
     {
         $profile = $this->profile();
@@ -99,6 +100,7 @@ final class EcwidReader implements SourceReader
         return self::identified('Shop', $profile->requiredChild('generalInfo')->int('storeId'), $profile->raw());
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         if ($kind === Kind::Discount && str_starts_with($cursor ?? '', self::PROMOTIONS_CURSOR)) {
@@ -197,6 +199,7 @@ final class EcwidReader implements SourceReader
         return [$items, $items !== [] && $next < $response->int('total') ? (string) $next : null];
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         $id = substr($gid, strrpos($gid, '/') + 1);
@@ -215,6 +218,7 @@ final class EcwidReader implements SourceReader
         return $item === null ? null : $this->assemble($kind, $type, $item);
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return in_array($kind, self::INCREMENTAL, true);

@@ -31,16 +31,19 @@ final class PageMapper implements Mapper
         'update_time',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Page;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $title = $node->optionalString('title') ?? $node->string('identifier');

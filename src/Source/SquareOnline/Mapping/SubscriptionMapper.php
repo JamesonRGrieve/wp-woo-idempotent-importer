@@ -39,16 +39,19 @@ final class SubscriptionMapper implements Mapper
     private const PRICE_PLACES = 6;
     private const PERCENT = 100;
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Subscription;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $id = Fields::squareId($node);

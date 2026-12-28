@@ -37,16 +37,19 @@ final class DiscountMapper implements Mapper
     private const SHIPPING = 'SHIPPING';
     private const DETAILS = ['subscriptionOptions', 'paymentPlanOptions'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Discount;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $name = $node->string('name');

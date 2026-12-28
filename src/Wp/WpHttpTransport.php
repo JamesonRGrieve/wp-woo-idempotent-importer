@@ -19,11 +19,13 @@ final class WpHttpTransport implements HttpTransport
     private const RATE_LIMIT_RESET_MS_HEADER = 'x-rate-limit-time-reset-ms';
     private const UNREACHABLE_RETRY_SECONDS = 60.0;
 
+    #[\Override]
     public function post(string $url, array $headers, string $body, int $timeoutSeconds): HttpResponse
     {
         return self::response($url, wp_remote_post($url, ['headers' => $headers, 'body' => $body, 'timeout' => $timeoutSeconds]));
     }
 
+    #[\Override]
     public function get(string $url, array $headers, int $timeoutSeconds): HttpResponse
     {
         return self::response($url, wp_remote_get($url, ['headers' => $headers, 'timeout' => $timeoutSeconds]));
@@ -83,6 +85,7 @@ final class WpHttpTransport implements HttpTransport
         return is_string($value) && $value !== '' ? $value : null;
     }
 
+    #[\Override]
     public function download(string $url, int $timeoutSeconds, int $maxBytes): string
     {
         require_once ABSPATH . 'wp-admin/includes/file.php';

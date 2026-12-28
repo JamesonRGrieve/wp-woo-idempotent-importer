@@ -26,16 +26,19 @@ final class BlogMapper implements Mapper
     private const BLOG_TYPE = '/Blog/';
     private const DETAILS = ['displayPosition', 'language', 'translationId'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Blog;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         if (str_contains($node->id(), self::BLOG_TYPE)) {

@@ -30,16 +30,19 @@ final class CreditMapper implements Mapper
     private const SALES = ['SalesReceipt', 'Invoice'];
     private const ITEM_LINE = 'SalesItemLineDetail';
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Return;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         return str_contains($node->id(), '/RefundReceipt/') ? $this->refundReceipt($node) : $this->creditMemo($node);

@@ -32,16 +32,19 @@ final class CustomerMapper implements Mapper
         'BusinessNumber', 'PreferredDeliveryMethod', 'Active', 'IsProject',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Customer;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $email = Fields::email($node, 'PrimaryEmailAddr');

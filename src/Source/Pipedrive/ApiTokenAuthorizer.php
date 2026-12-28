@@ -24,11 +24,13 @@ final readonly class ApiTokenAuthorizer implements RequestAuthorizer
         }
     }
 
+    #[\Override]
     public function headers(): array
     {
         return [self::HEADER => $this->token];
     }
 
+    #[\Override]
     public function renew(): bool
     {
         return false;

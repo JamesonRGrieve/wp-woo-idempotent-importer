@@ -108,6 +108,7 @@ final class MagentoReader implements SourceReader
         return new self($clientFor($storeCode), $storeCode, $clientFor);
     }
 
+    #[\Override]
     public function shop(): Node
     {
         $view = $this->storeView();
@@ -121,6 +122,7 @@ final class MagentoReader implements SourceReader
         ]);
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         return match ($kind) {
@@ -137,6 +139,7 @@ final class MagentoReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         if (!in_array($kind, self::SINGLY_READABLE, true)) {
@@ -154,6 +157,7 @@ final class MagentoReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return in_array($kind, self::INCREMENTAL, true);

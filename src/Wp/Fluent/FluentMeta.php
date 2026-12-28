@@ -26,11 +26,13 @@ final readonly class FluentMeta implements MetaTarget
         $this->objectType = self::OBJECT_TYPE_PREFIX . $kind->value;
     }
 
+    #[\Override]
     public function get(string $key): mixed
     {
         return $this->row($key)?->getAttribute('value');
     }
 
+    #[\Override]
     public function set(string $key, string|array $value): void
     {
         $row = $this->row($key);
@@ -47,6 +49,7 @@ final readonly class FluentMeta implements MetaTarget
         }
     }
 
+    #[\Override]
     public function delete(string $key): void
     {
         $this->row($key)?->delete();

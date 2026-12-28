@@ -57,21 +57,25 @@ final class QuickBooksOnlineAdapter implements Adapter, ConnectsByOAuth
     /** The redirect parameter naming the connected company. */
     public const REALM = 'realmId';
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'QuickBooks Online';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [Kind::Collection, Kind::Product, Kind::Customer, Kind::CrmCompany, Kind::Contact, Kind::Order, Kind::Return, Kind::Quote, Kind::GiftCard];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -87,6 +91,7 @@ final class QuickBooksOnlineAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         $token = Credentials::constant(self::ACCESS_TOKEN);
@@ -104,16 +109,19 @@ final class QuickBooksOnlineAdapter implements Adapter, ConnectsByOAuth
         return QuickBooksOnlineReader::connect(self::apiHost(), $realm, BearerAuthorizer::oauth($this->connection()->client($transport)), $transport, new SystemSleeper());
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [
@@ -123,21 +131,25 @@ final class QuickBooksOnlineAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function authorizationUrl(HttpTransport $transport, string $redirectUri, string $state, string $verifier): string
     {
         return $this->connection()->authorizationUrl($transport, $redirectUri, $state, $verifier);
     }
 
+    #[\Override]
     public function callbackParameters(): array
     {
         return $this->connection()->callbackParameters();
     }
 
+    #[\Override]
     public function complete(HttpTransport $transport, string $code, string $verifier, string $redirectUri, array $callback): void
     {
         $this->connection()->complete($transport, $code, $verifier, $redirectUri, $callback);
     }
 
+    #[\Override]
     public function isConnected(): bool
     {
         return $this->connection()->isConnected();

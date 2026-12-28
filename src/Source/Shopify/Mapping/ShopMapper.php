@@ -24,16 +24,19 @@ final class ShopMapper implements Mapper
     /** Policies with a WordPress/WooCommerce page setting of their own. */
     private const POLICY_ROLES = ['PRIVACY_POLICY' => 'privacy', 'TERMS_OF_SERVICE' => 'terms'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Shop;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $address = $node->requiredChild('shopAddress');

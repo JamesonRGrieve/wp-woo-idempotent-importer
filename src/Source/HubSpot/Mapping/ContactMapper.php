@@ -30,16 +30,19 @@ final class ContactMapper implements Mapper
     private const NATIVE = ['email', 'firstname', 'lastname', 'phone', 'address', 'city', 'state', 'zip', 'country', 'createdate', 'lifecyclestage'];
     private const CUSTOMER_STAGE = 'customer';
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Contact;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $email = Fields::property($node, 'email');

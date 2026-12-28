@@ -27,11 +27,13 @@ final class SellingPlanWriter implements Writer
 {
     public function __construct(private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::SellingPlan;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         if (!self::active()) {
@@ -61,11 +63,13 @@ final class SellingPlanWriter implements Writer
         }
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return self::active() && Plans::get($targetId) !== null;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         $plan = self::active() ? Plans::get($link->targetId) : null;

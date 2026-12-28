@@ -20,16 +20,19 @@ final class DraftOrderMapper implements Mapper
     private const VERSION = 1;
     private const COMPLETED = 'COMPLETED';
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::DraftOrder;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         if ($node->string('status') === self::COMPLETED) {

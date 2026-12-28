@@ -61,16 +61,19 @@ final class ItemMapper implements Mapper
 
     public function __construct(private readonly bool $generateMissingSkus) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Product;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         if (Fields::isDeleted($node)) {

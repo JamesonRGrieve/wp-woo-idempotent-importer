@@ -17,6 +17,7 @@ final readonly class CredentialTokens implements TokenStore
 {
     public function __construct(private string $name) {}
 
+    #[\Override]
     public function get(): ?TokenSet
     {
         $stored = Credentials::get($this->name);
@@ -28,6 +29,7 @@ final readonly class CredentialTokens implements TokenStore
         return is_array($decoded) ? TokenSet::fromArray($decoded) : null;
     }
 
+    #[\Override]
     public function save(TokenSet $tokens): void
     {
         Credentials::save($this->name, json_encode($tokens->toArray(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));

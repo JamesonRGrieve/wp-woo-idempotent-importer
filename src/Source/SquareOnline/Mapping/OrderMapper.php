@@ -58,16 +58,19 @@ final class OrderMapper implements Mapper
     ];
     private const DETAILS = ['SHIPMENT' => 'shipment_details', 'PICKUP' => 'pickup_details', 'DELIVERY' => 'delivery_details', 'IN_STORE' => 'in_store_details'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Order;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $orderId = Fields::squareId($node);

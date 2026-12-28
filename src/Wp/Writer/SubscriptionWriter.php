@@ -32,11 +32,13 @@ final class SubscriptionWriter implements Writer
 {
     public function __construct(private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Subscription;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         if (!self::active()) {
@@ -81,11 +83,13 @@ final class SubscriptionWriter implements Writer
         }
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return self::active() && Contracts::get($targetId) !== null;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         $contract = self::active() ? Contracts::get($link->targetId) : null;

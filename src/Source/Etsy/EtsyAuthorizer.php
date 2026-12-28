@@ -22,11 +22,13 @@ final class EtsyAuthorizer implements RequestAuthorizer
 
     public function __construct(private readonly EtsyConnection $connection, private readonly OAuth $oauth) {}
 
+    #[\Override]
     public function headers(): array
     {
         return ['x-api-key' => $this->connection->apiKey(), 'Authorization' => 'Bearer ' . $this->accessToken()];
     }
 
+    #[\Override]
     public function renew(): bool
     {
         $this->accessToken = null;

@@ -29,11 +29,13 @@ final class CollectionTranslationWriter implements Writer
 
     public function __construct(private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CollectionTranslation;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -50,11 +52,13 @@ final class CollectionTranslationWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return get_term($targetId, self::TAXONOMY) instanceof WP_Term;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         Retirement::mark(WpMeta::term($link->targetId));

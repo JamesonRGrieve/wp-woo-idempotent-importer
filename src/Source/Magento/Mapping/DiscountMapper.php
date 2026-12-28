@@ -51,16 +51,19 @@ final class DiscountMapper implements Mapper
         'is_advanced', 'is_rss', 'coupon_type', 'use_auto_generation', 'times_used', 'simple_action', 'product_ids',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Discount;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         $name = $node->optionalString('name') ?? "Rule {$node->int('rule_id')}";

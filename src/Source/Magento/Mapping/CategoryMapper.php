@@ -26,16 +26,19 @@ final class CategoryMapper implements Mapper
     /** Attributes mapped to WooCommerce fields; the others are mirrored as meta. */
     private const MAPPED_ATTRIBUTES = ['description', 'url_key', 'url_path', 'image', 'meta_title', 'meta_description', 'children_count'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Collection;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $name = $node->string('name');

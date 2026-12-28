@@ -57,6 +57,7 @@ final class EtsyReader implements SourceReader
         return new self(new RestClient('Etsy', $connection->apiBase, $owner, $transport, $sleeper, $rateLimit), $owner);
     }
 
+    #[\Override]
     public function shop(): Node
     {
         $shop = $this->ownerShop();
@@ -65,6 +66,7 @@ final class EtsyReader implements SourceReader
         return self::identified('Shop', $shop->int('shop_id'), [...$shop->raw(), 'return_policies' => $policies->raw()['results'] ?? []]);
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         $shop = "/shops/{$this->shopId()}";
@@ -80,6 +82,7 @@ final class EtsyReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         $id = (int) substr($gid, strrpos($gid, '/') + 1);
@@ -94,6 +97,7 @@ final class EtsyReader implements SourceReader
         return $node === null ? null : self::identified($type, $node->int($field), $node->raw());
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return in_array($kind, self::INCREMENTAL, true);

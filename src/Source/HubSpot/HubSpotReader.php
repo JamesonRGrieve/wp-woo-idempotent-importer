@@ -102,11 +102,13 @@ final class HubSpotReader implements SourceReader
         return new self(new RestClient('HubSpot', rtrim($apiBase, '/'), $authorizer, $transport, $sleeper, $rateLimit));
     }
 
+    #[\Override]
     public function shop(): Node
     {
         throw new SourceError('HubSpot has no store settings to mirror.');
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         return match ($kind) {
@@ -125,6 +127,7 @@ final class HubSpotReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         $type = match ($kind) {
@@ -140,6 +143,7 @@ final class HubSpotReader implements SourceReader
         return $object === null ? null : $this->assemble($type, $object);
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return false;

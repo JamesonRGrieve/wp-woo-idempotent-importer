@@ -43,16 +43,19 @@ final class PlanMapper implements Mapper
     /** A trial is counted in days; a trial of months or years is taken as this many, with a warning. */
     private const DAYS = [SellingPlanContract::DAY => 1, SellingPlanContract::WEEK => 7, SellingPlanContract::MONTH => 30, SellingPlanContract::YEAR => 365];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::SellingPlan;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $data = $node->requiredChild('subscription_plan_variation_data');

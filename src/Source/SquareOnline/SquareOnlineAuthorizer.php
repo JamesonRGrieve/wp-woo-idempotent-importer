@@ -26,11 +26,13 @@ final readonly class SquareOnlineAuthorizer implements RequestAuthorizer
         }
     }
 
+    #[\Override]
     public function headers(): array
     {
         return ['Authorization' => 'Bearer ' . $this->accessToken, 'Square-Version' => self::API_VERSION];
     }
 
+    #[\Override]
     public function renew(): bool
     {
         return false;

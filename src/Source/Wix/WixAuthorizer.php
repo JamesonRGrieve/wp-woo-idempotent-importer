@@ -28,11 +28,13 @@ final readonly class WixAuthorizer implements RequestAuthorizer
         }
     }
 
+    #[\Override]
     public function headers(): array
     {
         return ['Authorization' => $this->apiKey, self::SITE_HEADER => $this->siteId];
     }
 
+    #[\Override]
     public function renew(): bool
     {
         return false;

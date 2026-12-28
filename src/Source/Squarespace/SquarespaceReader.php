@@ -64,6 +64,7 @@ final class SquarespaceReader implements SourceReader
         );
     }
 
+    #[\Override]
     public function shop(): Node
     {
         $website = $this->required('/1.0/authorization/website');
@@ -71,6 +72,7 @@ final class SquarespaceReader implements SourceReader
         return self::identified('Website', $website->string('id'), $website->raw());
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         return match ($kind) {
@@ -83,6 +85,7 @@ final class SquarespaceReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         $id = substr($gid, strrpos($gid, '/') + 1);
@@ -99,6 +102,7 @@ final class SquarespaceReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return in_array($kind, self::INCREMENTAL, true);

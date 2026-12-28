@@ -28,16 +28,19 @@ final class ShopMapper implements Mapper
     ];
     private const WEBSITE_DETAILS = ['name', 'title', 'description', 'keywords'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Shop;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $website = $node->requiredChild('website');

@@ -25,11 +25,13 @@ final class ContentTypeWriter implements Writer
 {
     private const CONSUMED = ['name', 'singular_name', 'slug', 'description'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::ContentType;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -51,11 +53,13 @@ final class ContentTypeWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return Posts::exists($targetId, ContentTypes::DEFINITION_TYPE);
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         Retirement::post($link->targetId);

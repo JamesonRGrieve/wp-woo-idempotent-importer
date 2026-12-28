@@ -90,11 +90,13 @@ final class PipedriveReader implements SourceReader
         return new self(new RestClient('Pipedrive', rtrim($apiBase, '/'), $authorizer, $transport, $sleeper, $rateLimit));
     }
 
+    #[\Override]
     public function shop(): Node
     {
         throw new SourceError('Pipedrive has no store settings to mirror.');
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         $updated = $since === null ? [] : ['updated_since' => $since->format(DATE_RFC3339)];
@@ -115,6 +117,7 @@ final class PipedriveReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         $path = match ($kind) {
@@ -136,6 +139,7 @@ final class PipedriveReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return in_array($kind, self::INCREMENTAL, true);

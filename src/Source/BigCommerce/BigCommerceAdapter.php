@@ -49,16 +49,19 @@ final class BigCommerceAdapter implements Adapter
     /** Test harness only: points the client at a local fake BigCommerce. Never settable from the admin. */
     public const ENDPOINT_OVERRIDE = 'IIM_BIGCOMMERCE_ENDPOINT';
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'BigCommerce';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [
@@ -67,6 +70,7 @@ final class BigCommerceAdapter implements Adapter
         ];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -89,6 +93,7 @@ final class BigCommerceAdapter implements Adapter
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         $override = Credentials::constant(self::ENDPOINT_OVERRIDE);
@@ -104,16 +109,19 @@ final class BigCommerceAdapter implements Adapter
         );
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [

@@ -25,16 +25,19 @@ final class ReviewMapper implements Mapper
     private const MIN_SCORE = 1;
     private const MAX_SCORE = 5;
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Review;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $score = $node->int('score');

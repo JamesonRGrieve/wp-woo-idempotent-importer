@@ -35,11 +35,13 @@ final class MenuWriter implements Writer
 
     public function __construct(private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Menu;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -59,11 +61,13 @@ final class MenuWriter implements Writer
         return $menuId;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return get_term($targetId, self::MENU_TAXONOMY) instanceof WP_Term;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         Retirement::mark(WpMeta::term($link->targetId));

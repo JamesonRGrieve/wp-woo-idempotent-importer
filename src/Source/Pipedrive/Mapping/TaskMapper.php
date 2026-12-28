@@ -26,16 +26,19 @@ final class TaskMapper implements Mapper
     private const VERSION = 1;
     private const DETAILS = ['type', 'deal_id', 'lead_id', 'project_id', 'priority', 'outcome', 'busy', 'duration', 'public_description', 'attendees'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmTask;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         if (($node->raw()['is_deleted'] ?? false) === true) {

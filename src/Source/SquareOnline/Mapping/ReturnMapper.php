@@ -30,16 +30,19 @@ final class ReturnMapper implements Mapper
     /** Refund statuses that mean the return happened (an exchange has no refund at all). */
     private const RETURNED_REFUND_STATUSES = ['APPROVED', 'PENDING', 'COMPLETED'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Return;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $orderId = Fields::squareId($node);

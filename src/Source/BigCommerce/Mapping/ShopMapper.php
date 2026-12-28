@@ -29,16 +29,19 @@ final class ShopMapper implements Mapper
         'default_site_id', 'features',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Shop;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $includesTax = $node->raw()['is_price_entered_with_tax'] ?? null;

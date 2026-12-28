@@ -22,16 +22,19 @@ final class WebsiteMapper implements Mapper
     private const VERSION = 1;
     private const DETAILS = ['url', 'siteId', 'language', 'location', 'measurementStandard'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Shop;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         return new Desired(Kind::Shop, $node->id(), [

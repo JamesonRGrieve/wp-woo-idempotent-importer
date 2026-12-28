@@ -39,6 +39,7 @@ final class SquareWebhooks implements WebhookReceiver
     /** @param \Closure(): string $signatureKey read when a webhook arrives, so a changed key applies at once */
     public function __construct(private readonly \Closure $signatureKey) {}
 
+    #[\Override]
     public function isAuthentic(string $rawBody, \Closure $header, string $url): bool
     {
         $signature = $header(self::SIGNATURE_HEADER);
@@ -51,6 +52,7 @@ final class SquareWebhooks implements WebhookReceiver
         return hash_equals($expected, $signature);
     }
 
+    #[\Override]
     public function events(\Closure $header, array $payload): array
     {
         $type = is_string($payload['type'] ?? null) ? $payload['type'] : '';

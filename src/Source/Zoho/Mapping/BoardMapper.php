@@ -25,16 +25,19 @@ final class BoardMapper implements Mapper
     public const COMPLETED = 'Completed';
     private const TASK_BOARD_TITLE = 'Zoho CRM tasks';
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmPipeline;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         if (str_contains($node->id(), '/TaskBoard/')) {

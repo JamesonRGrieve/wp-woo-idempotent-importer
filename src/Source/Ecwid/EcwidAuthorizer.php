@@ -26,11 +26,13 @@ final readonly class EcwidAuthorizer implements RequestAuthorizer
         }
     }
 
+    #[\Override]
     public function headers(): array
     {
         return [self::HEADER => self::BEARER . $this->secretToken];
     }
 
+    #[\Override]
     public function renew(): bool
     {
         return false;

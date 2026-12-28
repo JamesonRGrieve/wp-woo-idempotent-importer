@@ -41,11 +41,13 @@ final class ReturnWriter implements Writer
 
     public function __construct(private readonly Targets $targets, private readonly Returns $returns) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Return;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -76,6 +78,7 @@ final class ReturnWriter implements Writer
     }
 
     /** The first sale order, or for a return with no sale at all, its return in wp-woo-returns. */
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return wc_get_order($targetId) instanceof WC_Order || Returns::exists($targetId);
@@ -85,6 +88,7 @@ final class ReturnWriter implements Writer
      * The return is gone at the source: its refunds are kept, marked deleted (nothing mirrored is deleted), and a return
      * with no refund of its own is kept as cancelled.
      */
+    #[\Override]
     public function retire(Link $link): void
     {
         Returns::cancel($link->gid);

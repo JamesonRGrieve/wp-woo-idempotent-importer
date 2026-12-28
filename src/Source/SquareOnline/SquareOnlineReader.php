@@ -72,6 +72,7 @@ final class SquareOnlineReader implements SourceReader
         return new self(new RestClient('Square', $apiBase, new SquareOnlineAuthorizer($accessToken), $transport, $sleeper));
     }
 
+    #[\Override]
     public function shop(): Node
     {
         $merchant = $this->merchant();
@@ -84,6 +85,7 @@ final class SquareOnlineReader implements SourceReader
         ]);
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         return match ($kind) {
@@ -99,6 +101,7 @@ final class SquareOnlineReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         $id = rawurlencode(substr($gid, strrpos($gid, '/') + 1));
@@ -114,6 +117,7 @@ final class SquareOnlineReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return in_array($kind, [Kind::Collection, Kind::Product, Kind::Customer, Kind::Order, Kind::Return, Kind::Discount], true);

@@ -73,11 +73,13 @@ final class FreshBooksReader implements SourceReader
         return new self(new RestClient('FreshBooks', rtrim($apiBase, '/'), $authorizer, $transport, $sleeper, $rateLimit), $accountId);
     }
 
+    #[\Override]
     public function shop(): Node
     {
         throw new SourceError('FreshBooks has no store settings to mirror.');
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         return match ($kind) {
@@ -92,11 +94,13 @@ final class FreshBooksReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         throw new SourceError("FreshBooks records are read in runs; a single {$kind->value} ({$gid}) is not read on its own.");
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return false;

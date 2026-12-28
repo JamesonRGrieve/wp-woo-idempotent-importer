@@ -26,16 +26,19 @@ final class TaskMapper implements Mapper
     private const NATIVE = ['Subject', 'Description', 'Status', 'ActivityDate', 'Priority', 'IsClosed', 'WhoId', 'AccountId', 'OwnerId'];
     private const PRIORITIES = ['High' => BoardContract::HIGH, 'Normal' => BoardContract::MEDIUM, 'Low' => BoardContract::LOW];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmTask;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $who = Fields::text($node, 'WhoId');

@@ -25,16 +25,19 @@ final class OpportunityMapper implements Mapper
     private const VERSION = 1;
     private const NATIVE = ['Name', 'Description', 'StageName', 'Amount', 'CurrencyIsoCode', 'CloseDate', 'IsClosed', 'IsWon', 'AccountId', 'OwnerId'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmDeal;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $closed = Fields::flag($node, 'IsClosed');

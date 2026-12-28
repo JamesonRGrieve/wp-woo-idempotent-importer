@@ -40,11 +40,13 @@ final class PlanMapper implements Mapper
     private const MONTHS_A_YEAR = 12;
     private const DAYS_A_WEEK = 7;
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::SellingPlan;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
@@ -62,6 +64,7 @@ final class PlanMapper implements Mapper
         return isset(self::FREQUENCIES[Fields::property($product, self::FREQUENCY) ?? '']);
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $title = Fields::property($node, 'name') ?? $node->id();

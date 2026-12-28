@@ -21,16 +21,19 @@ final class ListMapper implements Mapper
     private const VERSION = 1;
     private const DETAILS = ['processingType', 'listVersion', 'createdAt', 'filtersUpdatedAt'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmList;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         return new Desired(Kind::CrmList, $node->id(), [

@@ -26,16 +26,19 @@ final class ReviewMapper implements Mapper
     private const MAX_RATING = 5;
     private const PUBLISHED = ['APPROVED', 'SKIPPED'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Review;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $content = $node->requiredChild('content');

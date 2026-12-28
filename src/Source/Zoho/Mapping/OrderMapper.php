@@ -32,16 +32,19 @@ final class OrderMapper implements Mapper
         'Adjustment', 'Grand_Total', 'Ordered_Items', 'Created_Time',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Order;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $id = Fields::sourceId($node);

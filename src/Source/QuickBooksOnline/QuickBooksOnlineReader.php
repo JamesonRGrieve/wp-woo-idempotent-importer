@@ -70,11 +70,13 @@ final class QuickBooksOnlineReader implements SourceReader
         return new self(new RestClient('QuickBooks Online', rtrim($apiBase, '/') . "/v3/company/{$realmId}", $authorizer, $transport, $sleeper, $rateLimit), $realmId);
     }
 
+    #[\Override]
     public function shop(): Node
     {
         throw new SourceError('QuickBooks Online has no store settings to mirror.');
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         return match ($kind) {
@@ -91,11 +93,13 @@ final class QuickBooksOnlineReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         throw new SourceError("QuickBooks Online records are read in runs; a single {$kind->value} ({$gid}) is not read on its own.");
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return false;

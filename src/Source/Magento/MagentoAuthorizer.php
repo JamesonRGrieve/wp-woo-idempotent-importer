@@ -27,11 +27,13 @@ final readonly class MagentoAuthorizer implements RequestAuthorizer
         }
     }
 
+    #[\Override]
     public function headers(): array
     {
         return ['Authorization' => self::BEARER . $this->accessToken];
     }
 
+    #[\Override]
     public function renew(): bool
     {
         return false;

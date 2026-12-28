@@ -29,11 +29,13 @@ final class CrmNoteWriter implements Writer
 
     public function __construct(private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmNote;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         FluentCrm::require();
@@ -55,11 +57,13 @@ final class CrmNoteWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return defined('FLUENTCRM') && (FluentCrm::note($targetId, false) ?? FluentCrm::note($targetId, true)) !== null;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         Retirement::mark(new FluentMeta(Kind::CrmNote, $link->targetId));

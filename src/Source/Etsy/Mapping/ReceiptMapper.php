@@ -34,16 +34,19 @@ final class ReceiptMapper implements Mapper
     ];
     private const TAXES = ['Sales tax' => 'total_tax_cost', 'VAT' => 'total_vat_cost'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Order;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $receiptId = $node->int('receipt_id');

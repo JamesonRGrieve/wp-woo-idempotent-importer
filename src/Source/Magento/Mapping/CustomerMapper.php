@@ -28,16 +28,19 @@ final class CustomerMapper implements Mapper
         'gender', 'taxvat', 'disable_auto_group_change', 'custom_attributes',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Customer;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $addresses = $node->list('addresses');

@@ -35,6 +35,7 @@ final class Reader implements SourceReader
      * The shop with its policies. Policies need a scope of their own (read_legal_policies), so they are read
      * apart: without it the shop still mirrors, with POLICIES_DENIED (Shopify's reason) instead of policies.
      */
+    #[\Override]
     public function shop(): Node
     {
         $shop = $this->client->query(self::SHOP_OPERATION)->requiredChild('shop');
@@ -48,6 +49,7 @@ final class Reader implements SourceReader
         return new Node([...$shop->raw(), ...$policies], 'shop');
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         $source = EntityQueries::for($kind);
@@ -69,6 +71,7 @@ final class Reader implements SourceReader
      * One object by its GID, or null when Shopify no longer has it. An inventory item's GID (from an
      * inventory webhook) reads the product it belongs to, since stock changes don't touch the product.
      */
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         if (str_contains($gid, self::INVENTORY_ITEM_GID)) {
@@ -80,6 +83,7 @@ final class Reader implements SourceReader
         return $node === null ? null : $this->complete($source, $node);
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return EntityQueries::for($kind)->isIncremental();

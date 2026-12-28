@@ -26,16 +26,19 @@ final class BoardMapper implements Mapper
     public const TASKS = 'Task';
     private const TITLES = [self::OPPORTUNITIES => 'Salesforce opportunities', self::TASKS => 'Salesforce tasks'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmPipeline;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $board = Fields::sourceId($node);

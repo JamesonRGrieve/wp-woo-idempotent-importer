@@ -18,21 +18,25 @@ final class UrlRedirectWriter implements Writer
 {
     private const NO_OBJECT = 0;
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::UrlRedirect;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         return self::NO_OBJECT;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return true;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         // Nothing beyond the redirect row, which ObjectSync removes.

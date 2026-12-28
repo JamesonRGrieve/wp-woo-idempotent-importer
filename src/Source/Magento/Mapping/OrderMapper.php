@@ -57,16 +57,19 @@ final class OrderMapper implements Mapper
     private const STORED_VALUE = ['gift_cards_amount', 'customer_balance_amount', 'reward_currency_amount'];
     private const PAYMENT_DETAILS = ['method', 'cc_type', 'cc_last4', 'last_trans_id', 'amount_paid', 'amount_ordered', 'po_number'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Order;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $orderId = $node->string('increment_id');

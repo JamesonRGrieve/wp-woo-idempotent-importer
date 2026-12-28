@@ -74,6 +74,7 @@ final class WixReader implements SourceReader
         return new self(new RestClient('Wix', rtrim($apiBase, '/'), $authorizer, $transport, $sleeper, new RateLimit(cooldownSeconds: self::RATE_LIMIT_COOLDOWN_SECONDS)), $siteId);
     }
 
+    #[\Override]
     public function shop(): Node
     {
         $properties = $this->client->get('/site-properties/v4/properties')?->child('properties')
@@ -82,6 +83,7 @@ final class WixReader implements SourceReader
         return self::identified('Site', $this->siteId, $properties->raw());
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         return match ($kind) {
@@ -110,6 +112,7 @@ final class WixReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         if (!in_array($kind, self::SINGLY_READABLE, true)) {
@@ -124,6 +127,7 @@ final class WixReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return match ($kind) {

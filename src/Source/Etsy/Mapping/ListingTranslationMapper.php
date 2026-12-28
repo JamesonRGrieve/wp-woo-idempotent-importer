@@ -22,11 +22,13 @@ final class ListingTranslationMapper implements Mapper
 
     public function __construct(private readonly ListingMapper $listing) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::ProductTranslation;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
@@ -50,6 +52,7 @@ final class ListingTranslationMapper implements Mapper
         return $languages;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $listing = $node->requiredChild('listing');

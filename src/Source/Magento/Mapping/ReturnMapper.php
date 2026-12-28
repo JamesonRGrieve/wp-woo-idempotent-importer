@@ -36,16 +36,19 @@ final class ReturnMapper implements Mapper
     /** The furthest a return got says how many come back. */
     private const QUANTITIES = ['qty_returned', 'qty_approved', 'qty_authorized', 'qty_requested'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Return;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $name = $node->string('increment_id');

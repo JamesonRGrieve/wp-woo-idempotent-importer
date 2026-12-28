@@ -28,11 +28,13 @@ final class PageWriter implements Writer
 
     public function __construct(private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Page;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -52,11 +54,13 @@ final class PageWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return Posts::exists($targetId, self::POST_TYPE);
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         Retirement::post($link->targetId);

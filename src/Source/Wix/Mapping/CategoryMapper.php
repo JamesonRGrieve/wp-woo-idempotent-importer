@@ -25,16 +25,19 @@ final class CategoryMapper implements Mapper
     private const CATEGORY_DETAILS = ['visible', 'breadcrumbsInfo', 'parentCategory', 'treeReference', 'managingAppId'];
     private const COLLECTION_DETAILS = ['visible'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Collection;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         return str_contains($node->id(), self::COLLECTION_TYPE) ? self::collection($node) : self::category($node);

@@ -18,16 +18,19 @@ final class CollectionMapper implements Mapper
     private const VERSION = 2;
     private const METAFIELD_CONDITION = 'CollectionRuleMetafieldCondition';
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Collection;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $metafields = Fields::metafields($node);

@@ -34,16 +34,19 @@ final class OrderMapper implements Mapper
     ];
     private const LINE_NATIVE = ['name', 'quantity', 'price', 'hs_product_id'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Order;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $id = Fields::sourceId($node);

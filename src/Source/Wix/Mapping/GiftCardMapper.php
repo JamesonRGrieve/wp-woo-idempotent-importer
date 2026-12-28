@@ -26,16 +26,19 @@ final class GiftCardMapper implements Mapper
 
     public function __construct(private readonly Settings $settings) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::GiftCard;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $id = Fields::sourceId($node);

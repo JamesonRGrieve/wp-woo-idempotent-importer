@@ -27,11 +27,13 @@ final class TranslationMapper implements Mapper
     /** @param Mapper $original maps what is translated: a category or a product */
     public function __construct(private readonly Kind $kind, private readonly Mapper $original) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return $this->kind;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
@@ -49,6 +51,7 @@ final class TranslationMapper implements Mapper
         return array_values(array_filter($enabled, static fn(string $language): bool => $language !== $own && self::text($item, 'nameTranslated', $language) !== null));
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         $item = $node->requiredChild('item');

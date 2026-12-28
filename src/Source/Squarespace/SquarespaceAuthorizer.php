@@ -25,11 +25,13 @@ final readonly class SquarespaceAuthorizer implements RequestAuthorizer
         }
     }
 
+    #[\Override]
     public function headers(): array
     {
         return ['Authorization' => 'Bearer ' . $this->apiKey, 'User-Agent' => self::USER_AGENT];
     }
 
+    #[\Override]
     public function renew(): bool
     {
         return false;

@@ -28,16 +28,19 @@ final class CustomerMapper implements Mapper
     private const VERSION = 2;
     private const DETAILS = ['displayId', 'fax', 'tollFree', 'website', 'internalNotes', 'currency', 'isArchived', 'modifiedAt', 'wave_id'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Customer;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $email = Fields::text($node, 'email');

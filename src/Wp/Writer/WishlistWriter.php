@@ -31,11 +31,13 @@ final class WishlistWriter implements Writer
 
     public function __construct(private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Wishlist;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         if (!self::active()) {
@@ -64,11 +66,13 @@ final class WishlistWriter implements Writer
         return $list->get_id();
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return self::list($targetId) !== null;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         $list = self::list($link->targetId);

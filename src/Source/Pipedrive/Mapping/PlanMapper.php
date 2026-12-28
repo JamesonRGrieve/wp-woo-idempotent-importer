@@ -26,11 +26,13 @@ final class PlanMapper implements Mapper
         'annually' => [SellingPlanContract::YEAR, 1],
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::SellingPlan;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
@@ -42,6 +44,7 @@ final class PlanMapper implements Mapper
         return ($product->optionalString('billing_frequency') ?? self::ONE_TIME) !== self::ONE_TIME;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $frequency = $node->string('billing_frequency');

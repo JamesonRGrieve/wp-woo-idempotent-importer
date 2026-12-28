@@ -29,16 +29,19 @@ final class TaskMapper implements Mapper
         'Highest' => BoardContract::URGENT, 'High' => BoardContract::HIGH, 'Normal' => BoardContract::MEDIUM, 'Low' => BoardContract::LOW, 'Lowest' => BoardContract::LOW,
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmTask;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $status = Fields::text($node, ZohoReader::TASK_STATUS) ?? '';

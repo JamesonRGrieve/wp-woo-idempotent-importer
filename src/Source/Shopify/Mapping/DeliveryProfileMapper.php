@@ -28,16 +28,19 @@ final class DeliveryProfileMapper implements Mapper
     private const AT_LEAST = 'GREATER_THAN_OR_EQUAL_TO';
     private const AT_MOST = 'LESS_THAN_OR_EQUAL_TO';
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::DeliveryProfile;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         if (!$node->bool('default')) {

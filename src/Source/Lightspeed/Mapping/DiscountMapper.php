@@ -47,16 +47,19 @@ final class DiscountMapper implements Mapper
     private const DAY_END = 'T23:59:59Z';
     private const DETAILS = ['applyTo', 'shipment', 'allowCombination', 'before_tax', 'minimum_after', 'timesUsed'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Discount;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         if (($node->raw()['isActive'] ?? false) !== true) {

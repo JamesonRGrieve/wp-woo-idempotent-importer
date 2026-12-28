@@ -25,16 +25,19 @@ final class PlanMapper implements Mapper
     private const ACTIVE = 'active';
     private const INTERVALS = [SellingPlanContract::DAY, SellingPlanContract::WEEK, SellingPlanContract::MONTH, SellingPlanContract::YEAR];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::SellingPlan;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $data = $node->requiredChild('fieldData');

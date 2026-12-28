@@ -23,16 +23,19 @@ final class CommentMapper implements Mapper
         'REMOVED' => 'trash',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Comment;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $author = $node->requiredChild('author');

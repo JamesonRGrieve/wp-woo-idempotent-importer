@@ -46,11 +46,13 @@ final class GiftCardWriter implements Writer
         private readonly string $siteKey,
     ) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::GiftCard;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -109,12 +111,14 @@ final class GiftCardWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return $this->cards->byId($targetId) !== null;
     }
 
     /** Gone at the source: the card stays in Square as it is and is kept here, marked retired. */
+    #[\Override]
     public function retire(Link $link): void
     {
         $card = $this->cards->byId($link->targetId);

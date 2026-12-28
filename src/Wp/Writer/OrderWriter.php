@@ -55,11 +55,13 @@ final class OrderWriter implements Writer
 
     public function __construct(private readonly Kind $kind, private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return $this->kind;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -114,11 +116,13 @@ final class OrderWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return wc_get_order($targetId) instanceof WC_Order;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         $order = wc_get_order($link->targetId);

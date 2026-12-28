@@ -21,16 +21,19 @@ final class OrganizationMapper implements Mapper
     private const VERSION = 1;
     private const DETAILS = ['annual_revenue', 'label_ids', 'owner_id', 'visible_to'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmCompany;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         return new Desired(Kind::CrmCompany, $node->id(), [

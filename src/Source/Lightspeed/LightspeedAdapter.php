@@ -49,16 +49,19 @@ final class LightspeedAdapter implements Adapter
     /** Test harness only: points the client at a local fake Lightspeed. Never settable from the admin. */
     public const ENDPOINT_OVERRIDE = 'IIM_LIGHTSPEED_ENDPOINT';
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Lightspeed eCom';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [
@@ -68,6 +71,7 @@ final class LightspeedAdapter implements Adapter
         ];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -88,6 +92,7 @@ final class LightspeedAdapter implements Adapter
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         $cluster = strtolower(trim(Credentials::get(self::CLUSTER)));
@@ -105,16 +110,19 @@ final class LightspeedAdapter implements Adapter
         );
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [

@@ -24,11 +24,13 @@ final class FileWriter implements Writer
 
     public function __construct(private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::File;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -38,11 +40,13 @@ final class FileWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return get_post($targetId) !== null;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         Retirement::mark(WpMeta::post($link->targetId));

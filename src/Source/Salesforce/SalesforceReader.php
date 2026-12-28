@@ -84,11 +84,13 @@ final class SalesforceReader implements SourceReader
         return new self(new RestClient('Salesforce', rtrim($instanceUrl, '/'), $authorizer, $transport, $sleeper, new RateLimit(), $limited));
     }
 
+    #[\Override]
     public function shop(): Node
     {
         throw new SourceError('Salesforce has no store settings to mirror.');
     }
 
+    #[\Override]
     public function page(Kind $kind, ?string $cursor, ?DateTimeImmutable $since, string $filter): Page
     {
         return match ($kind) {
@@ -114,11 +116,13 @@ final class SalesforceReader implements SourceReader
         };
     }
 
+    #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
         throw new SourceError("Salesforce records are read in runs; a single {$kind->value} ({$gid}) is not read on its own.");
     }
 
+    #[\Override]
     public function isIncremental(Kind $kind): bool
     {
         return false;

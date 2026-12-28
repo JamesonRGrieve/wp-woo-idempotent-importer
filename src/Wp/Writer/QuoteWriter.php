@@ -37,11 +37,13 @@ final class QuoteWriter implements Writer
 
     public function __construct(private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Quote;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         if (!self::active()) {
@@ -58,11 +60,13 @@ final class QuoteWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return self::active() && Quotes::find($targetId) !== null;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         $quote = self::active() ? Quotes::find($link->targetId) : null;

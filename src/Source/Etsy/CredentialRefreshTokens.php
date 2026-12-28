@@ -16,11 +16,13 @@ final class CredentialRefreshTokens implements RefreshTokenStore
 {
     public function __construct(private readonly string $name) {}
 
+    #[\Override]
     public function get(): string
     {
         return Credentials::get($this->name);
     }
 
+    #[\Override]
     public function save(#[\SensitiveParameter] string $refreshToken): void
     {
         Credentials::save($this->name, $refreshToken);

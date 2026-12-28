@@ -34,11 +34,13 @@ final class TermWriter implements Writer
         private readonly Targets $targets,
     ) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return $this->kind;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -62,11 +64,13 @@ final class TermWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return get_term($targetId, $this->taxonomy) instanceof WP_Term;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         Retirement::mark(WpMeta::term($link->targetId));

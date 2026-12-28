@@ -25,16 +25,19 @@ final class TaskMapper implements Mapper
     private const VERSION = 1;
     private const NATIVE = ['hs_task_subject', 'hs_task_body', HubSpotReader::TASK_STATUS, 'hs_task_priority', 'hs_timestamp', 'hs_task_completion_date', HubSpotReader::OWNER_PROPERTY];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmTask;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $status = Fields::property($node, HubSpotReader::TASK_STATUS) ?? '';

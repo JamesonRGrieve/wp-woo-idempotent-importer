@@ -57,21 +57,25 @@ final class SalesforceAdapter implements Adapter, ConnectsByOAuth
     /** The token response field naming the org's API host. */
     public const INSTANCE_URL_FIELD = 'instance_url';
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Salesforce';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [Kind::Product, Kind::Customer, Kind::CrmCompany, Kind::CrmList, Kind::CrmTag, Kind::Contact, Kind::CrmNote, Kind::CrmPipeline, Kind::CrmDeal, Kind::CrmTask, Kind::Order];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -89,6 +93,7 @@ final class SalesforceAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         $token = Credentials::get(self::ACCESS_TOKEN);
@@ -101,16 +106,19 @@ final class SalesforceAdapter implements Adapter, ConnectsByOAuth
         return SalesforceReader::connect($instance, $authorizer, $transport, new SystemSleeper());
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [
@@ -120,21 +128,25 @@ final class SalesforceAdapter implements Adapter, ConnectsByOAuth
         ];
     }
 
+    #[\Override]
     public function authorizationUrl(HttpTransport $transport, string $redirectUri, string $state, string $verifier): string
     {
         return $this->connection()->authorizationUrl($transport, $redirectUri, $state, $verifier);
     }
 
+    #[\Override]
     public function callbackParameters(): array
     {
         return $this->connection()->callbackParameters();
     }
 
+    #[\Override]
     public function complete(HttpTransport $transport, string $code, string $verifier, string $redirectUri, array $callback): void
     {
         $this->connection()->complete($transport, $code, $verifier, $redirectUri, $callback);
     }
 
+    #[\Override]
     public function isConnected(): bool
     {
         return $this->connection()->isConnected();

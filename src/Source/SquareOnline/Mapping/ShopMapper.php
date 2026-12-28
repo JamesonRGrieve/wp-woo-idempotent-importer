@@ -26,16 +26,19 @@ final class ShopMapper implements Mapper
         'twitter_username', 'instagram_username', 'facebook_url', 'business_hours', 'coordinates', 'mcc', 'type',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Shop;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $mainId = $node->optionalString('main_location_id');

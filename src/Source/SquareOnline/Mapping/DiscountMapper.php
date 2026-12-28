@@ -31,16 +31,19 @@ final class DiscountMapper implements Mapper
     private const FIXED_PERCENTAGE = 'FIXED_PERCENTAGE';
     private const TARGETS = ['ITEM' => 'Item', 'ITEM_VARIATION' => 'ItemVariation', 'CATEGORY' => 'Category'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Discount;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         if (Fields::isDeleted($node)) {

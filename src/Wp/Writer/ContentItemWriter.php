@@ -30,11 +30,13 @@ final class ContentItemWriter implements Writer
 
     public function __construct(private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::ContentItem;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -63,11 +65,13 @@ final class ContentItemWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return get_post($targetId) instanceof WP_Post;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         Retirement::post($link->targetId);

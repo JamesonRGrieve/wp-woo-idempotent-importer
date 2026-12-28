@@ -46,16 +46,19 @@ final class WixAdapter implements Adapter
     /** Test harness only: points the client at a local fake Wix. Never settable from the admin. */
     public const ENDPOINT_OVERRIDE = 'IIM_WIX_ENDPOINT';
 
+    #[\Override]
     public function id(): string
     {
         return self::ID;
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Wix';
     }
 
+    #[\Override]
     public function kinds(): array
     {
         return [
@@ -64,6 +67,7 @@ final class WixAdapter implements Adapter
         ];
     }
 
+    #[\Override]
     public function mappers(Settings $settings): array
     {
         return [
@@ -84,6 +88,7 @@ final class WixAdapter implements Adapter
         ];
     }
 
+    #[\Override]
     public function reader(Settings $settings, HttpTransport $transport): SourceReader
     {
         return WixReader::connect(
@@ -95,16 +100,19 @@ final class WixAdapter implements Adapter
         );
     }
 
+    #[\Override]
     public function webhooks(): ?WebhookReceiver
     {
         return null;
     }
 
+    #[\Override]
     public function filterHint(): ?string
     {
         return null;
     }
 
+    #[\Override]
     public function credentialFields(): array
     {
         return [

@@ -34,11 +34,13 @@ final class BoardTaskWriter implements Writer
 
     public function __construct(private readonly Kind $kind, private readonly Targets $targets, private readonly OwnerUsers $owners) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return $this->kind;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         FluentBoards::require();
@@ -84,11 +86,13 @@ final class BoardTaskWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return FluentBoards::isActive() && FluentBoards::task($targetId) !== null;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         $task = FluentBoards::task($link->targetId);

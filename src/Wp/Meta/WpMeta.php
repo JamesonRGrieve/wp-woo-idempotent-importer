@@ -31,17 +31,20 @@ final readonly class WpMeta implements MetaTarget
         return new self('comment', $id);
     }
 
+    #[\Override]
     public function get(string $key): mixed
     {
         return get_metadata($this->type, $this->id, $key, true);
     }
 
+    #[\Override]
     public function set(string $key, string|array $value): void
     {
         // WordPress strips a level of backslashes, which would break JSON values.
         update_metadata($this->type, $this->id, wp_slash($key), wp_slash($value));
     }
 
+    #[\Override]
     public function delete(string $key): void
     {
         if ($this->id > 0) {

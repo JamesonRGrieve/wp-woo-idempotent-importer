@@ -26,16 +26,19 @@ final class ContactMapper implements Mapper
     private const VERSION = 2;
     private const DETAILS = ['name', 'displayId', 'mobile', 'fax', 'tollFree', 'website', 'internalNotes', 'currency', 'shippingDetails', 'isArchived', 'wave_id'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Contact;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $email = Fields::text($node, 'email');

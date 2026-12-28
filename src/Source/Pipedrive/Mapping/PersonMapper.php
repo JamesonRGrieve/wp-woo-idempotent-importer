@@ -30,16 +30,19 @@ final class PersonMapper implements Mapper
     private const OPTED_OUT = ['unsubscribed', 'archived'];
     private const DETAILS = ['emails', 'phones', 'job_title', 'notes', 'im', 'owner_id', 'visible_to', 'marketing_status'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Contact;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $email = Fields::primary($node, 'emails');

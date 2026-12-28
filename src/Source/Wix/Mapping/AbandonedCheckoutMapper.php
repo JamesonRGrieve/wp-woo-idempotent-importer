@@ -17,17 +17,20 @@ final class AbandonedCheckoutMapper implements Mapper
     private const VERSION = 1;
     private const ABANDONED = 'ABANDONED';
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Cart;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
     /** Null for a checkout that was completed later, or whose visitor left no email address. */
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         $email = strtolower($node->child('buyerInfo')?->optionalString('email') ?? '');

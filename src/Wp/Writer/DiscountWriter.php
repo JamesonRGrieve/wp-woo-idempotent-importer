@@ -31,11 +31,13 @@ final class DiscountWriter implements Writer
 
     public function __construct(private readonly Targets $targets, private readonly DiscountRules $rules) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Discount;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -72,11 +74,13 @@ final class DiscountWriter implements Writer
         return $ids[0] ?? 0;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return $targetId === 0 || get_post($targetId) !== null;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         $this->retireRemovedCodes($link->gid, []);

@@ -24,16 +24,19 @@ final class PageMapper implements Mapper
     private const VERSION = 1;
     private const CONTENT_OVERRIDES = ['Plain Text', 'Rich Text'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Page;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $html = [];

@@ -29,11 +29,13 @@ final class PlanMapper implements Mapper
         'YEAR' => SellingPlanContract::YEAR,
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::SellingPlan;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
@@ -74,6 +76,7 @@ final class PlanMapper implements Mapper
         return [self::INTERVALS[$interval] ?? throw new Unsupported("{$what} recurs every {$interval}, which no selling plan can."), $count];
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $product = $node->requiredChild('product');

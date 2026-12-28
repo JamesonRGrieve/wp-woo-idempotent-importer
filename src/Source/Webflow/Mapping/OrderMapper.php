@@ -44,16 +44,19 @@ final class OrderMapper implements Mapper
         'shippingTrackingURL', 'isShippingRequired', 'metadata', 'isCustomerDeleted',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Order;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $orderId = Fields::sourceId($node);

@@ -41,11 +41,13 @@ final class LoyaltyWriter implements Writer
         private readonly string $storeCountry,
     ) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::LoyaltyAccount;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -102,12 +104,14 @@ final class LoyaltyWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return $this->accounts->byId($targetId) !== null;
     }
 
     /** Gone at the source: the Square account and its points stay; it is kept here, marked retired. */
+    #[\Override]
     public function retire(Link $link): void
     {
         $account = $this->accounts->byId($link->targetId);

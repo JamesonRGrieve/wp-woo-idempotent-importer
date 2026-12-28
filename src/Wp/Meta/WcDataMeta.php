@@ -13,16 +13,19 @@ final readonly class WcDataMeta implements MetaTarget
 {
     public function __construct(private WC_Data $object) {}
 
+    #[\Override]
     public function get(string $key): mixed
     {
         return $this->object->get_meta($key);
     }
 
+    #[\Override]
     public function set(string $key, string|array $value): void
     {
         $this->object->update_meta_data($key, $value);
     }
 
+    #[\Override]
     public function delete(string $key): void
     {
         $this->object->delete_meta_data($key);

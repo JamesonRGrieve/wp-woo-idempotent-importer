@@ -37,11 +37,13 @@ final class ContactWriter implements Writer
 
     public function __construct(private readonly Targets $targets) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Contact;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         FluentCrm::require();
@@ -76,6 +78,7 @@ final class ContactWriter implements Writer
         return $id;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return defined('FLUENTCRM') && FluentCrm::contact($targetId) !== null;
@@ -85,6 +88,7 @@ final class ContactWriter implements Writer
      * Marks the contact, unless another mirrored record has since adopted it (a converted lead's contact, the same
      * person in another source): the contact is that record's now, and alive.
      */
+    #[\Override]
     public function retire(Link $link): void
     {
         $meta = new FluentMeta(Kind::Contact, $link->targetId);

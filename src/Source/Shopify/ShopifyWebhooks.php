@@ -20,11 +20,13 @@ final class ShopifyWebhooks implements WebhookReceiver
     /** @param \Closure(): string $secret */
     public function __construct(private readonly \Closure $secret) {}
 
+    #[\Override]
     public function isAuthentic(string $rawBody, \Closure $header, string $url): bool
     {
         return (new WebhookVerifier(($this->secret)()))->isAuthentic($rawBody, $header(self::HMAC_HEADER));
     }
 
+    #[\Override]
     public function events(\Closure $header, array $payload): array
     {
         $event = WebhookTopics::resolve($header(self::TOPIC_HEADER), $payload);

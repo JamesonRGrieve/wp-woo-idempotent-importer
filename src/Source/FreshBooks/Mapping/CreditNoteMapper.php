@@ -22,16 +22,19 @@ final class CreditNoteMapper implements Mapper
 {
     private const VERSION = 1;
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Return;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): ?Desired
     {
         $number = Fields::text($node, 'credit_number') ?? (string) $node->int('creditid');

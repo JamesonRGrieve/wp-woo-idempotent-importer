@@ -53,16 +53,19 @@ final class OrderMapper implements Mapper
         'isCompany', 'companyName', 'companyCoCNumber', 'companyVatNumber', 'newsletterSubscribed', 'weight',
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Order;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $first = Fields::text($node, 'firstname');

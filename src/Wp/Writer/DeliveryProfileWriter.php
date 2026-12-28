@@ -34,11 +34,13 @@ final class DeliveryProfileWriter implements Writer
 
     public function __construct(private readonly Targets $targets, private readonly wpdb $db) {}
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::DeliveryProfile;
     }
 
+    #[\Override]
     public function write(Desired $desired, ?Link $existing): int
     {
         $f = Values::of($desired);
@@ -63,11 +65,13 @@ final class DeliveryProfileWriter implements Writer
         return self::NO_OBJECT;
     }
 
+    #[\Override]
     public function exists(int $targetId): bool
     {
         return true;
     }
 
+    #[\Override]
     public function retire(Link $link): void
     {
         foreach ($this->targets->links->withPrefix(Kind::ShippingZone, $link->gid . self::ZONE_SEPARATOR) as $zoneLink) {

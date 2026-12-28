@@ -24,16 +24,19 @@ final class DealMapper implements Mapper
     private const VERSION = 1;
     private const NATIVE = ['Deal_Name', 'Description', 'Stage', 'Pipeline', 'Amount', 'Currency', 'Closing_Date', 'Contact_Name', 'Account_Name', 'Owner'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::CrmDeal;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $stage = Fields::text($node, 'Stage') ?? '';

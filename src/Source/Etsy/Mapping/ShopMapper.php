@@ -30,16 +30,19 @@ final class ShopMapper implements Mapper
         'policy_privacy' => ['Privacy policy', 'privacy'],
     ];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Shop;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $shopId = $node->int('shop_id');

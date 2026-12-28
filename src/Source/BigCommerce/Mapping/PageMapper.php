@@ -26,16 +26,19 @@ final class PageMapper implements Mapper
     private const CONTENT_TYPES = ['page', 'raw'];
     private const DETAILS = ['type', 'parent_id', 'sort_order', 'is_homepage', 'is_customers_only', 'channel_id', 'content_type', 'search_keywords', 'meta_keywords'];
 
+    #[\Override]
     public function kind(): Kind
     {
         return Kind::Page;
     }
 
+    #[\Override]
     public function version(): int
     {
         return self::VERSION;
     }
 
+    #[\Override]
     public function map(Node $node): Desired
     {
         $name = $node->string('name');
