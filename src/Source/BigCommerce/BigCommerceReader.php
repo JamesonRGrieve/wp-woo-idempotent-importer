@@ -193,7 +193,7 @@ final class BigCommerceReader implements SourceReader
             $labels = array_filter(array_map(
                 static fn(array $fields): ?string => $fields['label'] ?? null,
                 $this->admin->translations(AdminApi::OPTION_VALUES, $values, $language),
-            ), is_string(...));
+            ), static fn(?string $label): bool => $label !== null);
             foreach ($originals->nodes as $index => $original) {
                 $raw = [...$original->raw(), ...array_intersect_key($words[$ids[$index]] ?? [], array_flip(self::TRANSLATED))];
                 if ($isProduct) {
@@ -468,7 +468,7 @@ final class BigCommerceReader implements SourceReader
     /** Legacy coupons, then promotions; the cursor is "<phase>:<page>". */
     private function discounts(?string $cursor): Page
     {
-        [$phase, $page] = $cursor === null ? [self::PHASE_COUPONS, ''] : array_pad(explode(self::CURSOR_SEPARATOR, $cursor, 2), 2, '');
+        [$phase, $page] = array_pad(explode(self::CURSOR_SEPARATOR, $cursor ?? self::PHASE_COUPONS, 2), 2, '');
         $page = $page === '' ? null : $page;
         if ($phase === self::PHASE_COUPONS) {
             [$coupons, $next] = $this->v2Page('/v2/coupons', ['exclude_type' => 'promotion'], $page);
@@ -619,7 +619,7 @@ final class BigCommerceReader implements SourceReader
      */
     private function giftCertificates(?string $cursor): Page
     {
-        [$phase, $page] = $cursor === null ? [self::PHASE_CERTIFICATES, ''] : array_pad(explode(self::CURSOR_SEPARATOR, $cursor, 2), 2, '');
+        [$phase, $page] = array_pad(explode(self::CURSOR_SEPARATOR, $cursor ?? self::PHASE_CERTIFICATES, 2), 2, '');
         $page = $page === '' ? null : $page;
         if ($phase === self::PHASE_CERTIFICATES) {
             [$certificates, $next] = $this->v2Page('/v2/gift_certificates', [], $page);
@@ -800,14 +800,12 @@ final class BigCommerceReader implements SourceReader
     /** The type part of an identity (`gid://bigcommerce/<Type>/<id>`). */
     private static function type(string $gid): string
     {
-        $parts = explode('/', $gid);
-
-        return $parts[count($parts) - 2] ?? '';
+        return array_slice(explode('/', $gid), -2, 1)[0] ?? '';
     }
 
     private static function numericId(string $gid): string
     {
-        $id = substr($gid, strrpos($gid, '/') + 1);
+        $id = Identity::sourceId($gid);
 
         return preg_match('/^\d+$/', $id) === 1 ? $id : throw new SourceError("Not a BigCommerce identity: {$gid}");
     }

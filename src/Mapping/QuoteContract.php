@@ -70,6 +70,18 @@ final class QuoteContract
             $amounts[$index] = Decimal::subtract($amount, $share);
         }
 
-        return array_map(static fn(array $line, string $amount): array => [...$line, 'amount' => $amount], $lines, $amounts);
+        return array_map(self::withAmount(...), $lines, $amounts);
+    }
+
+    /**
+     * @param array{type: string, product_gid: ?string, variant_gid: ?string, name: string, quantity: string, price: string, amount: string, taxable: bool} $line
+     *
+     * @return array{type: string, product_gid: ?string, variant_gid: ?string, name: string, quantity: string, price: string, amount: string, taxable: bool}
+     */
+    private static function withAmount(array $line, string $amount): array
+    {
+        $line['amount'] = $amount;
+
+        return $line;
     }
 }

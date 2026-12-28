@@ -167,10 +167,15 @@ final class WebflowAdapter implements Adapter, ConnectsByOAuth
         return new OAuthConnection(self::TOKENS, fn(): OAuthApp => new OAuthApp(
             $this->label(),
             self::AUTHORIZE_URL,
-            (Credentials::constant(self::ENDPOINT_OVERRIDE) === null ? self::TOKEN_URL : Credentials::constant(self::ENDPOINT_OVERRIDE) . '/oauth/access_token'),
+            self::tokenUrl(Credentials::constant(self::ENDPOINT_OVERRIDE)),
             Credentials::get(self::CLIENT_ID),
             Credentials::get(self::CLIENT_SECRET),
             self::SCOPES,
         ));
+    }
+
+    private static function tokenUrl(?string $endpoint): string
+    {
+        return $endpoint === null ? self::TOKEN_URL : "{$endpoint}/oauth/access_token";
     }
 }

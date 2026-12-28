@@ -40,7 +40,6 @@ final class SellingPlanWriter implements Writer
             throw new Unsupported('a selling plan; activate wp-woo-selling-plans to sell by subscription.');
         }
         $f = Values::of($desired);
-        $discount = $f->raw('discount');
         $fixed = $f->nullableString('fixed_price');
         try {
             return Plans::upsert($desired->gid, new Plan(
@@ -48,7 +47,7 @@ final class SellingPlanWriter implements Writer
                 Interval::from($f->string('interval')),
                 $f->int('count'),
                 $f->int('trial_days'),
-                is_float($discount) || is_int($discount) ? (float) $discount : 0.0,
+                $f->amount('discount'),
                 $fixed === null ? null : (float) $fixed,
                 $f->nullableInt('max_cycles'),
                 [

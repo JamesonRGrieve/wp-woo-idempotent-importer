@@ -85,6 +85,7 @@ final class OrderMapper implements Mapper
         );
         $email = $recipient?->optionalString('email_address');
         $tenders = $node->list('tenders');
+        $tender = $tenders[0] ?? null;
         [$shipping, $shippingTotal, $charges] = self::serviceCharges($node, $taxes);
         $refunds = array_values(array_filter($node->list('refunds'), static fn(Node $refund): bool => in_array($refund->string('status'), self::MIRRORED_REFUND_STATUSES, true)));
         $customerId = $node->optionalString('customer_id');
@@ -118,7 +119,7 @@ final class OrderMapper implements Mapper
             'reference_id' => $node->optionalString('reference_id'),
             'ticket_name' => $node->optionalString('ticket_name'),
             'payment_method_title' => $tenders === [] ? null : 'Square (' . implode(', ', array_values(array_unique(array_map(static fn(Node $tender): string => $tender->string('type'), $tenders)))) . ')',
-            'transaction_id' => $tenders === [] ? null : $tenders[0]->optionalString('payment_id') ?? $tenders[0]->optionalString('id'),
+            'transaction_id' => $tender?->optionalString('payment_id') ?? $tender?->optionalString('id'),
             'fees' => [...$charges, ...self::adjustments($node)],
             'discounts' => array_map(static fn(Node $discount): array => [
                 'name' => $discount->optionalString('name'),
@@ -221,7 +222,7 @@ final class OrderMapper implements Mapper
             'name' => $line->optionalString('name') ?? $line->optionalString('variation_name') ?? '',
             'gift_card' => $line->optionalString('item_type') === self::GIFT_CARD,
             'product_gid' => $itemId === null ? null : Fields::itemId($itemId),
-            'variant_gid' => $itemId === null ? null : Fields::variationId($variationId),
+            'variant_gid' => $variationId === null || $itemId === null ? null : Fields::variationId($variationId),
             'sku' => null,
             'quantity' => Fields::wholeQuantity($line->string('quantity'), "Line \"{$line->optionalString('name')}\""),
             'taxable' => $line->list('applied_taxes') !== [],

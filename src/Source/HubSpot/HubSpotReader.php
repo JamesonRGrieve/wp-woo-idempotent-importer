@@ -137,7 +137,11 @@ final class HubSpotReader implements SourceReader
             Kind::Order => 'orders',
             default => throw new SourceError("HubSpot can't read a single {$kind->value}."),
         };
-        $associations = ['contacts' => ['companies'], 'orders' => ['contacts', 'line_items']][$type] ?? [];
+        $associations = match ($type) {
+            'contacts' => ['companies'],
+            'orders' => ['contacts', 'line_items'],
+            default => [],
+        };
         $object = $this->client->get("/crm/v3/objects/{$type}/" . rawurlencode(Identity::sourceId($gid)), $this->query($type, $associations));
 
         return $object === null ? null : $this->assemble($type, $object);
@@ -337,7 +341,7 @@ final class HubSpotReader implements SourceReader
             }
         }
         if ($page->hasNextPage) {
-            return new Page($nodes, true, $index . self::CURSOR_SEPARATOR . $page->endCursor);
+            return new Page($nodes, true, $index . self::CURSOR_SEPARATOR . ($page->endCursor ?? ''));
         }
         $more = isset(self::ENGAGEMENT_TYPES[$index + 1]);
 

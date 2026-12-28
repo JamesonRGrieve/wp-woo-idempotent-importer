@@ -11,6 +11,7 @@ use IdempotentImporter\Mapping\Times;
 use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Support\Decimal;
+use IdempotentImporter\Support\Read;
 
 /**
  * Field readers shared by the QuickBooks Online mappers. Records are Intuit's data model as JSON: a reference is
@@ -35,9 +36,7 @@ final class Fields
 
     public static function text(Node $node, string $field): ?string
     {
-        $value = $node->raw()[$field] ?? null;
-
-        return is_string($value) && trim($value) !== '' ? trim($value) : null;
+        return Read::filled(trim(Read::string($node->raw()[$field] ?? null) ?? ''));
     }
 
     /** An amount, exact; null when absent. */

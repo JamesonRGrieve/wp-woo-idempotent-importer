@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Wp\Meta;
 
 use IdempotentImporter\Mapping\Values;
+use IdempotentImporter\Support\Read;
 
 /**
  * Writes the importer's meta onto any WordPress object: the Shopify identity, mapped scalar fields, and
@@ -31,14 +32,11 @@ final class MetaSync
      */
     public static function mirror(MetaTarget $target, string $gid, Values $fields, array $consumed): void
     {
-        $values = [self::GID => $gid, self::DELETED => null];
-        foreach ($fields->all() as $field => $value) {
-            $field = (string) $field;
-            if ($field !== self::METAFIELDS_FIELD && !in_array($field, $consumed, true)) {
-                $values[self::FIELD_PREFIX . $field] = $value === [] ? null : $value;
-            }
+        self::fields($target, [self::GID => $gid, self::DELETED => null]);
+        $mirrored = array_diff_key($fields->all(), array_flip([self::METAFIELDS_FIELD, ...$consumed]));
+        foreach (array_keys($mirrored) as $field) {
+            self::field($target, self::FIELD_PREFIX . $field, $mirrored[$field] === [] ? null : $mirrored[$field]);
         }
-        self::fields($target, $values);
         self::metafields($target, $fields->metafields());
     }
 
@@ -49,12 +47,8 @@ final class MetaSync
      */
     public static function fields(MetaTarget $target, array $values): void
     {
-        foreach ($values as $key => $value) {
-            if ($value === null) {
-                $target->delete($key);
-            } else {
-                $target->set($key, self::storable($value));
-            }
+        foreach (array_keys($values) as $key) {
+            self::field($target, $key, $values[$key]);
         }
     }
 
@@ -76,8 +70,7 @@ final class MetaSync
     /** @param array<string, array{type: string, value: string}> $metafields "<namespace>.<key>" => typed value */
     public static function metafields(MetaTarget $target, array $metafields): void
     {
-        $previous = $target->get(self::METAFIELD_KEYS);
-        $previous = is_array($previous) ? array_filter($previous, is_string(...)) : [];
+        $previous = Read::strings($target->get(self::METAFIELD_KEYS));
         foreach (array_diff($previous, array_keys($metafields)) as $removed) {
             $target->delete(self::METAFIELD_PREFIX . $removed);
         }
@@ -99,15 +92,23 @@ final class MetaSync
      */
     public static function readMetafields(MetaTarget $target): array
     {
-        $keys = $target->get(self::METAFIELD_KEYS);
         $metafields = [];
-        foreach (is_array($keys) ? $keys : [] as $name) {
-            $value = is_string($name) ? $target->get(self::METAFIELD_PREFIX . $name) : null;
-            if (is_string($name) && is_scalar($value)) {
-                $metafields[$name] = (string) $value;
+        foreach (Read::strings($target->get(self::METAFIELD_KEYS)) as $name) {
+            $value = Read::scalar($target->get(self::METAFIELD_PREFIX . $name));
+            if ($value !== null) {
+                $metafields[$name] = $value;
             }
         }
 
         return $metafields;
+    }
+
+    private static function field(MetaTarget $target, string $key, mixed $value): void
+    {
+        if ($value === null) {
+            $target->delete($key);
+        } else {
+            $target->set($key, self::storable($value));
+        }
     }
 }

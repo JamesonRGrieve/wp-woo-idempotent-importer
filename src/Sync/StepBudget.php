@@ -26,6 +26,6 @@ final class StepBudget
      */
     public static function of(int $limit, float $used): float
     {
-        return $limit <= 0 ? self::SECONDS : min(self::SECONDS, max(0.0, $limit * self::SHARE - $used));
+        return $limit <= 0 ? self::SECONDS : min(self::SECONDS, max(0.0, (float) $limit * self::SHARE - $used));
     }
 }

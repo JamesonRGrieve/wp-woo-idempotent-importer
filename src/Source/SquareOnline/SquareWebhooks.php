@@ -10,6 +10,7 @@ use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\SquareOnline\Mapping\Fields;
 use IdempotentImporter\Source\WebhookEvent;
 use IdempotentImporter\Source\WebhookReceiver;
+use IdempotentImporter\Support\Read;
 
 /**
  * Square's webhooks. Square signs each notification with the subscription's signature key:
@@ -55,12 +56,12 @@ final class SquareWebhooks implements WebhookReceiver
     #[\Override]
     public function events(\Closure $header, array $payload): array
     {
-        $type = is_string($payload['type'] ?? null) ? $payload['type'] : '';
-        $data = is_array($payload['data'] ?? null) ? $payload['data'] : [];
+        $type = Read::string($payload['type'] ?? null) ?? '';
+        $data = Read::array($payload['data'] ?? null);
         if (array_key_exists($type, self::ORDER_EVENTS)) {
             $path = self::ORDER_EVENTS[$type];
-            $orderId = $path === null ? ($data['id'] ?? null) : self::at($data, $path);
-            if (!is_string($orderId) || $orderId === '') {
+            $orderId = Read::filled($path === null ? $data['id'] ?? null : self::at($data, $path));
+            if ($orderId === null) {
                 return [];
             }
 
@@ -69,8 +70,8 @@ final class SquareWebhooks implements WebhookReceiver
                 new WebhookEvent(Kind::Return, Fields::id('Return', $orderId), false),
             ];
         }
-        $customerId = $data['id'] ?? null;
-        if (isset(self::CUSTOMER_EVENTS[$type]) && is_string($customerId) && $customerId !== '') {
+        $customerId = Read::filled($data['id'] ?? null);
+        if (isset(self::CUSTOMER_EVENTS[$type]) && $customerId !== null) {
             return [new WebhookEvent(Kind::Customer, Fields::id('Customer', $customerId), self::CUSTOMER_EVENTS[$type])];
         }
 
@@ -83,14 +84,11 @@ final class SquareWebhooks implements WebhookReceiver
      */
     private static function at(array $data, array $path): mixed
     {
-        $value = $data;
+        $last = array_pop($path);
         foreach ($path as $key) {
-            if (!is_array($value) || !array_key_exists($key, $value)) {
-                return null;
-            }
-            $value = $value[$key];
+            $data = Read::array($data[$key] ?? null);
         }
 
-        return $value;
+        return $last === null ? $data : $data[$last] ?? null;
     }
 }

@@ -257,7 +257,7 @@ final class PipedriveReader implements SourceReader
             $nodes = [...$nodes, ...self::perOwner('Activity', $activity, 'activity', [$activity->optionalInt('person_id'), ...$people], $activity->optionalInt('org_id'))];
         }
 
-        return new Page($nodes, $page->hasNextPage, $page->hasNextPage ? '1' . self::CURSOR_SEPARATOR . $page->endCursor : null);
+        return new Page($nodes, $page->hasNextPage, $page->hasNextPage ? '1' . self::CURSOR_SEPARATOR . ($page->endCursor ?? '') : null);
     }
 
     /**
@@ -295,7 +295,7 @@ final class PipedriveReader implements SourceReader
         }
         $page = $this->v2('/activities', $inner === '' ? null : $inner, [...$updated, 'done' => $done], fn(Node $activity): Node => $this->owned('Activity', $activity));
         if ($page->hasNextPage) {
-            return new Page($page->nodes, true, $phase . self::CURSOR_SEPARATOR . $page->endCursor);
+            return new Page($page->nodes, true, $phase . self::CURSOR_SEPARATOR . ($page->endCursor ?? ''));
         }
         $more = isset(self::ACTIVITY_PHASES[$phase + 1]);
 

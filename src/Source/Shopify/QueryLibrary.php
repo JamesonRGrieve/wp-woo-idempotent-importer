@@ -42,7 +42,8 @@ final class QueryLibrary
     {
         $bodies = [];
         $sizes = [];
-        foreach (glob($directory . '/operations/*.graphql') ?: [] as $file) {
+        $files = glob($directory . '/operations/*.graphql');
+        foreach ($files === false ? [] : $files as $file) {
             $bodies[basename($file, '.graphql')] = $this->read('operations/' . basename($file));
         }
         foreach ($sources as $source) {

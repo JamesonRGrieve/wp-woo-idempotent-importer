@@ -22,8 +22,8 @@ final class RunCounts
             if (!is_string($kind) || !is_array($outcomes)) {
                 continue;
             }
-            foreach ($outcomes as $outcome => $count) {
-                if (is_string($outcome) && is_int($count)) {
+            foreach (array_filter($outcomes, static fn(mixed $count): bool => is_int($count)) as $outcome => $count) {
+                if (is_string($outcome)) {
                     $counts[$kind][$outcome] = $count;
                 }
             }

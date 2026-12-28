@@ -146,9 +146,9 @@ final class InvoiceMapper implements Mapper
         $taxLines = [];
         foreach ($bases as $name => $amounts) {
             $tax = Decimal::round(Decimal::shift(Decimal::product(Decimal::product(Decimal::sum($amounts), $kept), $percents[$name]), -2 * self::PERCENT_PLACES), self::MONEY_PLACES);
-            $taxLines[] = ['title' => $name, 'rate' => Decimal::shift($percents[$name], -self::PERCENT_PLACES), 'order_amount' => $tax];
+            $taxLines[] = ['title' => "{$name}", 'rate' => Decimal::shift($percents[$name], -self::PERCENT_PLACES), 'order_amount' => $tax];
         }
-        $figured = Decimal::sum(array_map(static fn(array $line): string => (string) $line['order_amount'], $taxLines));
+        $figured = Decimal::sum(array_map(static fn(array $line): string => $line['order_amount'], $taxLines));
         if (Decimal::compare($figured, $taxTotal) === 0) {
             return [$taxLines, []];
         }

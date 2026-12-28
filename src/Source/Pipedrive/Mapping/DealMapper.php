@@ -44,7 +44,6 @@ final class DealMapper implements Mapper
             return null;
         }
         $outcome = self::OUTCOMES[$node->optionalString('status') ?? ''] ?? null;
-        $value = $node->raw()['value'] ?? null;
         $person = $node->optionalInt('person_id');
         $organization = $node->optionalInt('org_id');
 
@@ -56,7 +55,7 @@ final class DealMapper implements Mapper
             '',
             $outcome,
             $outcome !== null,
-            is_int($value) || is_float($value) ? Decimal::of($value) : null,
+            self::amount($node->raw()['value'] ?? null),
             $node->optionalString('currency'),
             $node->optionalString('expected_close_date'),
             null,
@@ -69,5 +68,10 @@ final class DealMapper implements Mapper
                 'deal' => array_filter($node->only(self::DETAILS), static fn(mixed $value): bool => $value !== null && $value !== [] && $value !== ''),
             ],
         );
+    }
+
+    private static function amount(mixed $value): ?string
+    {
+        return is_int($value) || is_float($value) ? Decimal::of($value) : null;
     }
 }

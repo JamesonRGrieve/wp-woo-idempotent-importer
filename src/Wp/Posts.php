@@ -16,11 +16,19 @@ use WP_Post;
  */
 final class Posts
 {
-    /** @param PostFields $fields */
-    public static function upsert(string $postType, ?int $existingId, array $fields): int
+    /**
+     * @param PostFields $fields
+     * @param array{post_date?: string, post_date_gmt?: string} $dates from dates() or keptDates()
+     */
+    public static function upsert(string $postType, ?int $existingId, array $fields, array $dates = []): int
     {
         $existing = $existingId === null ? null : get_post($existingId);
-        $args = ['post_type' => $postType, ...$fields];
+        $args = $fields;
+        $args['post_type'] = $postType;
+        if (isset($dates['post_date'], $dates['post_date_gmt'])) {
+            $args['post_date'] = $dates['post_date'];
+            $args['post_date_gmt'] = $dates['post_date_gmt'];
+        }
         if ($existing instanceof WP_Post && $existing->post_type === $postType) {
             $args['ID'] = $existing->ID;
         }

@@ -140,7 +140,7 @@ final class ProductMapper implements Mapper
         $price = ($combinationId === null ? PlanMapper::oncePrice($product) : null) ?? $source->optionalDecimal('price') ?? $product->decimal('price');
         $compareTo = Fields::setAmount($source, 'compareToPrice');
         [$regular, $sale] = $compareTo !== null && Decimal::compare($compareTo, $price) > 0 ? [$compareTo, $price] : [$price, null];
-        $unlimited = $source->raw()['unlimited'] ?? $product->raw()['unlimited'] ?? true;
+        $unlimited = ($source->raw()['unlimited'] ?? $product->raw()['unlimited'] ?? true) === true;
         $weight = Fields::setAmount($source, 'weight') ?? ($combinationId === null ? null : Fields::setAmount($product, 'weight'));
         $outOfStock = $source->optionalString('outOfStockVisibilityBehaviour') ?? $product->optionalString('outOfStockVisibilityBehaviour');
 
@@ -156,8 +156,8 @@ final class ProductMapper implements Mapper
             'weight' => $unit === null || $weight === null ? null : ['value' => Decimal::normalise($weight), 'unit' => $unit],
             'virtual' => ($product->raw()['isShippingRequired'] ?? true) === false,
             'taxable' => ($product->child('tax')?->raw()['taxable'] ?? true) !== false,
-            'manage_stock' => $unlimited !== true,
-            'stock_quantity' => $unlimited === true ? null : $source->optionalInt('quantity') ?? 0,
+            'manage_stock' => !$unlimited,
+            'stock_quantity' => $unlimited ? null : $source->optionalInt('quantity') ?? 0,
             'backorders' => $outOfStock === self::PREORDER,
             'image' => $combinationId === null ? null : $source->optionalString('originalImageUrl'),
             'options' => $options,

@@ -57,7 +57,7 @@ final class BlogMapper implements Mapper
             'name' => $node->string('label'),
             'slug' => $node->string('slug'),
             'description_html' => Fields::textHtml($node->optionalString('description')),
-            'image' => $url === null ? null : ['url' => $url, 'alt' => $cover->optionalString('altText')],
+            'image' => $cover === null || $url === null ? null : ['url' => $url, 'alt' => $cover->optionalString('altText')],
             'seo' => Fields::seo($node->child('seoData')),
             'category' => $node->only(self::DETAILS),
         ], Fields::legacyPaths($node->child('url')?->optionalString('path')));

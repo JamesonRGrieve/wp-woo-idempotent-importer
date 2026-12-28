@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Source\OAuth2;
 
+use IdempotentImporter\Support\Read;
+
 /**
  * The tokens of a connected account: the access token, the refresh token (null when the vendor issues tokens
  * that don't expire), when the access token expires (Unix time; null when it doesn't), and what else the
@@ -49,15 +51,11 @@ final readonly class TokenSet
         if (!is_string($access) || $access === '') {
             return null;
         }
-        $refresh = $data['refresh_token'] ?? null;
-        $expires = $data['expires_at'] ?? null;
         $extras = [];
-        foreach (is_array($data['extras'] ?? null) ? $data['extras'] : [] as $name => $value) {
-            if (is_string($value)) {
-                $extras[(string) $name] = $value;
-            }
+        foreach (Read::strings($data['extras'] ?? null) as $name => $value) {
+            $extras[(string) $name] = $value;
         }
 
-        return new self($access, is_string($refresh) && $refresh !== '' ? $refresh : null, is_int($expires) ? $expires : null, $extras);
+        return new self($access, Read::filled($data['refresh_token'] ?? null), Read::whole($data['expires_at'] ?? null), $extras);
     }
 }

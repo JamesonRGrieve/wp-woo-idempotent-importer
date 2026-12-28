@@ -17,6 +17,7 @@ use IdempotentImporter\Source\Magento\MagentoAdapter;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Support\Decimal;
+use IdempotentImporter\Support\Read;
 
 /** Field readers shared by the Magento mappers, so each Magento shape is translated in exactly one place. */
 final class Fields
@@ -80,7 +81,7 @@ final class Fields
             return null;
         }
         try {
-            $start = new DateTimeImmutable(substr($date, 0, 10) . ' 00:00:00', new DateTimeZone($timezone ?? 'UTC'));
+            $start = new DateTimeImmutable(substr($date, 0, 10) . ' 00:00:00', new DateTimeZone($timezone === null || $timezone === '' ? 'UTC' : $timezone));
         } catch (Exception) {
             throw new SourceError("{$date} in {$timezone} is not a date.");
         }
@@ -96,9 +97,7 @@ final class Fields
     /** The Magento id of a node the reader identified (the last part of its identity). */
     public static function sourceId(Node $node): string
     {
-        $gid = $node->id();
-
-        return substr($gid, strrpos($gid, '/') + 1);
+        return Identity::sourceId($node->id());
     }
 
     public static function productId(int $productId): string
@@ -128,20 +127,18 @@ final class Fields
      */
     public static function customAttributes(Node $node): array
     {
-        $attributes = [];
-        foreach ($node->list('custom_attributes') as $attribute) {
-            $attributes[$attribute->string('attribute_code')] = $attribute->raw()['value'] ?? null;
-        }
+        $attributes = $node->list('custom_attributes');
 
-        return $attributes;
+        return array_combine(
+            array_map(static fn(Node $attribute): string => $attribute->string('attribute_code'), $attributes),
+            array_map(static fn(Node $attribute): mixed => $attribute->raw()['value'] ?? null, $attributes),
+        );
     }
 
     /** @param array<string, mixed> $attributes */
     public static function attribute(array $attributes, string $code): ?string
     {
-        $value = $attributes[$code] ?? null;
-
-        return is_string($value) && $value !== '' ? $value : null;
+        return Read::filled($attributes[$code] ?? null);
     }
 
     /** The old storefront path of a url key or url path ("outerwear/rain-jackets" → "/outerwear/rain-jackets.html"). */

@@ -72,7 +72,6 @@ final class Composites
     private static function component(string $gid, Values $component): Component
     {
         $default = $component->nullableString('default');
-        $discount = $component->raw('discount');
 
         return new Component(
             $component->string('key'),
@@ -81,7 +80,7 @@ final class Composites
             $component->bool('optional'),
             $component->int('quantity'),
             default: $default === null ? null : self::product($gid, $default),
-            discount: is_float($discount) || is_int($discount) ? (float) $discount : 0.0,
+            discount: $component->amount('discount'),
         );
     }
 

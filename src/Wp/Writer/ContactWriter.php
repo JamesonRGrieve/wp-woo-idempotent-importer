@@ -92,8 +92,7 @@ final class ContactWriter implements Writer
     public function retire(Link $link): void
     {
         $meta = new FluentMeta(Kind::Contact, $link->targetId);
-        $owner = $meta->get(MetaSync::GID);
-        if ($owner === null || $owner === '' || $owner === $link->gid) {
+        if (in_array($meta->get(MetaSync::GID), [null, '', $link->gid], true)) {
             Retirement::mark($meta);
         }
     }

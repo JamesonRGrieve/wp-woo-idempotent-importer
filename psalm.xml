@@ -23,6 +23,7 @@
         <file name="vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php"/>
         <file name="vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php"/>
         <file name="vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php"/>
+        <file name="stubs/psalm/wordpress.php"/>
         <file name="stubs/wp-woo-catalog-mode.php"/>
         <file name="stubs/wp-woo-pre-orders.php"/>
         <file name="stubs/wp-woo-bundles.php"/>

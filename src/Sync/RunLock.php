@@ -6,6 +6,9 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Sync;
 
+use IdempotentImporter\Support\Read;
+use IdempotentImporter\Wp\Options;
+
 /**
  * One run at a time. add_option is atomic (the option name is unique), so only one caller can take a
  * free lock; a lock whose holder stopped refreshing it expires.
@@ -21,8 +24,8 @@ final class RunLock
         if (add_option(self::OPTION, $lock, '', false)) {
             return true;
         }
-        $current = get_option(self::OPTION);
-        if (is_array($current) && is_int($current['expires'] ?? null) && $current['expires'] < time()) {
+        $expires = Read::whole(Options::array(self::OPTION)['expires'] ?? null);
+        if ($expires !== null && $expires < time()) {
             update_option(self::OPTION, $lock, false);
 
             return true;
@@ -54,11 +57,9 @@ final class RunLock
     /** @phpstan-impure */
     public function holder(): ?string
     {
-        $current = get_option(self::OPTION);
-        if (!is_array($current) || !is_string($current['run'] ?? null) || !is_int($current['expires'] ?? null)) {
-            return null;
-        }
+        $current = Options::array(self::OPTION);
+        $expires = Read::whole($current['expires'] ?? null);
 
-        return $current['expires'] < time() ? null : $current['run'];
+        return $expires === null || $expires < time() ? null : Read::string($current['run'] ?? null);
     }
 }

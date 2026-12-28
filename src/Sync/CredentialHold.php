@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Sync;
 
+use IdempotentImporter\Support\Read;
+
 /**
  * After a source rejects the credentials, scheduled runs and webhook syncs hold off: every attempt with the
  * same credentials risks the source locking the key or account out. The hold is released when the operator
@@ -31,8 +33,8 @@ final class CredentialHold
         if (!is_array($hold) || ($hold['source'] ?? null) !== $source) {
             return null;
         }
-        $reason = is_string($hold['reason'] ?? null) ? $hold['reason'] : '';
-        $since = is_string($hold['since'] ?? null) ? $hold['since'] : '';
+        $reason = Read::string($hold['reason'] ?? null) ?? '';
+        $since = Read::string($hold['since'] ?? null) ?? '';
 
         return "{$reason} (since {$since} UTC)";
     }

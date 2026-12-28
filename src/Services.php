@@ -41,6 +41,7 @@ use IdempotentImporter\Wp\Companion\StockLocations;
 use IdempotentImporter\Wp\ContentHtml;
 use IdempotentImporter\Wp\Log;
 use IdempotentImporter\Wp\MediaLibrary;
+use IdempotentImporter\Wp\Options;
 use IdempotentImporter\Wp\OwnerUsers;
 use IdempotentImporter\Wp\WpHttpTransport;
 use IdempotentImporter\Wp\Writer\AbandonedCartWriter;
@@ -116,9 +117,7 @@ final class Services
     /** The store's country (WooCommerce's base location, `CA:AB` → `CA`). */
     private static function storeCountry(): string
     {
-        $location = get_option('woocommerce_default_country');
-
-        return is_string($location) ? explode(':', $location)[0] : '';
+        return explode(':', Options::string('woocommerce_default_country'))[0];
     }
 
     /** The key new gift card numbers are derived with: GiftCardWriter::NUMBER_KEY, else WordPress's secure-auth salt. */

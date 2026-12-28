@@ -12,6 +12,7 @@ use FluentBoards\App\Models\Relation;
 use FluentBoards\App\Models\Stage;
 use FluentBoards\App\Models\Task;
 use FluentBoards\App\Services\Constant;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Dates;
 
 /**
@@ -82,16 +83,12 @@ final class FluentBoards
 
     public static function id(Model $model): int
     {
-        $id = $model->getKey();
-
-        return is_numeric($id) ? (int) $id : 0;
+        return Read::int($model->getKey());
     }
 
     public static function string(Model $model, string $attribute): string
     {
-        $value = $model->getAttribute($attribute);
-
-        return is_scalar($value) ? (string) $value : '';
+        return Read::scalar($model->getAttribute($attribute)) ?? '';
     }
 
     /**
@@ -120,9 +117,9 @@ final class FluentBoards
     /** The position after the last task in a stage (FluentBoards orders a stage's tasks by position). */
     public static function nextPosition(int $stageId): string
     {
-        $last = (new Task())->newQuery()->where('stage_id', $stageId)->max('position');
+        $last = Read::number((new Task())->newQuery()->where('stage_id', $stageId)->max('position')) ?? 0.0;
 
-        return number_format((is_numeric($last) ? (float) $last : 0.0) + 1, 2, '.', '');
+        return number_format($last + 1.0, 2, '.', '');
     }
 
     /**
@@ -156,7 +153,11 @@ final class FluentBoards
         return array_values(array_map(static fn(mixed $id): int => is_numeric($id) ? (int) $id : 0, self::relations($type, $objectId)->pluck('foreign_id')->all()));
     }
 
-    /** @return \FluentBoards\Framework\Database\Orm\Builder<Relation> */
+    /**
+     * @return \FluentBoards\Framework\Database\Orm\Builder<Relation>
+     *
+     * @psalm-return \FluentBoards\Framework\Database\Orm\Builder<\FluentBoards\Framework\Database\Orm\Model>
+     */
     private static function relations(string $type, int $objectId): \FluentBoards\Framework\Database\Orm\Builder
     {
         return (new Relation())->newQuery()->where('object_type', $type)->where('object_id', $objectId);

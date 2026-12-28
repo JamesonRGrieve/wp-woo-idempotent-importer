@@ -25,11 +25,11 @@ final readonly class Values
     public function string(string $key): string
     {
         $value = $this->fields[$key] ?? null;
-        if (is_int($value)) {
-            return (string) $value;
+        if (!is_int($value) && !is_string($value)) {
+            throw $this->wrong($key, 'string');
         }
 
-        return is_string($value) ? $value : throw $this->wrong($key, 'string');
+        return (string) $value;
     }
 
     public function nullableString(string $key): ?string
@@ -45,8 +45,11 @@ final readonly class Values
     public function bool(string $key): bool
     {
         $value = $this->fields[$key] ?? null;
+        if (!is_bool($value)) {
+            throw $this->wrong($key, 'bool');
+        }
 
-        return is_bool($value) ? $value : throw $this->wrong($key, 'bool');
+        return $value;
     }
 
     public function int(string $key): int
@@ -62,6 +65,17 @@ final readonly class Values
         }
 
         return $value;
+    }
+
+    /** A field that is a number, as one; 0 when it is none. */
+    public function amount(string $key): float
+    {
+        $value = $this->fields[$key] ?? null;
+        if (!is_int($value) && !is_float($value)) {
+            return 0.0;
+        }
+
+        return (float) $value;
     }
 
     /** @return list<string> */
@@ -121,7 +135,10 @@ final readonly class Values
     {
         $metafields = [];
         foreach ($this->record($key)?->all() ?? [] as $name => $metafield) {
-            $record = is_array($metafield) ? new self($metafield) : throw $this->wrong($key, 'metafields');
+            if (!is_array($metafield)) {
+                throw $this->wrong($key, 'metafields');
+            }
+            $record = new self($metafield);
             $metafields[(string) $name] = ['type' => $record->string('type'), 'value' => $record->string('value')];
         }
 

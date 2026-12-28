@@ -37,7 +37,7 @@ final class AbandonedCheckoutMapper implements Mapper
         $lines = [];
         foreach ($node->list('lineItems') as $item) {
             $catalog = $item->child('catalogReference');
-            $productId = $catalog?->optionalString('appId') === Fields::STORES_APP_ID ? $catalog->optionalString('catalogItemId') : null;
+            $productId = $catalog !== null && $catalog->optionalString('appId') === Fields::STORES_APP_ID ? $catalog->optionalString('catalogItemId') : null;
             $variantId = $catalog?->child('options')?->optionalString('variantId');
             $lines[] = [
                 'product_gid' => $productId === null ? null : Fields::productId($productId),

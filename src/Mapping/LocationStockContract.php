@@ -41,8 +41,17 @@ final class LocationStockContract
         if ($levels === []) {
             return null;
         }
-        usort($levels, static fn(array $a, array $b): int => strcmp($a['key'], $b['key']));
+        usort($levels, self::byKey(...));
 
         return $levels;
+    }
+
+    /**
+     * @param array{key: string, name: string, quantity: int, sellable: bool} $a
+     * @param array{key: string, name: string, quantity: int, sellable: bool} $b
+     */
+    private static function byKey(array $a, array $b): int
+    {
+        return strcmp($a['key'], $b['key']);
     }
 }

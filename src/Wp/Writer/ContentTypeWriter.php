@@ -40,8 +40,7 @@ final class ContentTypeWriter implements Writer
             'post_name' => $f->string('slug'),
             'post_content' => $f->nullableString('description') ?? '',
             'post_status' => 'publish',
-            ...Posts::keptDates($existing?->targetId),
-        ]);
+        ], Posts::keptDates($existing?->targetId));
         $meta = WpMeta::post($id);
         MetaSync::fields($meta, [
             ContentTypes::KEY_META => ContentTypes::key($desired->gid),

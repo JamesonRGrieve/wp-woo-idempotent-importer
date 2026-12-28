@@ -135,7 +135,7 @@ final class CustomerMapper implements Mapper
             }
         }
         $access = $group->child('category_access');
-        $catalog = match ($access?->optionalString('type')) {
+        $catalog = $access === null ? null : match ($access->optionalString('type')) {
             'specific' => array_map(static fn(int $id): string => Fields::categoryId($id), $access->ints('categories')),
             'none' => [],
             default => null,

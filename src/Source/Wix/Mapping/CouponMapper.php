@@ -112,13 +112,14 @@ final class CouponMapper implements Mapper
             throw new Unsupported("\"{$name}\" is a {$scope->string('namespace')} coupon; only Wix Stores coupons apply to the store.");
         }
         $group = $scope->child('group');
+        $kind = $group?->optionalString('name');
         $entityId = $group?->optionalString('entityId');
 
-        return match ($group?->optionalString('name')) {
+        return match ($kind) {
             null => [[], []],
             self::PRODUCT_GROUP => [$entityId === null ? [] : [$entityId], []],
             self::COLLECTION_GROUP => [[], $entityId === null ? [] : [$entityId]],
-            default => throw new Unsupported("\"{$name}\" applies to a {$group->optionalString('name')} group of a {$catalog->name} catalog, which WooCommerce coupons can't target."),
+            default => throw new Unsupported("\"{$name}\" applies to a {$kind} group of a {$catalog->name} catalog, which WooCommerce coupons can't target."),
         };
     }
 }

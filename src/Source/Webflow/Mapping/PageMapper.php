@@ -77,7 +77,7 @@ final class PageMapper implements Mapper
     {
         $asset = $assets?->child($image->optionalString('assetId') ?? '');
         $url = $asset?->optionalString('url');
-        if ($url === null) {
+        if ($asset === null || $url === null) {
             return '';
         }
         $alt = $image->optionalString('alt') ?? $asset->optionalString('alt') ?? '';

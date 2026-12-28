@@ -11,6 +11,7 @@ use FluentCrm\App\Models\CustomContactField;
 use FluentCrm\App\Models\Subscriber;
 use FluentCrm\App\Models\SubscriberMeta;
 use IdempotentImporter\Mapping\Values;
+use IdempotentImporter\Support\Read;
 
 /**
  * A source's custom fields as FluentCRM custom fields: each definition (key, label, type, choices) is added to
@@ -39,13 +40,11 @@ final class CustomFields
     public static function define(bool $ofCompany, string $group, array $fields): array
     {
         $model = $ofCompany ? new CustomCompanyField() : new CustomContactField();
-        $global = $model->getGlobalFields();
-        $existing = is_array($global) && is_array($global['fields'] ?? null) ? array_values($global['fields']) : [];
+        $existing = array_values(Read::array(Read::array($model->getGlobalFields())['fields'] ?? null));
+        $slugs = Read::strings(array_map(static fn(mixed $definition): mixed => Read::array($definition)['slug'] ?? null, $existing));
         $bySlug = [];
-        foreach ($existing as $index => $definition) {
-            if (is_array($definition) && is_string($definition['slug'] ?? null)) {
-                $bySlug[$definition['slug']] = $index;
-            }
+        foreach ($slugs as $index => $slug) {
+            $bySlug[$slug] = (int) $index;
         }
         $changed = false;
         $values = [];
@@ -64,9 +63,9 @@ final class CustomFields
                 $existing[$index] = [...$existing[$index], ...$definition];
                 $changed = true;
             }
-            $raw = $field->raw('value');
+            $empty = in_array($field->raw('value'), [null, '', []], true);
             $values[$slug] = match (true) {
-                $raw === null, $raw === '', $raw === [] => null,
+                $empty => null,
                 in_array($definition['type'], self::MULTIPLE_TYPES, true) => $field->strings('value'),
                 default => $field->string('value'),
             };
@@ -87,12 +86,11 @@ final class CustomFields
     {
         $contactId = FluentCrm::id($contact);
         foreach ($values as $slug => $value) {
-            $row = (new SubscriberMeta())->newQuery()
+            $row = self::stored((new SubscriberMeta())->newQuery()
                 ->where('subscriber_id', $contactId)
                 ->where('object_type', self::CUSTOM_FIELD_TYPE)
                 ->where('key', $slug)
-                ->first();
-            $row = $row instanceof SubscriberMeta ? $row : null;
+                ->first());
             if ($value === null) {
                 $row?->delete();
                 continue;
@@ -127,5 +125,10 @@ final class CustomFields
         }
 
         return $current;
+    }
+
+    private static function stored(mixed $row): ?SubscriberMeta
+    {
+        return $row instanceof SubscriberMeta ? $row : null;
     }
 }

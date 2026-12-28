@@ -20,6 +20,7 @@ use IdempotentImporter\Source\Rest\RestClient;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Source\SourceReader;
 use IdempotentImporter\Source\Webflow\Mapping\Fields;
+use IdempotentImporter\Support\Read;
 
 /**
  * Reads a site from Webflow's Data API v2 (developers.webflow.com/data/reference): `https://api.webflow.com/v2`,
@@ -121,8 +122,8 @@ final class WebflowReader implements SourceReader
             Kind::Customer => new Page($this->customers(), false, null),
             Kind::Order => $this->list("/sites/{$this->siteId}/orders", 'orders', $cursor, static fn(Node $order): Node => self::identified('Order', $order->string('orderId'), $order->raw())),
             Kind::Page => $this->pages($cursor),
-            Kind::Blog => new Page($this->blog() === null ? [] : [self::identified('Collection', $this->blog()->id(), $this->blog()->raw())], false, null),
-            Kind::Article => $this->blog() === null ? new Page([], false, null) : $this->items($this->blog(), $cursor),
+            Kind::Blog => self::blogs($this->blog()),
+            Kind::Article => $this->articles($this->blog(), $cursor),
             Kind::ContentType => new Page(array_map(static fn(Node $collection): Node => self::identified('Collection', $collection->id(), $collection->raw()), $this->contentCollections()), false, null),
             Kind::ContentItem => $this->contentItems($cursor),
             Kind::UrlRedirect => $this->list("/sites/{$this->siteId}/redirects", 'redirects', $cursor, static fn(Node $redirect): Node => self::identified('Redirect', $redirect->id(), $redirect->raw())),
@@ -324,11 +325,21 @@ final class WebflowReader implements SourceReader
         }
         $page = $this->items($collection, $offset === '' ? null : $offset);
         if ($page->hasNextPage) {
-            return new Page($page->nodes, true, $index . self::CURSOR_SEPARATOR . $page->endCursor);
+            return new Page($page->nodes, true, $index . self::CURSOR_SEPARATOR . ($page->endCursor ?? ''));
         }
         $more = isset($collections[$index + 1]);
 
         return new Page($page->nodes, $more, $more ? ($index + 1) . self::CURSOR_SEPARATOR : null);
+    }
+
+    private static function blogs(?Node $blog): Page
+    {
+        return new Page($blog === null ? [] : [self::identified('Collection', $blog->id(), $blog->raw())], false, null);
+    }
+
+    private function articles(?Node $blog, ?string $cursor): Page
+    {
+        return $blog === null ? new Page([], false, null) : $this->items($blog, $cursor);
     }
 
     /** One page of static pages, each with its DOM and the assets its images name. */
@@ -343,7 +354,7 @@ final class WebflowReader implements SourceReader
             $dom = $this->dom($webPage->id());
             $assets = [];
             foreach ($dom as $element) {
-                $assetId = $element['type'] === 'image' && is_array($element['image'] ?? null) && is_string($element['image']['assetId'] ?? null) ? $element['image']['assetId'] : null;
+                $assetId = $element['type'] === 'image' ? Read::string(Read::array($element['image'] ?? null)['assetId'] ?? null) : null;
                 $asset = $assetId === null ? null : $this->asset($assetId);
                 if ($assetId !== null && $asset !== null) {
                     $assets[$assetId] = ['url' => $asset->string('hostedUrl'), 'alt' => $asset->optionalString('altText')];

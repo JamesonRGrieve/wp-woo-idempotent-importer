@@ -12,6 +12,8 @@ use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Plugin;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Store\Sql;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Meta\WpMeta;
 use YITH_WCWL_Wishlist;
 use YITH_WCWL_Wishlist_Factory;
@@ -122,7 +124,7 @@ final class WishlistWriter implements Writer
     private static function stored(YITH_WCWL_Wishlist $list, int $product): array
     {
         $db = Plugin::db();
-        $ids = $db->get_col($db->prepare('SELECT ID FROM %i WHERE wishlist_id = %d AND prod_id = %d', $db->prefix . 'yith_wcwl', $list->get_id(), $product));
+        $ids = $db->get_col(Sql::prepare($db, 'SELECT ID FROM %i WHERE wishlist_id = %d AND prod_id = %d', $db->prefix . 'yith_wcwl', $list->get_id(), $product));
         $items = array_map(static fn(mixed $id): object|false => YITH_WCWL_Wishlist_Factory::get_wishlist_item(is_numeric($id) ? (int) $id : 0), $ids);
 
         return array_values(array_filter($items, static fn(object|false $item): bool => $item instanceof YITH_WCWL_Wishlist_Item));
@@ -131,11 +133,10 @@ final class WishlistWriter implements Writer
     /** @return array<string, list<int>> */
     private static function brought(int $userId): array
     {
-        $stored = get_user_meta($userId, self::BROUGHT, true);
         $brought = [];
-        foreach (is_array($stored) ? $stored : [] as $gid => $ids) {
-            if (is_string($gid) && is_array($ids)) {
-                $brought[$gid] = array_values(array_filter($ids, is_int(...)));
+        foreach (array_filter(Read::array(get_user_meta($userId, self::BROUGHT, true)), static fn(mixed $ids): bool => is_array($ids)) as $gid => $ids) {
+            if (is_string($gid)) {
+                $brought[$gid] = array_values(array_filter($ids, static fn(mixed $id): bool => is_int($id)));
             }
         }
 

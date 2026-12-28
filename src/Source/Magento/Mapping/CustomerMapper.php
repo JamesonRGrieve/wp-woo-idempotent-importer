@@ -81,7 +81,9 @@ final class CustomerMapper implements Mapper
         $prices = [];
         foreach ($group->list('prices') as $price) {
             $variant = $price->optionalString('variant_gid');
-            $prices[] = [...($variant === null ? ['product_gid' => $price->string('product_gid')] : ['variant_gid' => $variant]), 'price' => (float) $price->optionalDecimal('price')];
+            $target = $variant === null ? ['product_gid' => $price->string('product_gid')] : ['variant_gid' => $variant];
+            $target['price'] = (float) $price->optionalDecimal('price');
+            $prices[] = $target;
         }
 
         return B2bContract::group(Fields::id('CustomerGroup', $group->int('id')), $group->string('code'), prices: $prices, catalogProducts: $group->has('catalog') ? $group->strings('catalog') : null);

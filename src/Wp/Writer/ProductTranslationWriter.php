@@ -11,6 +11,7 @@ use IdempotentImporter\Mapping\TranslationContract;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Companion\Polylang;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
@@ -108,8 +109,8 @@ final class ProductTranslationWriter implements Writer
     private static function values(WC_Product $original, Values $f, string $from, string $language): array
     {
         $words = [];
-        foreach (is_array($f->raw('options')) ? $f->raw('options') : [] as $name => $translated) {
-            $words[mb_strtolower((string) $name)] = is_array($translated) ? $translated : [];
+        foreach (array_map(Read::array(...), Read::array($f->raw('options'))) as $name => $translated) {
+            $words[mb_strtolower((string) $name)] = $translated;
         }
         $values = [];
         foreach ($original->get_attributes('edit') as $attribute) {
@@ -118,11 +119,8 @@ final class ProductTranslationWriter implements Writer
             }
             $taxonomy = $attribute->get_name();
             $known = $words[mb_strtolower(wc_attribute_label($taxonomy))] ?? [];
-            foreach ($attribute->get_terms() ?? [] as $term) {
-                if ($term instanceof WP_Term) {
-                    $word = $known[$term->name] ?? null;
-                    $values[$taxonomy][$term->slug] = Polylang::value($term, $from, $language, TranslationContract::termSlug($term->slug, $language), is_string($word) ? $word : null);
-                }
+            foreach (array_filter($attribute->get_terms() ?? [], static fn(mixed $term): bool => $term instanceof WP_Term) as $term) {
+                $values[$taxonomy][$term->slug] = Polylang::value($term, $from, $language, TranslationContract::termSlug($term->slug, $language), Read::string($known[$term->name] ?? null));
             }
         }
 
@@ -174,8 +172,9 @@ final class ProductTranslationWriter implements Writer
             $variation->set_menu_order($from->get_menu_order('edit'));
             $variation->set_image_id($from->get_image_id('edit'));
             $attributes = [];
-            foreach ($from->get_attributes('edit') as $name => $value) {
-                $value = is_string($value) ? $value : '';
+            foreach (array_map(Read::string(...), $from->get_attributes('edit')) as $name => $value) {
+                $name = (string) $name;
+                $value ??= '';
                 $attributes[$name] = isset($values[$name][$value]) ? $values[$name][$value]->slug : $value;
             }
             $variation->set_attributes($attributes);
@@ -217,11 +216,11 @@ final class ProductTranslationWriter implements Writer
     private static function copyMeta(WC_Product $original, WC_Product $translation): void
     {
         $wanted = self::meta($original);
-        foreach (array_diff_key(self::meta($translation), $wanted) as $key => $value) {
+        foreach (array_keys(array_diff_key(self::meta($translation), $wanted)) as $key) {
             $translation->delete_meta_data($key);
         }
-        foreach ($wanted as $key => $value) {
-            $translation->update_meta_data($key, is_array($value) || is_string($value) ? $value : (is_scalar($value) ? (string) $value : ''));
+        foreach (array_keys($wanted) as $key) {
+            $translation->update_meta_data($key, is_array($wanted[$key]) ? $wanted[$key] : Read::scalar($wanted[$key]) ?? '');
         }
     }
 
@@ -229,11 +228,11 @@ final class ProductTranslationWriter implements Writer
     private static function meta(WC_Product $product): array
     {
         $values = [];
-        foreach ($product->get_meta_data() as $meta) {
-            $data = $meta instanceof WC_Meta_Data ? $meta->get_data() : [];
-            $key = $data['key'] ?? null;
-            if (is_string($key) && !in_array($key, [...self::IDENTITY, ...Seo::KEYS], true)) {
-                $values[$key] = $data['value'] ?? '';
+        foreach (array_filter($product->get_meta_data(), static fn(mixed $meta): bool => $meta instanceof WC_Meta_Data) as $meta) {
+            $data = $meta->get_data();
+            $key = Read::string($data['key'] ?? null);
+            if ($key !== null && !in_array($key, [...self::IDENTITY, ...Seo::KEYS], true)) {
+                $values = array_replace($values, [$key => $data['value'] ?? '']);
             }
         }
 

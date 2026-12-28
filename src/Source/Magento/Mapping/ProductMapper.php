@@ -112,8 +112,7 @@ final class ProductMapper implements Mapper
             ? [$this->variant($node, $node, (int) Fields::sourceId($node), $title, 1, $weightUnit, [])]
             : $this->children($node, $title, $weightUnit);
         if ($contents !== null) {
-            // A bundle's stock is its items'; Magento keeps none of its own.
-            $variants[0] = [...$variants[0], ...self::bundlePrice($node), 'manage_stock' => false, 'stock_quantity' => null, 'location_stock' => null, 'backorders' => false];
+            $variants = array_map(static fn(array $variant): array => self::bundled($variant, $node), $variants);
         }
         if ($variants === []) {
             throw new Unsupported("\"{$title}\" is a configurable product with no enabled child products, so nothing of it can be sold.");
@@ -515,5 +514,17 @@ final class ProductMapper implements Mapper
         }
 
         return $warnings;
+    }
+
+    /**
+     * A bundle's one variant: its stock is its items', as Magento keeps none of its own.
+     *
+     * @param array<string, mixed> $variant
+     *
+     * @return array<string, mixed>
+     */
+    private static function bundled(array $variant, Node $node): array
+    {
+        return [...$variant, ...self::bundlePrice($node), 'manage_stock' => false, 'stock_quantity' => null, 'location_stock' => null, 'backorders' => false];
     }
 }

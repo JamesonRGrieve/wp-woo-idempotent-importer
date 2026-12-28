@@ -13,6 +13,7 @@ use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Lightspeed\LightspeedReader;
 use IdempotentImporter\Source\Node;
+use IdempotentImporter\Support\Read;
 
 /**
  * A discount code → a WooCommerce coupon, when WooCommerce applies it the same way: a percentage off the
@@ -126,8 +127,7 @@ final class DiscountMapper implements Mapper
                 throw new Unsupported("\"{$title}\" uses {$field}; a discount rule can't express it.");
             }
         }
-        $links = $node->raw()['categories'] ?? null;
-        $categories = array_filter(array_map(static fn(Node $link): ?int => $link->child('resource')?->optionalInt('id'), is_array($links) ? $node->list('categories') : []), is_int(...));
+        $categories = array_filter(array_map(static fn(Node $link): ?int => $link->child('resource')?->optionalInt('id'), is_array($node->raw()['categories'] ?? null) ? $node->list('categories') : []), static fn(?int $id): bool => $id !== null);
         if ($categories === []) {
             throw new Unsupported("\"{$title}\" names no categories, so what it discounts isn't known.");
         }
@@ -158,8 +158,6 @@ final class DiscountMapper implements Mapper
      */
     private static function ids(Node $discount, string $field, callable $identity): array
     {
-        $raw = $discount->raw()[$field] ?? [];
-
-        return is_array($raw) && $raw !== [] ? array_map(static fn(Node $item): string => $identity($item->int('id')), $discount->list($field)) : [];
+        return Read::array($discount->raw()[$field] ?? null) === [] ? [] : array_map(static fn(Node $item): string => $identity($item->int('id')), $discount->list($field));
     }
 }

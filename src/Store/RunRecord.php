@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Store;
 
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Sync\RunCounts;
 
 /** A finished or running run, as the run log stores it (its start shown to the second). */
@@ -27,15 +28,13 @@ final readonly class RunRecord
     /** @param array<string, string|null> $row */
     public static function fromRow(array $row): self
     {
-        $counts = json_decode((string) $row['counts'], true);
-
         return new self(
             (string) $row['id'],
             (string) $row['mode'],
             $row['dry_run'] === '1',
             (string) $row['status'],
             substr((string) $row['started_at'], 0, self::SECONDS_LENGTH),
-            RunCounts::fromArray(is_array($counts) ? $counts : []),
+            RunCounts::fromArray(Read::array(json_decode((string) $row['counts'], true))),
             (string) $row['message'],
         );
     }

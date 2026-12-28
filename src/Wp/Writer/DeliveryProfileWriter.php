@@ -140,7 +140,7 @@ final class DeliveryProfileWriter implements Writer
         foreach ($method->records('bands') as $band) {
             $weight = $band->string('by') === 'weight';
             $value = $weight
-                ? number_format((float) wc_get_weight((float) $band->string('value'), $unit, $band->string('unit')), self::WEIGHT_DECIMALS, '.', '')
+                ? number_format(wc_get_weight((float) $band->string('value'), $unit, $band->string('unit')), self::WEIGHT_DECIMALS, '.', '')
                 : $band->string('value');
             $from = $band->string('limit') === 'from';
             $conditions[] = ['condition_id' => $weight ? 'weight' : 'value', 'min' => $from ? $value : '', 'max' => $from ? '' : $value];
@@ -163,9 +163,9 @@ final class DeliveryProfileWriter implements Writer
     private static function ownedMethods(): array
     {
         $owned = [];
-        foreach (Options::array(self::OWNED_METHODS_OPTION) as $key => $ids) {
-            if (is_string($key) && is_array($ids)) {
-                $owned[$key] = array_values(array_filter($ids, is_int(...)));
+        foreach (array_filter(Options::array(self::OWNED_METHODS_OPTION), static fn(mixed $ids): bool => is_array($ids)) as $key => $ids) {
+            if (is_string($key)) {
+                $owned[$key] = array_values(array_filter($ids, static fn(mixed $id): bool => is_int($id)));
             }
         }
 

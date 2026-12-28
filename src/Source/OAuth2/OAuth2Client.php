@@ -11,6 +11,7 @@ use IdempotentImporter\Http\Sleeper;
 use IdempotentImporter\Source\CredentialsRejected;
 use IdempotentImporter\Source\Pkce;
 use IdempotentImporter\Source\SourceError;
+use IdempotentImporter\Support\Read;
 use JsonException;
 
 /**
@@ -133,22 +134,22 @@ final class OAuth2Client
         } catch (JsonException) {
             throw new SourceError("{$this->app->label} returned an unreadable token response.");
         }
-        $access = is_array($decoded) ? ($decoded['access_token'] ?? null) : null;
-        if (!is_array($decoded) || !is_string($access) || $access === '') {
+        $access = is_array($decoded) ? Read::filled($decoded['access_token'] ?? null) : null;
+        if (!is_array($decoded) || $access === null) {
             throw new SourceError("{$this->app->label} returned a token response without an access token.");
         }
-        $refresh = $decoded['refresh_token'] ?? null;
-        $expiresIn = $decoded['expires_in'] ?? null;
+        $expiresIn = Read::number($decoded['expires_in'] ?? null);
         $extras = [...($previous === null ? [] : $previous->extras), ...$callbackExtras];
         foreach ($this->keptFields as $field) {
-            if (is_string($decoded[$field] ?? null) && $decoded[$field] !== '') {
-                $extras[$field] = $decoded[$field];
+            $kept = Read::filled($decoded[$field] ?? null);
+            if ($kept !== null) {
+                $extras[$field] = $kept;
             }
         }
         $tokens = new TokenSet(
             $access,
-            is_string($refresh) && $refresh !== '' ? $refresh : $previous?->refreshToken,
-            is_numeric($expiresIn) ? (int) $this->clock->now() + (int) $expiresIn : null,
+            Read::filled($decoded['refresh_token'] ?? null) ?? $previous?->refreshToken,
+            $expiresIn === null ? null : (int) $this->clock->now() + (int) $expiresIn,
             $extras,
         );
         $this->tokens->save($tokens);

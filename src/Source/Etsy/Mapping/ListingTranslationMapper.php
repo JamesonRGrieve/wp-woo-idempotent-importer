@@ -11,6 +11,7 @@ use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Mapping\TranslationContract;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
+use IdempotentImporter\Support\Read;
 
 /**
  * A listing in another of the shop's languages → its translation: the title and the description. A text Etsy has none of
@@ -41,10 +42,9 @@ final class ListingTranslationMapper implements Mapper
      */
     public static function languages(Node $listing, string $own): array
     {
-        $translations = $listing->raw()['translations'] ?? null;
         $languages = [];
-        foreach (is_array($translations) ? $translations : [] as $language => $words) {
-            if (is_string($language) && is_array($words) && $language !== $own && (self::text($listing, $language, 'title') ?? self::text($listing, $language, 'description')) !== null) {
+        foreach (array_map(is_array(...), Read::array($listing->raw()['translations'] ?? null)) as $language => $hasWords) {
+            if (is_string($language) && $hasWords && $language !== $own && (self::text($listing, $language, 'title') ?? self::text($listing, $language, 'description')) !== null) {
                 $languages[] = $language;
             }
         }

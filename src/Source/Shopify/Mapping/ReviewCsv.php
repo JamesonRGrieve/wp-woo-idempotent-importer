@@ -45,12 +45,12 @@ final class ReviewCsv
             fwrite($handle, $csv);
             rewind($handle);
             $header = fgetcsv($handle, null, ',', '"', '');
-            if ($header === false) {
+            if (!is_array($header)) {
                 return [];
             }
             $columns = self::columns(array_map(static fn(?string $name): string => strtolower(trim((string) $name)), $header));
             $nodes = [];
-            while (($row = fgetcsv($handle, null, ',', '"', '')) !== false) {
+            while (is_array($row = fgetcsv($handle, null, ',', '"', ''))) {
                 if ($row === [null]) {
                     continue;
                 }
@@ -96,7 +96,7 @@ final class ReviewCsv
     {
         $fields = [];
         foreach ($columns as $field => $index) {
-            $value = trim((string) ($row[$index] ?? ''));
+            $value = trim($row[$index] ?? '');
             $fields[$field] = $value === '' ? null : $value;
         }
         $fields['id'] = self::ID_PREFIX . hash('sha256', implode("\x1f", [

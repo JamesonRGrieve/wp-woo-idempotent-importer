@@ -146,7 +146,7 @@ final class DiscountMapper implements Mapper
             return null;
         }
         try {
-            $local = new DateTimeImmutable("{$date} " . ($time ?? '00:00:00'), new DateTimeZone($timezone ?? 'UTC'));
+            $local = new DateTimeImmutable("{$date} " . ($time ?? '00:00:00'), new DateTimeZone($timezone === null || $timezone === '' ? 'UTC' : $timezone));
         } catch (Exception $e) {
             throw new SourceError("\"{$name}\" has a date Square sent as {$date} {$time}: {$e->getMessage()}");
         }

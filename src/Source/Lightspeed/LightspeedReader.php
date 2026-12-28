@@ -606,7 +606,7 @@ final class LightspeedReader implements SourceReader
 
     private static function numericId(string $gid): int
     {
-        $id = substr($gid, strrpos($gid, '/') + 1);
+        $id = Identity::sourceId($gid);
 
         return preg_match('/^\d+$/', $id) === 1 ? (int) $id : throw new SourceError("Not a Lightspeed eCom identity: {$gid}");
     }

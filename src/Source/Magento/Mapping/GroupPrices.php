@@ -56,7 +56,8 @@ final class GroupPrices
             }
             foreach (self::prices($product, $websiteId) as $group => $price) {
                 foreach ($named as $name) {
-                    $groups[$group][] = [...$name, 'price' => (float) $price];
+                    $name['price'] = (float) $price;
+                    $groups[$group][] = $name;
                 }
             }
         }

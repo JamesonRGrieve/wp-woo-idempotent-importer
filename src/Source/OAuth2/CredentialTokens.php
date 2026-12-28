@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Source\OAuth2;
 
 use IdempotentImporter\Config\Credentials;
+use IdempotentImporter\Support\Read;
 
 /**
  * A connected account's tokens kept with the plugin's other credentials, as JSON under one name. Written by the
@@ -24,9 +25,8 @@ final readonly class CredentialTokens implements TokenStore
         if ($stored === '') {
             return null;
         }
-        $decoded = json_decode($stored, true);
 
-        return is_array($decoded) ? TokenSet::fromArray($decoded) : null;
+        return TokenSet::fromArray(Read::array(json_decode($stored, true)));
     }
 
     #[\Override]

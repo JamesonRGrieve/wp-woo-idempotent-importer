@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Mapping;
 
+use IdempotentImporter\Support\Read;
+
 /** A variable product's attributes, gathered from its mapped variants' options. */
 final class VariantAttributes
 {
@@ -20,11 +22,10 @@ final class VariantAttributes
     {
         $attributes = [];
         foreach ($variants as $variant) {
-            $options = $variant['options'] ?? [];
-            foreach (is_array($options) ? $options : [] as $name => $value) {
+            foreach (array_map(Read::string(...), Read::array($variant['options'] ?? null)) as $name => $value) {
                 $name = (string) $name;
                 $attributes[$name] ??= ['name' => $name, 'position' => count($attributes) + 1, 'values' => []];
-                if (is_string($value) && !in_array($value, $attributes[$name]['values'], true)) {
+                if ($value !== null && !in_array($value, $attributes[$name]['values'], true)) {
                     $attributes[$name]['values'][] = $value;
                 }
             }

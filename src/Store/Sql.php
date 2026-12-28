@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Store;
 
+use IdempotentImporter\Support\Read;
 use RuntimeException;
 use wpdb;
 
@@ -46,8 +47,8 @@ final class Sql
         $typed = [];
         foreach ($rows ?? [] as $row) {
             $columns = [];
-            foreach ($row as $column => $value) {
-                $columns[(string) $column] = is_scalar($value) ? (string) $value : null;
+            foreach (array_map(Read::scalar(...), $row) as $column => $value) {
+                $columns[(string) $column] = $value;
             }
             $typed[] = $columns;
         }

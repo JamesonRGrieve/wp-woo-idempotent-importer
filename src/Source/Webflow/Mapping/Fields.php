@@ -85,12 +85,11 @@ final class Fields
             return '0';
         }
         $value = $price->raw()['value'] ?? null;
-        $minor = is_int($value) ? $value : (is_string($value) && preg_match('/^-?\d+$/', $value) === 1 ? (int) $value : null);
-        if ($minor === null) {
+        if (!is_int($value) && !(is_string($value) && preg_match('/^-?\d+$/', $value) === 1)) {
             throw new SourceError('A Webflow amount is not a whole number of minor units.');
         }
 
-        return Currency::fromMinorUnits($minor, strtoupper($price->optionalString('unit') ?? $price->string('currency')));
+        return Currency::fromMinorUnits((int) $value, strtoupper($price->optionalString('unit') ?? $price->string('currency')));
     }
 
     public static function time(?Node $node, string $field): ?string

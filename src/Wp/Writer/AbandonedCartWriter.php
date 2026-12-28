@@ -12,6 +12,8 @@ use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Store\Sql;
+use IdempotentImporter\Support\Read;
 use WC_Product;
 use wpdb;
 
@@ -113,7 +115,7 @@ final class AbandonedCartWriter implements Writer
                 continue;
             }
             $quantity = $line->int('quantity');
-            $total = $quantity * (float) $line->string('unit_price');
+            $total = (float) $quantity * (float) $line->string('unit_price');
             $contents[md5("{$gid}:{$index}")] = [
                 'product_id' => $product->get_parent_id() === 0 ? $product->get_id() : $product->get_parent_id(),
                 'variation_id' => $product->get_parent_id() === 0 ? 0 : $product->get_id(),
@@ -134,9 +136,11 @@ final class AbandonedCartWriter implements Writer
     /** @return array{id: int, status: string}|null */
     private function row(string $column, string $value): ?array
     {
-        $row = $this->db->get_row($this->db->prepare('SELECT id, order_status FROM %i WHERE %i = %s', $this->db->prefix . self::TABLE, $column, $value), ARRAY_A);
+        $row = Sql::rows($this->db, 'SELECT id, order_status FROM %i WHERE %i = %s LIMIT 1', $this->db->prefix . self::TABLE, $column, $value)[0] ?? [];
+        $id = Read::int($row['id'] ?? null);
+        $status = $row['order_status'] ?? null;
 
-        return is_array($row) && is_numeric($row['id'] ?? null) && is_string($row['order_status'] ?? null) ? ['id' => (int) $row['id'], 'status' => $row['order_status']] : null;
+        return $id === 0 || $status === null ? null : ['id' => $id, 'status' => $status];
     }
 
     private static function active(): bool

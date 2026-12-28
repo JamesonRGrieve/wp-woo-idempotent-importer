@@ -8,6 +8,7 @@ namespace IdempotentImporter\Wp;
 
 use IdempotentImporter\Mapping\CustomFields;
 use IdempotentImporter\Mapping\Values;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Meta\MetaTarget;
 
 /**
@@ -43,14 +44,13 @@ final class CustomFieldValues
         if (!function_exists('acf_update_field_group') || !function_exists('acf_update_field')) {
             return;
         }
-        $previous = $target->get(self::WRITTEN);
-        $previous = is_array($previous) ? array_filter($previous, is_string(...)) : [];
+        $previous = Read::strings($target->get(self::WRITTEN));
         $written = [];
         foreach (CustomFields::of($fields) as $field) {
             $key = $this->key('field', $field['source']);
             // A field of that name that isn't this one belongs to the shop.
-            $reference = $target->get(self::REFERENCE_PREFIX . $field['name']);
-            if ($reference !== $key && ($this->present($reference) || $this->present($target->get($field['name'])))) {
+            if ($target->get(self::REFERENCE_PREFIX . $field['name']) !== $key
+                && ($this->present($target->get(self::REFERENCE_PREFIX . $field['name'])) || $this->present($target->get($field['name'])))) {
                 continue;
             }
             $this->define($key, $field['name'], $field['label'], $field['type']);

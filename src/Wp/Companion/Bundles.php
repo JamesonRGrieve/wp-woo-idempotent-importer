@@ -62,11 +62,10 @@ final class Bundles
         ), $bundle->records('items'));
         MetaSync::fields($meta, [self::MIRROR_FIELD => null]);
         $sum = $bundle->string('pricing') === BundleContract::SUM;
-        $discount = $bundle->raw('discount');
         BundlesApi::apply($product, new Bundle(
             $items,
             $sum ? Pricing::Sum : Pricing::Fixed,
-            $sum && (is_float($discount) || is_int($discount)) ? (float) $discount : 0.0,
+            $sum ? $bundle->amount('discount') : 0.0,
         ));
     }
 

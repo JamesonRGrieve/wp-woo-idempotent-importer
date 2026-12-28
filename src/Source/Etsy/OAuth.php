@@ -9,6 +9,7 @@ namespace IdempotentImporter\Source\Etsy;
 use IdempotentImporter\Http\HttpTransport;
 use IdempotentImporter\Source\Pkce;
 use IdempotentImporter\Source\SourceError;
+use IdempotentImporter\Support\Read;
 use JsonException;
 
 /**
@@ -87,13 +88,13 @@ final class OAuth
             throw new SourceError("Etsy refused the token request (HTTP {$response->status}); reconnect the shop.");
         }
         try {
-            $decoded = json_decode($response->body, true, 512, JSON_THROW_ON_ERROR);
+            $tokens = Read::array(json_decode($response->body, true, 512, JSON_THROW_ON_ERROR));
         } catch (JsonException) {
             throw new SourceError('Etsy returned an unreadable token response.');
         }
-        $access = is_array($decoded) ? ($decoded['access_token'] ?? null) : null;
-        $refresh = is_array($decoded) ? ($decoded['refresh_token'] ?? null) : null;
-        if (!is_string($access) || $access === '' || !is_string($refresh) || $refresh === '') {
+        $access = Read::filled($tokens['access_token'] ?? null);
+        $refresh = Read::filled($tokens['refresh_token'] ?? null);
+        if ($access === null || $refresh === null) {
             throw new SourceError('Etsy returned a token response without tokens.');
         }
         $this->refreshTokens->save($refresh);

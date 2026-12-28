@@ -18,6 +18,7 @@ use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Source\SquareOnline\SquareOnlineReader;
+use IdempotentImporter\Support\Read;
 
 /**
  * A catalog item → a WooCommerce product. Each variation becomes a variant identified by its Square id (see
@@ -441,9 +442,7 @@ final class ItemMapper implements Mapper
 
     private static function flag(?Node $node, string $field): ?bool
     {
-        $value = $node?->raw()[$field] ?? null;
-
-        return is_bool($value) ? $value : null;
+        return Read::bool($node?->raw()[$field] ?? null);
     }
 
     /** Square items are taxable unless marked otherwise. */

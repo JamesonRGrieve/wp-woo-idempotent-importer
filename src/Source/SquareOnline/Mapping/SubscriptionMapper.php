@@ -37,7 +37,7 @@ final class SubscriptionMapper implements Mapper
         'COMPLETED' => SubscriptionContract::EXPIRED,
     ];
     private const PRICE_PLACES = 6;
-    private const PERCENT = 100;
+    private const PERCENT = 100.0;
 
     #[\Override]
     public function kind(): Kind
@@ -113,7 +113,7 @@ final class SubscriptionMapper implements Mapper
             $lines[] = SubscriptionContract::line(
                 Fields::variationId($variation),
                 $quantity,
-                Decimal::of(round($own === null ? self::net($line, $quantity, $percent) : (float) $own / $quantity, self::PRICE_PLACES)),
+                Decimal::of(round($own === null ? self::net($line, $quantity, $percent) : (float) $own / (float) $quantity, self::PRICE_PLACES)),
             );
         }
 
@@ -124,22 +124,26 @@ final class SubscriptionMapper implements Mapper
     private static function net(Node $line, int $quantity, float $percent): float
     {
         $gross = Fields::money($line, 'gross_sales_money');
-        $unit = $gross === null ? (float) Fields::moneyOrZero($line, 'base_price_money') : (float) $gross / $quantity;
+        $unit = $gross === null ? (float) Fields::moneyOrZero($line, 'base_price_money') : (float) $gross / (float) $quantity;
         $discount = (float) Fields::moneyOrZero($line, 'total_discount_money');
 
-        return $discount > 0.0 ? $unit - $discount / $quantity : $unit * (self::PERCENT - $percent) / self::PERCENT;
+        return $discount > 0.0 ? $unit - $discount / (float) $quantity : $unit * (self::PERCENT - $percent) / self::PERCENT;
     }
 
     /** @param list<Node> $sold */
     private static function currency(string $id, array $sold): string
     {
-        return $sold[0]->child('base_price_money')?->optionalString('currency') ?? throw new SourceError("The order Square subscription {$id} copies has no prices.");
+        $first = $sold[0] ?? null;
+
+        return $first?->child('base_price_money')?->optionalString('currency') ?? throw new SourceError("The order Square subscription {$id} copies has no prices.");
     }
 
     private static function timezone(Node $node): DateTimeZone
     {
         try {
-            return new DateTimeZone($node->optionalString('timezone') ?? 'UTC');
+            $timezone = $node->optionalString('timezone');
+
+            return new DateTimeZone($timezone === null || $timezone === '' ? 'UTC' : $timezone);
         } catch (Exception) {
             return new DateTimeZone('UTC');
         }

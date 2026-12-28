@@ -204,7 +204,8 @@ final class OrderMapper implements Mapper
         foreach ($amounts as $title => $values) {
             $distinct = array_values(array_unique(array_map(static fn(?string $rate): string => $rate ?? '', $rates[$title])));
             $rate = count($distinct) === 1 && $distinct[0] !== '' ? Decimal::shift($distinct[0], -self::PERCENT_PLACES) : null;
-            $lines[] = ['title' => (string) $title, 'rate' => $rate, 'order_amount' => Decimal::sum($values)];
+            // An array key made of digits is an integer in PHP.
+            $lines[] = ['title' => "{$title}", 'rate' => $rate, 'order_amount' => Decimal::sum($values)];
         }
         $total = Fields::moneyOrZero($order, 'taxTotal');
         if ($lines === [] && !Decimal::isZero($total)) {

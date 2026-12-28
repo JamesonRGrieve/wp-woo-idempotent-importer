@@ -44,8 +44,7 @@ final class PageWriter implements Writer
             'post_name' => $f->string('slug'),
             'post_content' => $this->targets->html->prepare($f->string('content_html')),
             'post_status' => $f->string('status'),
-            ...($publishedAt === null ? Posts::keptDates($existing?->targetId) : Posts::dates($publishedAt)),
-        ]);
+        ], $publishedAt === null ? Posts::keptDates($existing?->targetId) : Posts::dates($publishedAt));
         $meta = WpMeta::post($id);
         CustomFieldValues::posts(self::POST_TYPE, 'Imported page fields')->apply($meta, $f);
         MetaSync::mirror($meta, $desired->gid, $f, self::CONSUMED);

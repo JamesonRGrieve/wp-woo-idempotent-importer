@@ -169,7 +169,7 @@ final class SalesforceReader implements SourceReader
         }
         $page = $this->records($object, $objects[$object], $next === '' ? null : $next, '', null, $assemble);
         if ($page->hasNextPage) {
-            return new Page($page->nodes, true, $index . self::CURSOR_SEPARATOR . $page->endCursor);
+            return new Page($page->nodes, true, $index . self::CURSOR_SEPARATOR . ($page->endCursor ?? ''));
         }
         $more = isset($names[$index + 1]);
 

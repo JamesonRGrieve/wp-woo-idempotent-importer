@@ -102,9 +102,7 @@ final class Fields
     /** The Square id of a node the reader identified (the last part of its identity). */
     public static function squareId(Node $node): string
     {
-        $gid = $node->id();
-
-        return substr($gid, strrpos($gid, '/') + 1);
+        return Identity::sourceId($node->id());
     }
 
     /**

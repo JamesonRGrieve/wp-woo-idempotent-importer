@@ -42,7 +42,7 @@ final class CrmGroupWriter implements Writer
         FluentCrm::require();
         $f = Values::of($desired);
         $group = $existing === null ? null : $this->find($existing->targetId);
-        $group ??= new ($this->modelClass)();
+        $group ??= FluentCrm::group($this->modelClass);
         $title = $f->string('title');
         $slug = FluentCrm::uniqueSlug($this->modelClass, $title, substr(hash('sha256', $desired->gid), 0, 8), FluentCrm::id($group));
         FluentCrm::fill($group, ['title' => $title, 'slug' => $slug, 'description' => $f->nullableString('description')]);

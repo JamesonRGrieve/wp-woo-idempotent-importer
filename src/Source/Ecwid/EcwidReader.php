@@ -20,6 +20,7 @@ use IdempotentImporter\Source\Page;
 use IdempotentImporter\Source\Rest\RestClient;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Source\SourceReader;
+use IdempotentImporter\Support\Read;
 
 /**
  * Reads a store from Ecwid's REST API v3 (docs.ecwid.com/api-reference/rest-api): `<host>/api/v3/<store id>/
@@ -157,7 +158,7 @@ final class EcwidReader implements SourceReader
         $nodes = [];
         foreach ($items as $item) {
             $original = $this->assemble($translated, $type, $item);
-            foreach (TranslationMapper::languages($original, array_values(array_filter($enabled, is_string(...))), $own) as $language) {
+            foreach (TranslationMapper::languages($original, array_values(Read::strings($enabled)), $own) as $language) {
                 $gid = TranslationContract::gid($original->id(), $language);
                 $nodes[] = new Node(['id' => $gid, 'item' => $original->raw(), 'language' => $language, 'from' => $own], $gid);
             }
@@ -202,7 +203,7 @@ final class EcwidReader implements SourceReader
     #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
-        $id = substr($gid, strrpos($gid, '/') + 1);
+        $id = Identity::sourceId($gid);
         if ($kind === Kind::Review) {
             return $this->review($id);
         }
@@ -270,12 +271,7 @@ final class EcwidReader implements SourceReader
     /** An item's Ecwid id: a number for most objects, a string for an order (with its prefix) or a redirect. */
     private static function sourceId(Node $item): string
     {
-        $id = $item->raw()['id'] ?? null;
-        if (is_int($id) || (is_string($id) && $id !== '')) {
-            return (string) $id;
-        }
-
-        throw new SourceError('An Ecwid object has no id.');
+        return Read::text($item->raw()['id'] ?? null) ?? throw new SourceError('An Ecwid object has no id.');
     }
 
     /** @param array<array-key, mixed> $raw */

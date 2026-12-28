@@ -17,6 +17,7 @@ use IdempotentImporter\Store\Link;
 use IdempotentImporter\StoredValue\E164;
 use IdempotentImporter\StoredValue\LoyaltyPlan;
 use IdempotentImporter\StoredValue\SquareStoredValue;
+use IdempotentImporter\Support\Read;
 
 /**
  * Loyalty accounts → Square Loyalty, the store's one points balance (earned and spent at the Square counter
@@ -67,10 +68,10 @@ final class LoyaltyWriter implements Writer
             $userId,
             '',
             '',
-            (string) json_encode($f->raw('details'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            json_encode($f->raw('details'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
         );
-        $billingPhone = $userId === 0 ? null : get_user_meta($userId, 'billing_phone', true);
-        $phone = is_string($billingPhone) ? E164::of($billingPhone, $this->storeCountry) : null;
+        $billingPhone = $userId === 0 ? null : Read::string(get_user_meta($userId, 'billing_phone', true));
+        $phone = $billingPhone !== null ? E164::of($billingPhone, $this->storeCountry) : null;
         if ($phone === null) {
             $id = $this->accounts->save($record->with($record->squareId, $record->loadedBalance, 'No phone number Square Loyalty can enrol (it enrols by phone).'));
             $this->accounts->replaceSourceHistory($id, array_map(self::sourceEntry(...), $f->records('ledger')));

@@ -14,6 +14,7 @@ use IdempotentImporter\Source\Shopify\ShopifyAdapter;
 use IdempotentImporter\Source\Shopify\WebhookTopics;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Store\RunRecord;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Sync\Mode;
 use IdempotentImporter\Sync\RunCounts;
 use InvalidArgumentException;
@@ -260,7 +261,7 @@ final class Cli
     /** @param array<string, string|bool> $assoc */
     private function clearKinds(array $assoc): void
     {
-        $kinds = self::kinds(is_string($assoc['kinds'] ?? null) ? $assoc['kinds'] : '');
+        $kinds = self::kinds(Read::string($assoc['kinds'] ?? null) ?? '');
         WP_CLI::confirm('Retire every mirrored ' . implode(', ', array_map(static fn(Kind $kind): string => $kind->value, $kinds)) . '?', $assoc);
         $counts = new RunCounts();
         foreach ($kinds as $kind) {

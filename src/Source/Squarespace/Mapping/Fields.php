@@ -44,8 +44,7 @@ final class Fields
      */
     public static function currency(Node $amount): ?string
     {
-        $currency = $amount->raw()['currency'] ?? null;
-        if (is_array($currency)) {
+        if (is_array($amount->raw()['currency'] ?? null)) {
             return $amount->requiredChild('currency')->optionalString(self::CURRENCY_CODE);
         }
 
@@ -70,9 +69,7 @@ final class Fields
     /** The Squarespace id of a node the reader identified (the last part of its identity). */
     public static function sourceId(Node $node): string
     {
-        $gid = $node->id();
-
-        return substr($gid, strrpos($gid, '/') + 1);
+        return Identity::sourceId($node->id());
     }
 
     public static function productId(string $productId): string

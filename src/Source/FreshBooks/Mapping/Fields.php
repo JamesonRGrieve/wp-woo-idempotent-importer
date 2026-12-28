@@ -11,6 +11,7 @@ use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Support\Decimal;
+use IdempotentImporter\Support\Read;
 
 /**
  * Field readers shared by the FreshBooks mappers. Money is FreshBooks' `{amount, code}`, an exact decimal string
@@ -39,12 +40,7 @@ final class Fields
     /** A text field, trimmed; null when absent or blank. */
     public static function text(Node $node, string $field): ?string
     {
-        $value = $node->raw()[$field] ?? null;
-        if (is_int($value) || is_float($value)) {
-            return Decimal::of($value);
-        }
-
-        return is_string($value) && trim($value) !== '' ? trim($value) : null;
+        return Read::filled(trim(Read::text($node->raw()[$field] ?? null) ?? ''));
     }
 
     /** A money field's amount, exact; null when absent. */

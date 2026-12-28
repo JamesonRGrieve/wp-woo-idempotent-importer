@@ -32,7 +32,7 @@ final class B2bContract
      */
     public static function group(string $gid, string $name, float $discount = 0.0, array $prices = [], ?array $catalogCollections = null, bool $taxExempt = false, ?array $catalogProducts = null): array
     {
-        usort($prices, static fn(array $a, array $b): int => strcmp($a['variant_gid'] ?? $a['product_gid'] ?? '', $b['variant_gid'] ?? $b['product_gid'] ?? ''));
+        usort($prices, self::byTarget(...));
         if ($catalogCollections !== null) {
             $catalogCollections = array_values(array_unique($catalogCollections));
             sort($catalogCollections);
@@ -60,5 +60,14 @@ final class B2bContract
     public static function company(string $gid, string $name, string $taxId, array $address): array
     {
         return ['gid' => $gid, 'name' => trim($name) === '' ? $gid : trim($name), 'tax_id' => trim($taxId), 'address' => $address];
+    }
+
+    /**
+     * @param array{product_gid?: string, variant_gid?: string, price: float} $a
+     * @param array{product_gid?: string, variant_gid?: string, price: float} $b
+     */
+    private static function byTarget(array $a, array $b): int
+    {
+        return strcmp($a['variant_gid'] ?? $a['product_gid'] ?? '', $b['variant_gid'] ?? $b['product_gid'] ?? '');
     }
 }

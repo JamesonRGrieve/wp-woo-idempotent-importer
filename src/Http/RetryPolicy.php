@@ -24,7 +24,7 @@ final class RetryPolicy
 
     private const HTTP_TOO_MANY_REQUESTS = 429;
     private const HTTP_SERVER_ERROR = 500;
-    private const MILLISECONDS_PER_SECOND = 1000;
+    private const MILLISECONDS_PER_SECOND = 1000.0;
 
     /**
      * Seconds to wait before attempt $attempt + 1, or null when the response is not a retryable failure.
@@ -45,7 +45,7 @@ final class RetryPolicy
     /** The exponential backoff before attempt $attempt + 1: 1, 2, 4, 8, 16, 16, … seconds. */
     public static function backoff(int $attempt): float
     {
-        return min(self::MAX_BACKOFF_SECONDS, self::BACKOFF_BASE_SECONDS * (2 ** max(0, $attempt - 1)));
+        return min(self::MAX_BACKOFF_SECONDS, self::BACKOFF_BASE_SECONDS * (float) (2 ** max(0, $attempt - 1)));
     }
 
     /** Whether a client should sit out $wait itself before attempt $attempt + 1, rather than pause the run. */

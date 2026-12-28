@@ -12,6 +12,7 @@ use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\Page;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Source\SourceReader;
+use IdempotentImporter\Support\Read;
 
 /**
  * Reads complete Shopify objects. A page's nodes have every nested connection declared on their EntityQuery
@@ -136,9 +137,7 @@ final class Reader implements SourceReader
      */
     private static function nodes(array $connection): array
     {
-        $nodes = $connection['nodes'] ?? [];
-
-        return is_array($nodes) ? array_values($nodes) : [];
+        return array_values(Read::array($connection['nodes'] ?? null));
     }
 
     /** @param array<array-key, mixed> $data */
@@ -147,12 +146,10 @@ final class Reader implements SourceReader
         if (self::hasNextPage($data)) {
             return $path;
         }
-        foreach ($data as $key => $value) {
-            if (is_array($value)) {
-                $found = self::firstTruncatedPath($value, "{$path}.{$key}");
-                if ($found !== null) {
-                    return $found;
-                }
+        foreach (array_filter($data, static fn(mixed $value): bool => is_array($value)) as $key => $value) {
+            $found = self::firstTruncatedPath($value, "{$path}.{$key}");
+            if ($found !== null) {
+                return $found;
             }
         }
 

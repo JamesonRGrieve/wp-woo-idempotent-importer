@@ -85,7 +85,7 @@ final class EtsyReader implements SourceReader
     #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
-        $id = (int) substr($gid, strrpos($gid, '/') + 1);
+        $id = (int) Identity::sourceId($gid);
         [$path, $query, $type, $field] = match ($kind) {
             Kind::Product => ["/listings/{$id}", ['includes' => self::LISTING_INCLUDES], 'Listing', 'listing_id'],
             Kind::Order => ["/shops/{$this->shopId()}/receipts/{$id}", [], 'Receipt', 'receipt_id'],
@@ -106,17 +106,17 @@ final class EtsyReader implements SourceReader
     /** Listings, one state after another; the cursor is "<state index>:<offset>". */
     private function listings(?string $cursor): Page
     {
-        [$state, $offset] = $cursor === null ? [0, 0] : array_map(intval(...), explode(self::CURSOR_SEPARATOR, $cursor, 2));
-        $state = min($state, count(self::LISTING_STATES) - 1);
+        [$state, $offset] = array_pad(explode(self::CURSOR_SEPARATOR, $cursor ?? '0', 2), 2, '0');
+        $state = max(0, min((int) $state, count(self::LISTING_STATES) - 1));
         $page = $this->list(
             "/shops/{$this->shopId()}/listings",
             ['state' => self::LISTING_STATES[$state], 'includes' => self::LISTING_INCLUDES],
-            (string) $offset,
+            (string) (int) $offset,
             'Listing',
             'listing_id',
         );
         if ($page->hasNextPage) {
-            return new Page($page->nodes, true, $state . self::CURSOR_SEPARATOR . $page->endCursor);
+            return new Page($page->nodes, true, $state . self::CURSOR_SEPARATOR . ($page->endCursor ?? ''));
         }
         $next = $state + 1;
 

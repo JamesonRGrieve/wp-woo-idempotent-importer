@@ -34,7 +34,7 @@ final readonly class GiftCardRecord
     /** @param array<string, string|null> $row */
     public static function fromRow(array $row): self
     {
-        $text = static fn(string $column): string => (string) ($row[$column] ?? '');
+        $text = static fn(string $column): string => $row[$column] ?? '';
 
         return new self(
             (int) $text('id'),

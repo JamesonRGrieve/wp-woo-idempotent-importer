@@ -139,7 +139,7 @@ final class OrderMapper implements Mapper
     private static function lineItem(Node $line): array
     {
         $catalog = $line->child('catalogReference');
-        $productId = $catalog?->optionalString('appId') === Fields::STORES_APP_ID ? $catalog->optionalString('catalogItemId') : null;
+        $productId = $catalog !== null && $catalog->optionalString('appId') === Fields::STORES_APP_ID ? $catalog->optionalString('catalogItemId') : null;
         $variantId = $catalog?->child('options')?->optionalString('variantId');
         $total = Fields::moneyOrZero($line, 'totalPriceBeforeTax');
         $taxes = self::taxes($line->child('taxInfo'));

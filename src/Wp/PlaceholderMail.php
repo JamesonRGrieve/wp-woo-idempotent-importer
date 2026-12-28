@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Wp;
 
 use IdempotentImporter\Mapping\PlaceholderEmail;
+use IdempotentImporter\Support\Read;
 
 /**
  * No mail is ever sent to a placeholder address (PlaceholderEmail): whatever sends it (WooCommerce, FluentCRM,
@@ -32,13 +33,8 @@ final class PlaceholderMail
     public static function withoutPlaceholders(array $message): array
     {
         $message['to'] = PlaceholderEmail::deliverable(self::addresses($message['to'] ?? []));
-        $headers = $message['headers'] ?? [];
-        $lines = is_array($headers) ? $headers : preg_split('/\r?\n/', is_string($headers) ? $headers : '');
         $kept = [];
-        foreach ($lines === false ? [] : $lines as $line) {
-            if (!is_string($line)) {
-                continue;
-            }
+        foreach (self::lines($message['headers'] ?? null) as $line) {
             if (preg_match(self::COPY_HEADER, $line, $match) === 1) {
                 $copies = PlaceholderEmail::deliverable(self::addresses($match[2]));
                 if ($copies !== []) {
@@ -68,8 +64,8 @@ final class PlaceholderMail
         if (self::addresses($message['to'] ?? []) !== []) {
             return null;
         }
-        foreach (is_array($message['headers'] ?? null) ? $message['headers'] : [] as $line) {
-            if (is_string($line) && preg_match(self::COPY_HEADER, $line) === 1) {
+        foreach (Read::strings($message['headers'] ?? null) as $line) {
+            if (preg_match(self::COPY_HEADER, $line) === 1) {
                 return null;
             }
         }
@@ -83,5 +79,13 @@ final class PlaceholderMail
         $list = is_array($value) ? $value : explode(',', is_string($value) ? $value : '');
 
         return array_values(array_filter(array_map(static fn(mixed $address): string => is_string($address) ? trim($address) : '', $list), static fn(string $address): bool => $address !== ''));
+    }
+
+    /** @return array<array-key, string> the header lines, sent as a list or as one text */
+    private static function lines(mixed $headers): array
+    {
+        $lines = preg_split('/\r?\n/', Read::string($headers) ?? '');
+
+        return is_array($headers) || $lines === false ? Read::strings($headers) : $lines;
     }
 }

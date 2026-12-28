@@ -184,7 +184,7 @@ final class OrderMapper implements Mapper
         return [[
             'gid' => Fields::id('Tracking', $orderId),
             'author' => null,
-            'message' => trim(($provider === null ? '' : "{$provider} ") . "tracking {$tracking}" . ($order->optionalString('shippingTrackingURL') === null ? '' : ' ' . $order->optionalString('shippingTrackingURL'))),
+            'message' => trim(($provider === null ? '' : "{$provider} ") . "tracking {$tracking}" . ' ' . ($order->optionalString('shippingTrackingURL') ?? '')),
             'created_at' => $fulfilled,
         ]];
     }

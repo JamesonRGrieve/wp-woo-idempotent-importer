@@ -50,10 +50,9 @@ final class MenuWriter implements Writer
         if (is_wp_error($menuId)) {
             throw new SourceError("Could not save menu \"{$f->string('title')}\": " . $menuId->get_error_message());
         }
-        foreach (wp_get_nav_menu_items($menuId, ['post_status' => 'any']) ?: [] as $item) {
-            if ($item instanceof WP_Post) {
-                wp_delete_post($item->ID, true);
-            }
+        $items = wp_get_nav_menu_items($menuId, ['post_status' => 'any']);
+        foreach (array_filter($items === false ? [] : $items, static fn(mixed $item): bool => $item instanceof WP_Post) as $item) {
+            wp_delete_post($item->ID, true);
         }
         $this->items($menuId, $f->records('items'), 0);
         MetaSync::fields(WpMeta::term($menuId), [MetaSync::GID => $desired->gid, MetaSync::DELETED => null, '_mirror_handle' => $f->string('handle')]);

@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Config;
 
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Options;
 
 /**
@@ -20,17 +21,13 @@ final class Credentials
 
     public static function get(string $name): string
     {
-        $stored = Options::array(self::OPTION)[$name] ?? '';
-
-        return self::external($name) ?? (is_string($stored) ? $stored : '');
+        return self::external($name) ?? Read::string(Options::array(self::OPTION)[$name] ?? null) ?? '';
     }
 
     /** A wp-config constant only; for test-harness switches that must never be settable from the admin. */
     public static function constant(string $name): ?string
     {
-        $value = defined($name) ? constant($name) : null;
-
-        return is_string($value) && $value !== '' ? $value : null;
+        return Read::filled(defined($name) ? constant($name) : null);
     }
 
     /** Whether a secret comes from outside the database (then the settings page can't change it). */

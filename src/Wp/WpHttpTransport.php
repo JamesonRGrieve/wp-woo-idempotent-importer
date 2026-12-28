@@ -10,6 +10,7 @@ use IdempotentImporter\Http\HttpResponse;
 use IdempotentImporter\Http\HttpTransport;
 use IdempotentImporter\Source\RetryLater;
 use IdempotentImporter\Source\SourceError;
+use IdempotentImporter\Support\Read;
 
 /** HttpTransport over the WordPress HTTP API. */
 final class WpHttpTransport implements HttpTransport
@@ -67,9 +68,9 @@ final class WpHttpTransport implements HttpTransport
     private static function headers(array $response): array
     {
         $headers = [];
-        foreach (wp_remote_retrieve_headers($response) as $name => $value) {
-            $text = is_array($value) ? implode(', ', array_filter($value, is_string(...))) : $value;
-            if (is_string($name) && is_string($text)) {
+        $received = wp_remote_retrieve_headers($response);
+        foreach (array_map(self::headerText(...), is_array($received) ? $received : $received->getAll()) as $name => $text) {
+            if (is_string($name) && $text !== null) {
                 $headers[strtolower($name)] = $text;
             }
         }
@@ -111,5 +112,10 @@ final class WpHttpTransport implements HttpTransport
         }
 
         return $file;
+    }
+
+    private static function headerText(mixed $value): ?string
+    {
+        return is_array($value) ? implode(', ', Read::strings($value)) : Read::string($value);
     }
 }

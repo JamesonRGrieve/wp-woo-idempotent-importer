@@ -58,9 +58,7 @@ final class Fields
     /** The BigCommerce id of a node the reader identified (the last part of its identity). */
     public static function sourceId(Node $node): string
     {
-        $gid = $node->id();
-
-        return substr($gid, strrpos($gid, '/') + 1);
+        return Identity::sourceId($node->id());
     }
 
     public static function productId(int $productId): string

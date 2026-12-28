@@ -10,6 +10,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
+use IdempotentImporter\Support\Read;
 
 /**
  * The store → store settings: name, order email (else the admin email), currency, weight unit, timezone and
@@ -44,15 +45,13 @@ final class ShopMapper implements Mapper
     #[\Override]
     public function map(Node $node): Desired
     {
-        $includesTax = $node->raw()['is_price_entered_with_tax'] ?? null;
-
         return new Desired(Kind::Shop, $node->id(), [
             'name' => $node->optionalString('name') ?? '',
             'email' => $node->optionalString('order_email') ?? $node->optionalString('admin_email'),
             'currency' => $node->string('currency'),
             'weight_unit' => Fields::weightUnit($node->optionalString('weight_units')),
             'timezone' => $node->child('timezone')?->optionalString('name'),
-            'prices_include_tax' => is_bool($includesTax) ? $includesTax : null,
+            'prices_include_tax' => Read::bool($node->raw()['is_price_entered_with_tax'] ?? null),
             'address' => null,
             'store' => Fields::details($node, self::DETAILS),
             'policies' => [],

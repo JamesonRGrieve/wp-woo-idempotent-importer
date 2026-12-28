@@ -13,7 +13,7 @@ enum ResetFormat
     case MillisecondsFromNow;
     case EpochSeconds;
 
-    private const MILLISECONDS_PER_SECOND = 1000;
+    private const MILLISECONDS_PER_SECOND = 1000.0;
 
     /** Seconds from $now until the reset $value names, or null when $value isn't a number. */
     public function secondsUntil(string $value, float $now): ?float

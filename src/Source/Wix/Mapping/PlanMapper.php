@@ -71,7 +71,9 @@ final class PlanMapper implements Mapper
                 continue;
             }
             foreach ($prices as $variantId => $price) {
-                $offers["{$id}:{$variantId}"] = [...$offer, 'variant' => Fields::variantId($productId, (string) $variantId), 'price' => $price];
+                $offer['variant'] = Fields::variantId($productId, "{$variantId}");
+                $offer['price'] = $price;
+                $offers["{$id}:{$variantId}"] = $offer;
             }
         }
 

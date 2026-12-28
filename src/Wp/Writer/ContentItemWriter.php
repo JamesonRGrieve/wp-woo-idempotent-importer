@@ -50,8 +50,7 @@ final class ContentItemWriter implements Writer
             'post_excerpt' => $this->targets->html->prepare($f->nullableString('excerpt_html') ?? ''),
             'post_status' => $f->string('status'),
             'post_author' => $this->targets->settings->defaultAuthor,
-            ...($publishedAt === null ? Posts::keptDates($existing?->targetId) : Posts::dates($publishedAt)),
-        ]);
+        ], $publishedAt === null ? Posts::keptDates($existing?->targetId) : Posts::dates($publishedAt));
         $image = $f->record('image');
         if ($image === null) {
             delete_post_thumbnail($id);

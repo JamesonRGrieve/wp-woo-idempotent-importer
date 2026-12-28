@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Wp;
 
+use IdempotentImporter\Support\Read;
+
 /** Untrusted request input (already unslashed), read with a type and sanitised at the boundary. */
 final readonly class Input
 {
@@ -29,16 +31,17 @@ final readonly class Input
 
     public function text(string $key): string
     {
-        $value = $this->values[$key] ?? '';
-
-        return is_scalar($value) ? sanitize_text_field((string) $value) : '';
+        return sanitize_text_field(Read::scalar($this->values[$key] ?? null) ?? '');
     }
 
     public function int(string $key, int $default = 0): int
     {
         $value = $this->values[$key] ?? null;
+        if (!is_numeric($value)) {
+            return $default;
+        }
 
-        return is_numeric($value) ? absint($value) : $default;
+        return absint($value);
     }
 
     public function has(string $key): bool
@@ -49,19 +52,16 @@ final readonly class Input
     /** @return list<string> */
     public function keys(string $key): array
     {
-        $value = $this->values[$key] ?? [];
-
-        return is_array($value) ? array_values(array_map(static fn(mixed $item): string => is_scalar($item) ? sanitize_key((string) $item) : '', $value)) : [];
+        return array_values(array_map(static fn(mixed $item): string => sanitize_key(Read::scalar($item) ?? ''), Read::array($this->values[$key] ?? null)));
     }
 
     /** @return array<string, string> */
     public function textMap(string $key): array
     {
-        $value = $this->values[$key] ?? [];
         $map = [];
-        foreach (is_array($value) ? $value : [] as $name => $item) {
-            if (is_scalar($item)) {
-                $map[sanitize_key((string) $name)] = sanitize_text_field((string) $item);
+        foreach (array_map(Read::scalar(...), Read::array($this->values[$key] ?? null)) as $name => $item) {
+            if ($item !== null) {
+                $map[sanitize_key((string) $name)] = sanitize_text_field($item);
             }
         }
 
@@ -71,9 +71,7 @@ final readonly class Input
     /** The raw string (for values such as a request path that are normalised by their consumer). */
     public function raw(string $key): string
     {
-        $value = $this->values[$key] ?? '';
-
-        return is_string($value) ? $value : '';
+        return Read::string($this->values[$key] ?? null) ?? '';
     }
 
     /**
@@ -83,6 +81,6 @@ final readonly class Input
      */
     private static function unslashed(array $values): array
     {
-        return wp_unslash($values);
+        return Read::array(wp_unslash($values));
     }
 }

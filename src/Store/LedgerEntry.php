@@ -31,14 +31,14 @@ final readonly class LedgerEntry
         $at = $optional('occurred_at');
 
         return new self(
-            (string) ($row['entry_gid'] ?? ''),
+            $row['entry_gid'] ?? '',
             $at === null ? null : str_replace(' ', 'T', $at) . 'Z',
-            (string) ($row['kind'] ?? ''),
-            (string) ($row['amount'] ?? '0'),
+            $row['kind'] ?? '',
+            $row['amount'] ?? '0',
             $optional('balance_after'),
             $optional('reference'),
             $optional('note'),
-            (string) ($row['origin'] ?? GiftCardStore::SOURCE_ENTRY),
+            $row['origin'] ?? GiftCardStore::SOURCE_ENTRY,
         );
     }
 }

@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Wp;
 
 use IdempotentImporter\Mapping\Values;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Meta\MetaTarget;
 
 /**
@@ -26,8 +27,7 @@ final class CurrencyPrices
     public static function apply(MetaTarget $meta, Values $variant): void
     {
         $prices = $variant->records('currency_prices');
-        $written = $meta->get(self::WRITTEN);
-        $written = is_array($written) ? array_filter($written, is_string(...)) : [];
+        $written = Read::strings($meta->get(self::WRITTEN));
         $currencies = array_map(static fn(Values $price): string => $price->string('currency'), $prices);
         foreach (array_diff($written, $currencies) as $gone) {
             foreach (self::FIELDS as $field) {

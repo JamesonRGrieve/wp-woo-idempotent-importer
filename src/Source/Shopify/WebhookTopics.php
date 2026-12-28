@@ -8,6 +8,7 @@ namespace IdempotentImporter\Source\Shopify;
 
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\WebhookEvent;
+use IdempotentImporter\Support\Read;
 
 /**
  * Which object a webhook is about. Every topic resolves to one object to re-read (or retire); the
@@ -70,13 +71,11 @@ final class WebhookTopics
             return null;
         }
         [$kind, $gidType, $field, $deletion] = self::TOPICS[$topic];
-        $value = $payload[$field] ?? null;
-        if (is_int($value) || (is_string($value) && $value !== '')) {
-            $gid = $gidType === null ? (string) $value : Gid::of($gidType, (string) $value);
-
-            return new WebhookEvent($kind, $gid, $deletion);
+        $id = Read::text($payload[$field] ?? null);
+        if ($id === null) {
+            return null;
         }
 
-        return null;
+        return new WebhookEvent($kind, $gidType === null ? $id : Gid::of($gidType, $id), $deletion);
     }
 }

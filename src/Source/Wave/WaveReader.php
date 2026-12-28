@@ -190,7 +190,9 @@ final class WaveReader implements SourceReader
                 )) . ').');
         }
 
-        return $this->businessId = (string) array_key_first($businesses);
+        $id = array_key_first($businesses);
+
+        return $this->businessId = "{$id}";
     }
 
     /**

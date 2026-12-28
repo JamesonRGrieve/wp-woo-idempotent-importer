@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Wp;
 
 use IdempotentImporter\Mapping\Values;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\MetaTarget;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
@@ -42,7 +43,6 @@ final class DynamicCollections
     public function facts(array $facts, WC_Product $product): array
     {
         $meta = new WcDataMeta($product);
-        $categoryId = $meta->get(self::CATEGORY_ID_META);
         $variants = [];
         foreach ($product->get_children() as $childId) {
             $variation = wc_get_product($childId);
@@ -52,7 +52,7 @@ final class DynamicCollections
         }
 
         return $facts + [
-            'category_id' => is_string($categoryId) ? $categoryId : null,
+            'category_id' => Read::string($meta->get(self::CATEGORY_ID_META)),
             'metafields' => MetaSync::readMetafields($meta),
             'variant_metafields' => $variants,
         ];

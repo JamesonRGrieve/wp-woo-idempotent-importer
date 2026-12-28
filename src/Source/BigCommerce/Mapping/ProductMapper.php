@@ -18,6 +18,7 @@ use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Support\Decimal;
+use IdempotentImporter\Support\Read;
 
 /**
  * A product → a WooCommerce product. Each variant becomes a variation identified by its BigCommerce id (see
@@ -343,15 +344,11 @@ final class ProductMapper implements Mapper
     /** @return list<int> the product's category ids (BigCommerce sends them as JSON numbers) */
     private static function categoryIds(Node $product): array
     {
-        $ids = [];
-        $categories = $product->raw()['categories'] ?? [];
-        foreach (is_array($categories) ? $categories : [] as $id) {
-            $ids[] = match (true) {
-                is_int($id) => $id,
-                is_float($id) && $id === floor($id) => (int) $id,
-                default => throw new SourceError("{$product->id()}.categories has a non-integer category id."),
-            };
-        }
+        $ids = array_map(static fn(mixed $id): int => match (true) {
+            is_int($id) => $id,
+            is_float($id) && $id === floor($id) => (int) $id,
+            default => throw new SourceError("{$product->id()}.categories has a non-integer category id."),
+        }, Read::array($product->raw()['categories'] ?? null));
 
         return array_values(array_unique($ids));
     }

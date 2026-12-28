@@ -59,7 +59,7 @@ final class ArticleMapper implements Mapper
             'published_at' => Fields::requiredTime($node, 'firstPublishedDate'),
             'author' => null,
             'blog_gid' => $category === null ? Fields::id('Blog', $node->string('blog_id')) : Fields::id('BlogCategory', $category),
-            'image' => $url === null ? null : ['url' => $url, 'alt' => $cover->optionalString('altText') ?? $image->optionalString('altText') ?? $title],
+            'image' => $cover === null || $image === null || $url === null ? null : ['url' => $url, 'alt' => $cover->optionalString('altText') ?? $image->optionalString('altText') ?? $title],
             'seo' => Fields::seo($node->child('seoData')),
             'post' => $node->only(self::DETAILS),
         ], Fields::legacyPaths($node->child('url')?->optionalString('path')));

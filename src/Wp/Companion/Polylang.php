@@ -77,9 +77,12 @@ final class Polylang
         $term = $known === null ? get_term_by('slug', $slug, $original->taxonomy) : get_term($known, $original->taxonomy);
         if (!$term instanceof WP_Term) {
             $made = wp_insert_term($name ?? $original->name, $original->taxonomy, ['slug' => $slug]);
-            $term = is_wp_error($made) ? null : get_term($made['term_id'], $original->taxonomy);
+            if (is_wp_error($made)) {
+                throw new SourceError("Could not save the option value \"{$original->name}\" in {$language}: {$made->get_error_message()}");
+            }
+            $term = get_term($made['term_id'], $original->taxonomy);
             if (!$term instanceof WP_Term) {
-                throw new SourceError("Could not save the option value \"{$original->name}\" in {$language}" . (is_wp_error($made) ? ': ' . $made->get_error_message() : '.'));
+                throw new SourceError("Could not save the option value \"{$original->name}\" in {$language}.");
             }
         } elseif ($name !== null && $term->name !== $name) {
             wp_update_term($term->term_id, $original->taxonomy, ['name' => $name]);

@@ -12,6 +12,7 @@ use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Store\Link;
 use IdempotentImporter\Support\Decimal;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Comments;
 use IdempotentImporter\Wp\Companion\Returns;
 use IdempotentImporter\Wp\CustomFieldValues;
@@ -195,8 +196,8 @@ final class OrderWriter implements Writer
                 continue;
             }
             foreach ($refund->get_items() as $item) {
-                $gid = $item->get_meta(self::LINE_GID_META);
-                if (is_string($gid) && isset($lineItemIds[$gid])) {
+                $gid = Read::string($item->get_meta(self::LINE_GID_META));
+                if ($gid !== null && isset($lineItemIds[$gid])) {
                     $item->update_meta_data(self::REFUNDED_ITEM_META, (string) $lineItemIds[$gid]);
                     $item->save();
                 }
@@ -371,8 +372,8 @@ final class OrderWriter implements Writer
     {
         $ids = [];
         foreach ($order->get_items() as $item) {
-            $gid = $item->get_meta(self::LINE_GID_META);
-            if (is_string($gid) && $gid !== '') {
+            $gid = Read::filled($item->get_meta(self::LINE_GID_META));
+            if ($gid !== null) {
                 $ids[$gid] = $item->get_id();
             }
         }
@@ -421,8 +422,7 @@ final class OrderWriter implements Writer
     /** Adds each note (timeline comments, shipments) once, as a private order note. */
     private function notes(WC_Order $order, Values $f): void
     {
-        $added = $order->get_meta(self::NOTE_IDS_META);
-        $added = is_array($added) ? $added : [];
+        $added = Read::array($order->get_meta(self::NOTE_IDS_META));
         $notes = [];
         foreach ($f->records('notes') as $note) {
             $author = $note->nullableString('author');

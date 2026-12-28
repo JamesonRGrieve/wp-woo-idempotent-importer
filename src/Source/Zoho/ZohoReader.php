@@ -153,7 +153,8 @@ final class ZohoReader implements SourceReader
         $custom = array_map(static fn(Node $field): array => $field->raw(), $this->customDefinitions($module));
         $nodes = [];
         foreach ($records as $id => $record) {
-            $nodes[] = self::identified(self::TYPES[$module] ?? $module, (string) $id, [...$record, 'module' => $module, 'stored_fields' => $stored, 'custom_fields' => $custom]);
+            // An array key made of digits is an integer in PHP.
+            $nodes[] = self::identified(self::TYPES[$module] ?? $module, "{$id}", [...$record, 'module' => $module, 'stored_fields' => $stored, 'custom_fields' => $custom]);
         }
 
         return new Page($nodes, $next !== null, $next);
@@ -339,7 +340,7 @@ final class ZohoReader implements SourceReader
         }
         $page = $read($module, $inner === '' ? null : $inner);
         if ($page->hasNextPage) {
-            return new Page($page->nodes, true, $index . self::CURSOR_SEPARATOR . $page->endCursor);
+            return new Page($page->nodes, true, $index . self::CURSOR_SEPARATOR . ($page->endCursor ?? ''));
         }
         $more = isset($modules[$index + 1]);
 

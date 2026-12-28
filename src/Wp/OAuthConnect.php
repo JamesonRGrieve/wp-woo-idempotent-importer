@@ -11,6 +11,7 @@ use IdempotentImporter\Source\Adapter;
 use IdempotentImporter\Source\ConnectsByOAuth;
 use IdempotentImporter\Source\Pkce;
 use IdempotentImporter\Source\SourceError;
+use IdempotentImporter\Support\Read;
 
 /**
  * "Connect to <source>" for adapters that authorise by OAuth: a nonce-checked start that keeps a random
@@ -74,11 +75,11 @@ final class OAuthConnect
             wp_die(esc_html__('You are not allowed to do this.', 'wp-woo-idempotent-importer'), 403);
         }
         $key = self::PENDING_TRANSIENT . get_current_user_id();
-        $pending = get_transient($key);
+        $pending = Read::array(get_transient($key));
         delete_transient($key);
         $query = Input::query();
-        $state = is_array($pending) && is_string($pending['state'] ?? null) ? $pending['state'] : '';
-        $verifier = is_array($pending) && is_string($pending['verifier'] ?? null) ? $pending['verifier'] : '';
+        $state = Read::string($pending['state'] ?? null) ?? '';
+        $verifier = Read::string($pending['verifier'] ?? null) ?? '';
         if ($state === '' || !hash_equals($state, $query->text('state'))) {
             $this->page->back('The connection expired or did not start here; connect again.');
         }

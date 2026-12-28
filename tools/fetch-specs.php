@@ -15,6 +15,9 @@ use IdempotentImporter\Tools\SpecCache;
 
 require __DIR__ . '/../vendor/autoload.php';
 
+const FETCH_ATTEMPTS = 4;
+const FETCH_PAUSE_SECONDS = 5;
+
 $only = $argv[1] ?? null;
 $context = stream_context_create(['http' => ['timeout' => SpecCache::FETCH_TIMEOUT_SECONDS, 'user_agent' => 'wp-woo-idempotent-importer spec fetch']]);
 foreach (SpecCache::catalog() as $document) {
@@ -32,7 +35,12 @@ foreach (SpecCache::catalog() as $document) {
 
         continue;
     }
-    $body = file_get_contents($document->url, false, $context);
+    // The hosts of these files answer 503 now and then when they are busy.
+    $body = false;
+    for ($attempt = 1; $body === false && $attempt <= FETCH_ATTEMPTS; ++$attempt) {
+        sleep($attempt === 1 ? 0 : FETCH_PAUSE_SECONDS * $attempt);
+        $body = file_get_contents($document->url, false, $context);
+    }
     if ($body === false) {
         fwrite(STDERR, "Could not download {$document->source}/{$document->name} from {$document->url}.\n");
         exit(1);

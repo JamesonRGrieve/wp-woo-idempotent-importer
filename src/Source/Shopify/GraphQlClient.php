@@ -15,6 +15,7 @@ use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\Rest\RequestAuthorizer;
 use IdempotentImporter\Source\RetryLater;
 use IdempotentImporter\Source\SourceError;
+use IdempotentImporter\Support\Read;
 use JsonException;
 
 /**
@@ -124,8 +125,8 @@ final class GraphQlClient
     {
         $decoded = self::decode($response->body);
         $this->nextQueryAt = $this->sleeper->now() + (self::bucketShortfall($decoded) ?? 0.0);
-        $requested = self::cost($decoded)['requestedQueryCost'] ?? null;
-        if (is_numeric($requested)) {
+        $requested = Read::number(self::cost($decoded)['requestedQueryCost'] ?? null);
+        if ($requested !== null) {
             $this->pageSizes->succeeded($operation, (int) $requested);
         }
     }
@@ -156,14 +157,16 @@ final class GraphQlClient
             return null;
         }
         foreach (self::errors(self::decode($response->body)) as $error) {
-            $extensions = is_array($error['extensions'] ?? null) ? $error['extensions'] : [];
+            $extensions = Read::array($error['extensions'] ?? null);
             if (($extensions['code'] ?? null) !== self::MAX_COST_EXCEEDED) {
                 continue;
             }
-            if (is_int($extensions['cost'] ?? null) && is_int($extensions['maxCost'] ?? null)) {
-                return [$extensions['cost'], $extensions['maxCost']];
+            $cost = Read::whole($extensions['cost'] ?? null);
+            $limit = Read::whole($extensions['maxCost'] ?? null);
+            if ($cost !== null && $limit !== null) {
+                return [$cost, $limit];
             }
-            $message = is_string($error['message'] ?? null) ? $error['message'] : '';
+            $message = Read::string($error['message'] ?? null) ?? '';
             if (preg_match(self::MAX_COST_PATTERN, $message, $matches) === 1) {
                 return [(int) $matches[1], (int) $matches[2]];
             }
@@ -218,15 +221,13 @@ final class GraphQlClient
      */
     private static function errors(array $decoded): array
     {
-        $errors = $decoded['errors'] ?? null;
-
-        return is_array($errors) ? array_values(array_filter($errors, is_array(...))) : [];
+        return Read::arrays($decoded['errors'] ?? null);
     }
 
     /** @param array<array-key, mixed> $error */
     private static function code(array $error): mixed
     {
-        return is_array($error['extensions'] ?? null) ? $error['extensions']['code'] ?? null : null;
+        return Read::array($error['extensions'] ?? null)['code'] ?? null;
     }
 
     /** @param array<array-key, mixed> $decoded */
@@ -269,8 +270,7 @@ final class GraphQlClient
      */
     private static function cost(array $decoded): array
     {
-        return is_array($decoded['extensions'] ?? null) && is_array($decoded['extensions']['cost'] ?? null)
-            ? $decoded['extensions']['cost'] : [];
+        return Read::array(Read::array($decoded['extensions'] ?? null)['cost'] ?? null);
     }
 
     /**
@@ -282,10 +282,10 @@ final class GraphQlClient
     private static function bucketShortfall(array $decoded): ?float
     {
         $cost = self::cost($decoded);
-        $status = is_array($cost['throttleStatus'] ?? null) ? $cost['throttleStatus'] : [];
-        $requested = is_numeric($cost['requestedQueryCost'] ?? null) ? (float) $cost['requestedQueryCost'] : 0.0;
-        $available = is_numeric($status['currentlyAvailable'] ?? null) ? (float) $status['currentlyAvailable'] : 0.0;
-        $restoreRate = is_numeric($status['restoreRate'] ?? null) ? (float) $status['restoreRate'] : 0.0;
+        $status = Read::array($cost['throttleStatus'] ?? null);
+        $requested = Read::number($cost['requestedQueryCost'] ?? null) ?? 0.0;
+        $available = Read::number($status['currentlyAvailable'] ?? null) ?? 0.0;
+        $restoreRate = Read::number($status['restoreRate'] ?? null) ?? 0.0;
         if ($restoreRate <= 0.0) {
             return null;
         }
@@ -295,15 +295,7 @@ final class GraphQlClient
 
     private static function errorSummary(mixed $errors): string
     {
-        if (!is_array($errors)) {
-            return 'Shopify returned an error.';
-        }
-        $messages = [];
-        foreach ($errors as $error) {
-            if (is_array($error) && is_string($error['message'] ?? null)) {
-                $messages[] = $error['message'];
-            }
-        }
+        $messages = Read::strings(array_column(Read::arrays($errors), 'message'));
 
         return $messages === [] ? 'Shopify returned an error.' : implode('; ', $messages);
     }

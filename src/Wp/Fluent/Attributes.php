@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Wp\Fluent;
 
+use IdempotentImporter\Support\Read;
+
 /**
  * Which of a Fluent model's attributes differ from what the mirror wants (FluentCRM and FluentBoards share one
  * ORM, each in its own namespace), compared as stored text, so an unchanged model is never re-saved.
@@ -22,8 +24,7 @@ final class Attributes
     {
         $changes = [];
         foreach ($desired as $name => $value) {
-            $stored = $current($name);
-            if ((is_scalar($stored) ? (string) $stored : null) !== ($value === null ? null : (string) $value)) {
+            if (Read::scalar($current($name)) !== ($value === null ? null : (string) $value)) {
                 $changes[$name] = $value;
             }
         }

@@ -69,7 +69,7 @@ final class PageSizes
         }
         $this->refusedScales[$operation] = min($scale, $this->refusedScales[$operation] ?? self::FULL_SCALE);
         $this->limits[$operation] = $limit;
-        $factor = min(self::TARGET_SHARE, self::target($limit) / max($cost, 1));
+        $factor = min(self::TARGET_SHARE, self::target($limit) / (float) max($cost, 1));
         $next = $scale * $factor;
         while (self::at($defaults, $next) === $current) {
             $next *= $factor;
@@ -86,7 +86,7 @@ final class PageSizes
             return;
         }
         $defaults = $this->library->pageSizes($operation);
-        $next = min(self::FULL_SCALE, $scale * $target / $requestedCost);
+        $next = min(self::FULL_SCALE, $scale * $target / (float) $requestedCost);
         $refused = $this->refusedScales[$operation] ?? null;
         if ($refused !== null && $next >= $refused) {
             $refusedSizes = self::at($defaults, $refused);
@@ -107,11 +107,11 @@ final class PageSizes
      */
     private static function at(array $defaults, float $scale): array
     {
-        return array_map(static fn(int $size): int => max(self::SMALLEST_SIZE, (int) floor($size * $scale)), $defaults);
+        return array_map(static fn(int $size): int => max(self::SMALLEST_SIZE, (int) floor((float) $size * $scale)), $defaults);
     }
 
     private static function target(int $limit): float
     {
-        return $limit * self::TARGET_SHARE;
+        return (float) $limit * self::TARGET_SHARE;
     }
 }

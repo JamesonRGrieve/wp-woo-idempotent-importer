@@ -12,6 +12,7 @@ use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Store\Link;
 use IdempotentImporter\Store\RedirectStore;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WpMeta;
 use IdempotentImporter\Wp\Options;
@@ -107,14 +108,14 @@ final class ShopWriter implements Writer
         $address = $f->record('address');
         $country = $address?->nullableString('country');
         $state = $address?->nullableString('state');
-        $includesTax = $f->raw('prices_include_tax');
+        $includesTax = Read::bool($f->raw('prices_include_tax'));
         $options = [
             'blogname' => $f->string('name'),
             'woocommerce_email_from_address' => $f->nullableString('email'),
             'woocommerce_currency' => $f->nullableString('currency'),
             'woocommerce_weight_unit' => $f->nullableString('weight_unit'),
             'timezone_string' => $f->nullableString('timezone'),
-            'woocommerce_prices_include_tax' => is_bool($includesTax) ? ($includesTax ? 'yes' : 'no') : null,
+            'woocommerce_prices_include_tax' => $includesTax !== null ? ($includesTax ? 'yes' : 'no') : null,
         ];
         if ($address !== null) {
             $options += [

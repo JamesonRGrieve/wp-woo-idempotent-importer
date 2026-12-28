@@ -11,6 +11,7 @@ use IdempotentImporter\Mapping\LegacyPaths;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\LinkStore;
 use IdempotentImporter\Store\RedirectStore;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Writer\OrderWriter;
 use WC_Order;
 
@@ -85,9 +86,7 @@ final class Storefront
 
     public function orderNumber(string $number, WC_Order $order): string
     {
-        $shopifyName = $order->get_meta(OrderWriter::ORDER_NUMBER_META);
-
-        return is_string($shopifyName) && $shopifyName !== '' ? $shopifyName : $number;
+        return Read::filled($order->get_meta(OrderWriter::ORDER_NUMBER_META)) ?? $number;
     }
 
     /**
@@ -108,7 +107,7 @@ final class Storefront
             '/cart' => self::url(wc_get_cart_url()),
             '/checkout' => self::url(wc_get_checkout_url()),
             '/account', '/account/login', '/account/register' => self::url(wc_get_page_permalink('myaccount')),
-            '/blogs' => self::url(get_post_type_archive_link('post') ?: home_url('/')),
+            '/blogs' => self::url(get_post_type_archive_link('post')) ?? self::url(home_url('/')),
             default => null,
         };
     }

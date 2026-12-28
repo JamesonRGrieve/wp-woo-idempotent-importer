@@ -37,9 +37,7 @@ final class Fields
     /** The Wix id of a node the reader identified (the last part of its identity). */
     public static function sourceId(Node $node): string
     {
-        $gid = $node->id();
-
-        return substr($gid, strrpos($gid, '/') + 1);
+        return Identity::sourceId($node->id());
     }
 
     public static function productId(string $productId): string
@@ -138,7 +136,7 @@ final class Fields
             $props = $tag->child('props');
             if ($tag->optionalString('type') === self::SEO_TITLE_TAG) {
                 $seo['title'] = $tag->optionalString('children');
-            } elseif ($tag->optionalString('type') === self::SEO_META_TAG && $props?->optionalString('name') === self::SEO_DESCRIPTION) {
+            } elseif ($tag->optionalString('type') === self::SEO_META_TAG && $props !== null && $props->optionalString('name') === self::SEO_DESCRIPTION) {
                 $seo['description'] = $props->optionalString('content');
             }
         }

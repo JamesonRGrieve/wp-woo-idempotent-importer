@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Wp;
 
 use IdempotentImporter\Source\WebhookReceiver;
+use IdempotentImporter\Support\Read;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -38,9 +39,7 @@ final class WebhookController
 
     public static function url(): string
     {
-        $override = defined(self::URL_OVERRIDE) ? constant(self::URL_OVERRIDE) : null;
-
-        return is_string($override) && $override !== '' ? $override : rest_url(self::NAMESPACE . self::ROUTE);
+        return Read::filled(defined(self::URL_OVERRIDE) ? constant(self::URL_OVERRIDE) : null) ?? rest_url(self::NAMESPACE . self::ROUTE);
     }
 
     public function isAuthentic(WP_REST_Request $request): bool
@@ -50,8 +49,8 @@ final class WebhookController
 
     public function receive(WP_REST_Request $request): WP_REST_Response
     {
-        $payload = json_decode($request->get_body() ?? '', true);
-        foreach (is_array($payload) ? $this->receiver->events(self::headers($request), $payload) : [] as $event) {
+        $payload = Read::array(json_decode($request->get_body() ?? '', true));
+        foreach ($payload !== [] ? $this->receiver->events(self::headers($request), $payload) : [] as $event) {
             $this->scheduler->enqueueObject($event->kind, $event->gid, $event->deletion);
         }
 

@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Mapping;
 
+use IdempotentImporter\Support\Read;
+
 /**
  * The fields of a mapped translation (Kind::CollectionTranslation, Kind::ProductTranslation), held in WooCommerce by the
  * wp-woo-polylang companion as a second category or product, linked to the one it translates. Only the words are here:
@@ -58,8 +60,7 @@ final class TranslationContract
     public static function revision(Desired $original): string
     {
         $fields = $original->fields;
-        $variants = $fields['variants'] ?? [];
-        $fields['variants'] = array_map(static fn(mixed $variant): mixed => is_array($variant) ? [...$variant, ...self::SHARED] : $variant, is_array($variants) ? $variants : []);
+        $fields['variants'] = array_map(static fn(mixed $variant): mixed => is_array($variant) ? [...$variant, ...self::SHARED] : $variant, Read::array($fields['variants'] ?? null));
 
         return Hasher::hash(new Desired($original->kind, $original->gid, $fields), 0);
     }

@@ -8,6 +8,7 @@ namespace IdempotentImporter\Sync;
 
 use DateTimeImmutable;
 use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Options;
 
 /**
@@ -45,10 +46,9 @@ final class Cursors
     /** @return array<string, string> kind value → run start */
     private function all(): array
     {
-        $source = Options::array(self::OPTION)[$this->sourceId] ?? [];
         $all = [];
-        foreach (is_array($source) ? $source : [] as $kind => $startedAt) {
-            if (is_string($kind) && is_string($startedAt)) {
+        foreach (Read::strings(Options::array(self::OPTION)[$this->sourceId] ?? null) as $kind => $startedAt) {
+            if (is_string($kind)) {
                 $all[$kind] = $startedAt;
             }
         }

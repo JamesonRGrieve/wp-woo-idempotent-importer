@@ -9,6 +9,7 @@ namespace IdempotentImporter\Mapping;
 use DateTimeImmutable;
 use DateTimeZone;
 use Exception;
+use IdempotentImporter\Support\Read;
 
 /**
  * A mapped object's custom fields (its typed metafields, and its named `custom_fields`) as fields an editor can show:
@@ -120,11 +121,10 @@ final class CustomFields
             return in_array(null, $lines, true) ? null : implode("\n", $lines);
         }
         if ($type === 'link') {
-            $link = json_decode($value, true);
-            $url = is_array($link) ? ($link['url'] ?? null) : null;
-            $text = is_array($link) ? ($link['text'] ?? null) : null;
+            $link = Read::array(json_decode($value, true));
+            $url = Read::string($link['url'] ?? null);
 
-            return is_string($url) ? ['title' => is_string($text) ? $text : '', 'url' => $url, 'target' => ''] : null;
+            return $url === null ? null : ['title' => Read::string($link['text'] ?? null) ?? '', 'url' => $url, 'target' => ''];
         }
 
         return match ($type) {
@@ -149,10 +149,9 @@ final class CustomFields
         if (!is_array($value)) {
             return null;
         }
-        $amount = $value['amount'] ?? $value['value'] ?? $value['url'] ?? null;
-        $unit = $value['currency_code'] ?? $value['unit'] ?? null;
+        $amount = Read::scalar($value['amount'] ?? $value['value'] ?? $value['url'] ?? null);
 
-        return is_scalar($amount) ? trim((string) $amount . ' ' . (is_string($unit) ? $unit : '')) : null;
+        return $amount === null ? null : trim($amount . ' ' . (Read::string($value['currency_code'] ?? $value['unit'] ?? null) ?? ''));
     }
 
     private static function date(string $value, string $format): ?string

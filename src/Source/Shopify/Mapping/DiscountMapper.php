@@ -179,14 +179,15 @@ final class DiscountMapper implements Mapper
     private static function ruleTerms(Node $discount, ?string $code): array
     {
         $minimum = $discount->child('minimumRequirement');
+        $kind = $minimum?->typename();
         $combines = $discount->child('combinesWith');
 
         return [
             'code' => $code,
             'startsAt' => $discount->string('startsAt'),
             'endsAt' => $discount->optionalString('endsAt'),
-            'minQuantity' => $minimum?->typename() === self::MINIMUM_QUANTITY ? $minimum->int('greaterThanOrEqualToQuantity') : 0,
-            'minSubtotal' => $minimum?->typename() === self::MINIMUM_SUBTOTAL ? (float) $minimum->requiredChild('greaterThanOrEqualToSubtotal')->decimal('amount') : 0.0,
+            'minQuantity' => $minimum !== null && $kind === self::MINIMUM_QUANTITY ? $minimum->int('greaterThanOrEqualToQuantity') : 0,
+            'minSubtotal' => $minimum !== null && $kind === self::MINIMUM_SUBTOTAL ? (float) $minimum->requiredChild('greaterThanOrEqualToSubtotal')->decimal('amount') : 0.0,
             'usageLimit' => $code === null ? null : $discount->optionalInt('usageLimit'),
             'customerLimit' => $code !== null && $discount->bool('appliesOncePerCustomer') ? 1 : null,
             'exclusive' => $combines !== null

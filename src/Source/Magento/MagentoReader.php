@@ -591,7 +591,7 @@ final class MagentoReader implements SourceReader
         foreach ($clientFor === null ? [] : $this->views() as $view) {
             $code = $view->string('code');
             $locale = $locales[$code] ?? null;
-            if ($clientFor === null || $locale === null || in_array($locale, $seen, true) || $view->int('store_group_id') !== $this->storeView()->int('store_group_id') || (int) ($view->optionalInt('is_active') ?? 1) !== 1) {
+            if ($clientFor === null || $locale === null || in_array($locale, $seen, true) || $view->int('store_group_id') !== $this->storeView()->int('store_group_id') || ($view->optionalInt('is_active') ?? 1) !== 1) {
                 continue;
             }
             $seen[] = $locale;
@@ -805,7 +805,7 @@ final class MagentoReader implements SourceReader
 
     private static function numericId(string $gid): string
     {
-        $id = substr($gid, strrpos($gid, '/') + 1);
+        $id = Identity::sourceId($gid);
 
         return preg_match(self::ID_PATTERN, $id) === 1 ? $id : throw new SourceError("Not a Magento identity: {$gid}");
     }

@@ -104,7 +104,7 @@ final class SquareOnlineReader implements SourceReader
     #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
-        $id = rawurlencode(substr($gid, strrpos($gid, '/') + 1));
+        $id = rawurlencode(Identity::sourceId($gid));
 
         return match ($kind) {
             Kind::Product => $this->catalogObject($id, 'ITEM'),
@@ -157,7 +157,7 @@ final class SquareOnlineReader implements SourceReader
      */
     private function items(?string $cursor, ?DateTimeImmutable $since): Page
     {
-        [$phase, $squareCursor] = $cursor === null ? [self::PHASE_ITEMS, ''] : array_pad(explode(self::CURSOR_SEPARATOR, $cursor, 2), 2, '');
+        [$phase, $squareCursor] = array_pad(explode(self::CURSOR_SEPARATOR, $cursor ?? self::PHASE_ITEMS, 2), 2, '');
         if ($phase === self::PHASE_STOCK && $since !== null) {
             return $this->restocked($squareCursor === '' ? null : $squareCursor, $since);
         }
@@ -363,7 +363,7 @@ final class SquareOnlineReader implements SourceReader
     private function orders(?string $cursor, ?DateTimeImmutable $since, bool $returns): Page
     {
         $groups = array_chunk(self::unique(array_map(static fn(Node $location): string => $location->string('id'), $this->locations())), self::LOCATIONS_PER_ORDER_SEARCH);
-        [$group, $squareCursor] = $cursor === null ? ['0', ''] : array_pad(explode(self::CURSOR_SEPARATOR, $cursor, 2), 2, '');
+        [$group, $squareCursor] = array_pad(explode(self::CURSOR_SEPARATOR, $cursor ?? '0', 2), 2, '');
         $group = (int) $group;
         if (!isset($groups[$group])) {
             return new Page([], false, null);

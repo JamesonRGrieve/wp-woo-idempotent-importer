@@ -22,9 +22,9 @@ final class PausePolicy
     /** Seconds to pause for the $pause-th consecutive pause (1-based), given the source's own hint. */
     public static function seconds(int $pause, float $hintSeconds): int
     {
-        $backoff = self::BASE_SECONDS * (2 ** max(0, $pause - 1));
+        $backoff = self::BASE_SECONDS * (int) (2 ** max(0, $pause - 1));
 
-        return (int) min(self::MAX_SECONDS, max((int) ceil($hintSeconds), $backoff));
+        return min(self::MAX_SECONDS, max((int) ceil($hintSeconds), $backoff));
     }
 
     public static function exhausted(int $pause): bool

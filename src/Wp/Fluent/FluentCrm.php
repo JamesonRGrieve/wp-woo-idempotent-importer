@@ -15,6 +15,8 @@ use FluentCrm\App\Models\SubscriberNote;
 use FluentCrm\App\Models\Tag;
 use FluentCrm\Framework\Database\Orm\Relations\BelongsToMany;
 use FluentCrmMigrations\CompaniesMigrator;
+use IdempotentImporter\Store\Sql;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Dates;
 use wpdb;
 
@@ -61,7 +63,7 @@ final class FluentCrm
             throw new FluentCrmMissing('WordPress has no database connection.');
         }
         $table = $wpdb->prefix . self::COMPANIES_TABLE;
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) === $table) {
+        if ($wpdb->get_var(Sql::prepare($wpdb, 'SHOW TABLES LIKE %s', $wpdb->esc_like($table))) === $table) {
             return;
         }
         $path = defined('FLUENTCRM_PLUGIN_PATH') ? constant('FLUENTCRM_PLUGIN_PATH') : null;
@@ -82,9 +84,7 @@ final class FluentCrm
 
     public static function contactByEmail(string $email): ?Subscriber
     {
-        $found = (new Subscriber())->newQuery()->where('email', $email)->first();
-
-        return $found instanceof Subscriber ? $found : null;
+        return self::subscriber((new Subscriber())->newQuery()->where('email', $email)->first());
     }
 
     public static function company(int $id): ?Company
@@ -118,16 +118,12 @@ final class FluentCrm
 
     public static function id(Model $model): int
     {
-        $id = $model->getKey();
-
-        return is_numeric($id) ? (int) $id : 0;
+        return Read::int($model->getKey());
     }
 
     public static function string(Model $model, string $attribute): string
     {
-        $value = $model->getAttribute($attribute);
-
-        return is_scalar($value) ? (string) $value : '';
+        return Read::scalar($model->getAttribute($attribute)) ?? '';
     }
 
     /**
@@ -155,7 +151,7 @@ final class FluentCrm
     {
         $base = sanitize_title($title) !== '' ? sanitize_title($title) : $suffix;
         foreach ([$base, "{$base}-{$suffix}"] as $slug) {
-            $holder = (new $modelClass())->newQuery()->where('slug', $slug)->first();
+            $holder = self::group($modelClass)->newQuery()->where('slug', $slug)->first();
             if (!$holder instanceof Model || self::id($holder) === $ownId) {
                 return $slug;
             }
@@ -201,16 +197,41 @@ final class FluentCrm
     /**
      * @param class-string<Lists|Tag|Company> $objectType
      *
-     * @return BelongsToMany<Lists|Tag|Company, Subscriber>
+     * @phpstan-return BelongsToMany<Lists|Tag|Company, Subscriber>
+     *
+     * @psalm-return BelongsToMany
      */
     private static function memberships(Subscriber $contact, string $objectType): BelongsToMany
     {
-        $relation = match ($objectType) {
+        return self::relation(match ($objectType) {
             self::LIST_TYPE => $contact->lists(),
             self::TAG_TYPE => $contact->tags(),
             default => $contact->companies(),
-        };
+        }) ?? throw new FluentCrmMissing("FluentCRM contacts have no {$objectType} relation.");
+    }
 
-        return $relation instanceof BelongsToMany ? $relation : throw new FluentCrmMissing("FluentCRM contacts have no {$objectType} relation.");
+    /**
+     * @phpstan-return BelongsToMany<Lists|Tag|Company, Subscriber>|null
+     *
+     * @psalm-return BelongsToMany|null
+     */
+    private static function relation(mixed $relation): ?BelongsToMany
+    {
+        return $relation instanceof BelongsToMany ? $relation : null;
+    }
+
+    private static function subscriber(mixed $found): ?Subscriber
+    {
+        return $found instanceof Subscriber ? $found : null;
+    }
+
+    /**
+     * A new list or tag.
+     *
+     * @param class-string<Lists|Tag> $modelClass
+     */
+    public static function group(string $modelClass): Lists|Tag
+    {
+        return $modelClass === Tag::class ? new Tag() : new Lists();
     }
 }

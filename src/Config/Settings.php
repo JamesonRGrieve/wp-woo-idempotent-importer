@@ -8,6 +8,7 @@ namespace IdempotentImporter\Config;
 
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Adapters;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Options;
 
 /**
@@ -78,8 +79,8 @@ final readonly class Settings
     {
         $value = static fn(string $key): mixed => $raw[$key] ?? self::DEFAULTS[$key];
         $kinds = [];
-        foreach ((array) $value('kinds') as $kind) {
-            $parsed = is_string($kind) ? Kind::tryFrom($kind) : null;
+        foreach (Read::strings((array) $value('kinds')) as $kind) {
+            $parsed = Kind::tryFrom($kind);
             if ($parsed !== null) {
                 $kinds[] = $parsed;
             }
@@ -102,8 +103,8 @@ final readonly class Settings
             $kinds[] = Kind::DeliveryProfile;
         }
         $filters = [];
-        foreach ((array) $value('filters') as $kind => $filter) {
-            if (is_string($kind) && is_string($filter) && trim($filter) !== '' && Kind::tryFrom($kind) !== null) {
+        foreach (Read::strings((array) $value('filters')) as $kind => $filter) {
+            if (is_string($kind) && trim($filter) !== '' && Kind::tryFrom($kind) !== null) {
                 $filters[$kind] = trim($filter);
             }
         }

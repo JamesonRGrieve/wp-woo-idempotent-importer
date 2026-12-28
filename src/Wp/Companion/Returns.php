@@ -11,7 +11,9 @@ use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\SourceError;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Log;
+use IdempotentImporter\Wp\Options;
 use IdempotentImporter\Wp\Writer\OrderWriter;
 use IdempotentImporter\Wp\Writer\Targets;
 use InvalidArgumentException;
@@ -68,8 +70,8 @@ final class Returns
         }
         $items = [];
         foreach ($refund->get_items() as $item) {
-            $line = $item->get_meta(OrderWriter::REFUNDED_ITEM_META);
-            if (is_numeric($line) && $item->get_quantity() !== 0) {
+            $line = Read::number($item->get_meta(OrderWriter::REFUNDED_ITEM_META));
+            if ($line !== null && $item->get_quantity() !== 0) {
                 $items[] = new ReturnItem((int) $line, abs($item->get_quantity()), false);
             }
         }
@@ -238,8 +240,7 @@ final class Returns
     /** Keeps the return in the pending option while the companion is inactive, and drops it once it isn't needed. */
     private function keepPending(string $gid, ?Values $return): void
     {
-        $pending = get_option(self::PENDING_OPTION, []);
-        $pending = is_array($pending) ? $pending : [];
+        $pending = Options::array(self::PENDING_OPTION);
         $wanted = $return === null || self::active() ? null : wp_json_encode($return->all());
         if (($pending[$gid] ?? null) === $wanted) {
             return;

@@ -9,7 +9,9 @@ namespace IdempotentImporter\Wp\Companion;
 use DateTimeImmutable;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Log;
+use IdempotentImporter\Wp\Options;
 use IdempotentImporter\Wp\Writer\Targets;
 use WooDiscountRules\Adjustment;
 use WooDiscountRules\Effect;
@@ -39,8 +41,7 @@ final class DiscountRules
     public function apply(string $gid, array $rules): void
     {
         if (!self::active()) {
-            $pending = get_option(self::PENDING_OPTION, []);
-            $pending = is_array($pending) ? $pending : [];
+            $pending = Options::array(self::PENDING_OPTION);
             $wanted = $rules === [] ? null : wp_json_encode(array_map(static fn(Values $rule): array => $rule->all(), $rules));
             if (($pending[$gid] ?? null) !== $wanted) {
                 if ($wanted === null) {
@@ -105,9 +106,7 @@ final class DiscountRules
 
     private static function float(Values $values, string $key): ?float
     {
-        $value = $values->raw($key);
-
-        return is_int($value) || is_float($value) || (is_string($value) && is_numeric($value)) ? (float) $value : null;
+        return Read::number($values->raw($key));
     }
 
     private static function time(?string $iso): ?DateTimeImmutable

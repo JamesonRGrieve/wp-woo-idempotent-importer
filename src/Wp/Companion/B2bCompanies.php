@@ -8,6 +8,7 @@ namespace IdempotentImporter\Wp\Companion;
 
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Log;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WpMeta;
@@ -60,8 +61,7 @@ final class B2bCompanies
             return;
         }
         MetaSync::fields($meta, [self::MIRROR_FIELD => null]);
-        $mirrored = get_user_meta($userId, self::MIRRORED_GROUP, true);
-        $mirroredId = is_numeric($mirrored) ? (int) $mirrored : 0;
+        $mirroredId = Read::int(get_user_meta($userId, self::MIRRORED_GROUP, true));
         if ($group === null) {
             if ($mirroredId > 0) {
                 Store::setGroup($userId, 0);
@@ -93,8 +93,7 @@ final class B2bCompanies
             return;
         }
         MetaSync::fields($meta, [self::COMPANY_FIELD => null]);
-        $mirrored = get_user_meta($userId, self::MIRRORED_COMPANY, true);
-        $before = is_numeric($mirrored) ? (int) $mirrored : 0;
+        $before = Read::int(get_user_meta($userId, self::MIRRORED_COMPANY, true));
         $now = $company === null ? 0 : $this->buyer($userId, $company);
         if ($before === $now) {
             return;
@@ -121,13 +120,13 @@ final class B2bCompanies
         if ($address !== []) {
             $locations = [new Location(self::REGISTERED, $name, $address), ...$locations];
         }
-        $group = get_user_meta($userId, self::MIRRORED_GROUP, true);
+        $group = Read::int(get_user_meta($userId, self::MIRRORED_GROUP, true));
 
         return Store::upsert(Store::COMPANY, $external, new Company(
             $name,
             array_values(array_unique([...$current->buyers ?? [], $userId])),
             $locations,
-            is_numeric($group) ? (int) $group : 0,
+            $group,
             $current->terms ?? new Terms(),
             $company->nullableString('tax_id') ?? '',
             $external,
@@ -140,13 +139,11 @@ final class B2bCompanies
         $name = $group->string('name');
         $prices = [];
         foreach ($group->records('prices') as $price) {
-            $amount = $price->raw('price');
             $variant = $price->nullableString('variant_gid');
             $productId = $variant === null ? $this->targets->require(Kind::Product, $price->string('product_gid')) : $this->targets->require(Kind::Variant, $variant);
-            $prices[$productId] = is_int($amount) || is_float($amount) ? (float) $amount : 0.0;
+            $prices[$productId] = $price->amount('price');
         }
-        $raw = $group->raw('discount');
-        $discount = is_int($raw) || is_float($raw) ? (float) $raw : 0.0;
+        $discount = $group->amount('discount');
         $priceList = $prices === [] && $discount <= 0.0
             ? 0
             : Store::upsert(Store::PRICE_LIST, $external, new PriceList($name, $discount, $prices, $external));

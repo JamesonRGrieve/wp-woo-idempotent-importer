@@ -22,7 +22,7 @@ final readonly class ItemContent
 
     /**
      * @param array{url: string, alt: ?string}|null $image
-     * @param array<string, mixed> $fields
+     * @param array<array-key, mixed> $fields
      */
     private function __construct(
         public string $title,
@@ -37,7 +37,7 @@ final readonly class ItemContent
         $data = $item->requiredChild('fieldData');
         $body = null;
         $image = null;
-        $fields = [];
+        $kept = [];
         foreach ($item->list('collection_fields') as $field) {
             $slug = $field->string('slug');
             if ($slug === self::NAME || $slug === self::SLUG || !array_key_exists($slug, $data->raw())) {
@@ -53,9 +53,11 @@ final readonly class ItemContent
                 $image = ['url' => $picture->string('url'), 'alt' => $picture->optionalString('alt')];
                 continue;
             }
-            $value = $data->raw()[$slug];
-            $fields[$slug] = in_array($type, self::REFERENCE_TYPES, true) ? self::references($value) : $value;
+            $kept[$slug] = in_array($type, self::REFERENCE_TYPES, true);
         }
+
+        $values = array_intersect_key($data->raw(), $kept);
+        $fields = array_replace($values, array_map(self::references(...), array_intersect_key($values, array_filter($kept))));
 
         return new self($data->string(self::NAME), $data->string(self::SLUG), $body, $image, $fields);
     }

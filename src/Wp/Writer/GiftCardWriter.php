@@ -72,7 +72,7 @@ final class GiftCardWriter implements Writer
             $this->userId($f->nullableString('customer_gid')),
             (string) $f->nullableString('code_hint'),
             $known->held ?? '',
-            (string) json_encode($f->raw('details'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            json_encode($f->raw('details'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
         );
         $id = $this->cards->save($record);
         $this->cards->replaceSourceHistory($id, array_map(self::sourceEntry(...), $f->records('ledger')));

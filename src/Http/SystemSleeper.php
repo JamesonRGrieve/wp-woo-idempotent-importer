@@ -8,7 +8,7 @@ namespace IdempotentImporter\Http;
 
 final class SystemSleeper implements Sleeper
 {
-    private const MICROSECONDS_PER_SECOND = 1_000_000;
+    private const MICROSECONDS_PER_SECOND = 1_000_000.0;
 
     #[\Override]
     public function sleep(float $seconds): void

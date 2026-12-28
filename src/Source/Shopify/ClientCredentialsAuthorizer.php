@@ -12,6 +12,7 @@ use IdempotentImporter\Source\CredentialsRejected;
 use IdempotentImporter\Source\Rest\RequestAuthorizer;
 use IdempotentImporter\Source\RetryLater;
 use IdempotentImporter\Source\SourceError;
+use IdempotentImporter\Support\Read;
 
 /**
  * A Dev Dashboard app installed on the store: its client ID and secret are exchanged for an Admin API token
@@ -76,17 +77,16 @@ final class ClientCredentialsAuthorizer implements RequestAuthorizer
                 "Shopify could not issue an access token (HTTP {$response->status}).",
             );
         }
-        $decoded = json_decode($response->body, true);
-        $body = is_array($decoded) ? $decoded : [];
+        $body = Read::array(json_decode($response->body, true));
         if ($response->status !== self::HTTP_OK) {
-            $code = is_string($body['error'] ?? null) && preg_match(self::ERROR_CODE_PATTERN, $body['error']) === 1 ? ": {$body['error']}" : '';
+            $error = Read::string($body['error'] ?? null);
+            $code = $error !== null && preg_match(self::ERROR_CODE_PATTERN, $error) === 1 ? ": {$error}" : '';
 
             throw new CredentialsRejected(
                 "Shopify refused to issue an access token (HTTP {$response->status}{$code}). Check the app's client ID and secret, and that the app is installed on the store.",
             );
         }
-        $token = $body['access_token'] ?? null;
 
-        return is_string($token) && $token !== '' ? $token : throw new SourceError('Shopify issued no access token.');
+        return Read::filled($body['access_token'] ?? null) ?? throw new SourceError('Shopify issued no access token.');
     }
 }

@@ -156,7 +156,7 @@ final class QuickBooksOnlineReader implements SourceReader
         if (count($records) === self::PAGE_SIZE) {
             return new Page($identified, true, $entity . self::CURSOR_SEPARATOR . ((int) $start + self::PAGE_SIZE));
         }
-        $next = self::SALES[array_search($entity, self::SALES, true) + 1] ?? null;
+        $next = $entity === self::SALES[0] ? self::SALES[1] : null;
 
         return new Page($identified, $next !== null, $next === null ? null : $next . self::CURSOR_SEPARATOR . '1');
     }
@@ -247,7 +247,8 @@ final class QuickBooksOnlineReader implements SourceReader
         }
         $credits = [];
         foreach ($memos as $customer => $list) {
-            $credits[] = new Node(['Id' => (string) $customer, 'customer' => $customers[$customer], 'credit_memos' => $list, 'home_currency' => $this->homeCurrency()]);
+            // An array key made of digits is an integer in PHP.
+            $credits[] = new Node(['Id' => "{$customer}", 'customer' => $customers[$customer], 'credit_memos' => $list, 'home_currency' => $this->homeCurrency()]);
         }
 
         return self::identified('StoreCredit', $credits);

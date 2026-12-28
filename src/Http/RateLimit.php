@@ -31,7 +31,7 @@ final readonly class RateLimit
     /** A rate of $requests per $seconds (as sources document it, e.g. 300 per 60). */
     public static function perPeriod(int $requests, float $seconds): float
     {
-        return $requests / $seconds;
+        return (float) $requests / $seconds;
     }
 
     /** The least time between two requests, in seconds (0 when the source sets no rate). */

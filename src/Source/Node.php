@@ -74,16 +74,11 @@ final readonly class Node
     public function optionalInt(string $field): ?int
     {
         $value = $this->data[$field] ?? null;
-        if ($value === null) {
-            return null;
+        if ($value !== null && !is_int($value) && !(is_string($value) && preg_match('/^-?\d+$/', $value) === 1)) {
+            throw $this->mismatch($field, 'an integer or null');
         }
-        if (is_int($value)) {
-            return $value;
-        }
-        if (is_string($value) && preg_match('/^-?\d+$/', $value) === 1) {
-            return (int) $value;
-        }
-        throw $this->mismatch($field, 'an integer or null');
+
+        return $value === null ? null : (int) $value;
     }
 
     public function int(string $field): int
@@ -177,10 +172,7 @@ final readonly class Node
      */
     public function list(string $field): array
     {
-        $value = $this->data[$field] ?? [];
-        if (is_array($value) && array_key_exists('nodes', $value)) {
-            $value = $value['nodes'];
-        }
+        $value = self::nodes($this->data[$field] ?? []);
         if (!is_array($value) || !array_is_list($value)) {
             throw $this->mismatch($field, 'a list or connection');
         }
@@ -204,6 +196,12 @@ final readonly class Node
     public function id(): string
     {
         return $this->string('id');
+    }
+
+    /** A connection's `nodes`; anything else as it is. */
+    private static function nodes(mixed $value): mixed
+    {
+        return is_array($value) && array_key_exists('nodes', $value) ? $value['nodes'] : $value;
     }
 
     private function mismatch(string $field, string $expected): SourceError

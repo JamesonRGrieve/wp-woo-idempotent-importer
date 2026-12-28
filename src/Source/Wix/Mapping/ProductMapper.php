@@ -247,7 +247,10 @@ final class ProductMapper implements Mapper
         $variantId = $variant->string('id');
         $data = $variant->child('variant');
         $priceData = $data?->child('priceData') ?? $product->child('priceData');
-        $price = $priceData?->optionalDecimal('price') ?? throw new SourceError("Wix variant {$variantId} has no price.");
+        $price = $priceData?->optionalDecimal('price');
+        if ($priceData === null || $price === null) {
+            throw new SourceError("Wix variant {$variantId} has no price.");
+        }
         $discounted = $priceData->optionalDecimal('discountedPrice');
         $onSale = $discounted !== null && Decimal::compare($discounted, $price) < 0;
         $stock = $variant->child('stock');
@@ -271,7 +274,7 @@ final class ProductMapper implements Mapper
             'weight' => null,
             'virtual' => $product->optionalString('productType') === self::DIGITAL_V1,
             'manage_stock' => $tracked,
-            'stock_quantity' => $tracked ? max(0, $stock->optionalInt('quantity') ?? 0) : null,
+            'stock_quantity' => $stock !== null && $tracked ? max(0, $stock->optionalInt('quantity') ?? 0) : null,
             'backorders' => false,
             'image' => null,
             'options' => $simple ? [] : $options,
@@ -480,8 +483,9 @@ final class ProductMapper implements Mapper
     private static function v3Images(?Node $media): array
     {
         $items = $media?->child('itemsInfo')?->list('items') ?? [];
-        if ($items === [] && $media?->child('main') !== null) {
-            $items = [$media->requiredChild('main')];
+        $main = $media?->child('main');
+        if ($items === [] && $main !== null) {
+            $items = [$main];
         }
         $images = [];
         foreach ($items as $item) {
@@ -502,14 +506,15 @@ final class ProductMapper implements Mapper
     private static function v1Images(?Node $media): array
     {
         $items = $media?->list('items') ?? [];
-        if ($items === [] && $media?->child('mainMedia') !== null) {
-            $items = [$media->requiredChild('mainMedia')];
+        $main = $media?->child('mainMedia');
+        if ($items === [] && $main !== null) {
+            $items = [$main];
         }
         $images = [];
         foreach ($items as $item) {
             $image = $item->child('image');
             $url = $image?->optionalString('url');
-            if ($url !== null && ($item->optionalString('mediaType') ?? self::IMAGE_V1) === self::IMAGE_V1) {
+            if ($image !== null && $url !== null && ($item->optionalString('mediaType') ?? self::IMAGE_V1) === self::IMAGE_V1) {
                 $images[] = ['url' => $url, 'alt' => $image->optionalString('altText')];
             }
         }

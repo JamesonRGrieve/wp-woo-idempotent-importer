@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Wp;
 
+use IdempotentImporter\Support\Read;
 use WP_User_Query;
 
 /**
@@ -29,7 +30,7 @@ final class OwnerUsers
         $email = strtolower($email);
         if (!array_key_exists($email, $this->matches)) {
             $query = new WP_User_Query(['search' => $email, 'search_columns' => ['user_email'], 'number' => self::AMBIGUITY_LIMIT, 'fields' => 'ID', 'count_total' => false]);
-            $ids = array_values(array_filter(array_map(static fn(mixed $id): int => is_numeric($id) ? (int) $id : 0, (array) $query->get_results())));
+            $ids = array_values(array_filter(array_map(static fn(mixed $id): int => Read::int($id), $query->get_results())));
             $this->matches[$email] = count($ids) === 1 ? $ids[0] : null;
         }
 

@@ -11,6 +11,7 @@ use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Companion\Returns;
 use IdempotentImporter\Wp\Meta\WcDataMeta;
 use IdempotentImporter\Wp\OrdersByMeta;
@@ -174,16 +175,16 @@ final class ReturnWriter implements Writer
             'refunds' => $entry->strings('refund_gids'),
         ], static fn(mixed $value): bool => $value !== null && $value !== []));
         foreach ([self::CHARGES_META => 'charges', self::CREDIT_LINES_META => 'credit_lines'] as $key => $field) {
-            $value = $entry->raw($field);
-            if (is_array($value) && $value !== []) {
+            $value = Read::array($entry->raw($field));
+            if ($value !== []) {
                 $meta->set($key, $value);
             }
         }
         $refund->save();
         foreach ($refund->get_items() as $item) {
-            $refunded = $item->get_meta(OrderWriter::REFUNDED_ITEM_META);
-            if (is_numeric($refunded) && isset($lineGids[(int) $refunded])) {
-                $item->update_meta_data(OrderWriter::LINE_GID_META, $lineGids[(int) $refunded]);
+            $refunded = Read::int($item->get_meta(OrderWriter::REFUNDED_ITEM_META));
+            if (isset($lineGids[$refunded])) {
+                $item->update_meta_data(OrderWriter::LINE_GID_META, $lineGids[$refunded]);
                 $item->save();
             }
         }
@@ -237,8 +238,8 @@ final class ReturnWriter implements Writer
         $entries = [];
         foreach ($this->refundIds($gid) as $refundId) {
             $refund = wc_get_order($refundId);
-            $entry = $refund instanceof WC_Order_Refund ? $refund->get_meta(Returns::ENTRY_META) : '';
-            if (is_string($entry) && $entry !== '') {
+            $entry = $refund instanceof WC_Order_Refund ? Read::filled($refund->get_meta(Returns::ENTRY_META)) : null;
+            if ($entry !== null) {
                 $entries[] = $entry;
             }
         }

@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Sync;
 
 use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Options;
 
 /** A run in progress, persisted between steps so a run survives across scheduler actions. */
@@ -115,11 +116,11 @@ final class RunState
             $id,
             $mode,
             ($stored['dry_run'] ?? null) === true,
-            array_values(array_filter(array_map(Kind::tryFrom(...), self::texts($stored['kinds'] ?? null)))),
+            array_values(array_filter(array_map(static fn(string $kind): ?Kind => Kind::tryFrom($kind), self::texts($stored['kinds'] ?? null)))),
             $startedAt,
             self::number($stored['index'] ?? null) ?? 0,
             self::text($stored['cursor'] ?? null),
-            RunCounts::fromArray(is_array($stored['counts'] ?? null) ? $stored['counts'] : []),
+            RunCounts::fromArray(Read::array($stored['counts'] ?? null)),
             self::number($stored['resume_at'] ?? null),
             self::number($stored['pauses'] ?? null) ?? 0,
             array_fill_keys(self::texts($stored['handled'] ?? null), true),
@@ -141,7 +142,7 @@ final class RunState
     /** @return list<string> */
     private static function texts(mixed $values): array
     {
-        return is_array($values) ? array_values(array_filter($values, is_string(...))) : [];
+        return array_values(Read::strings($values));
     }
 
     public function save(): void

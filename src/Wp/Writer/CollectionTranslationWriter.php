@@ -10,6 +10,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Companion\Polylang;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WpMeta;
@@ -43,8 +44,8 @@ final class CollectionTranslationWriter implements Writer
         $original = $this->targets->require(Kind::Collection, $f->string('of'));
         $id = Terms::upsert(self::TAXONOMY, $existing?->targetId, $f->string('name'), $f->string('slug'), $this->targets->html->prepare($f->string('description_html')));
         $meta = WpMeta::term($id);
-        $image = WpMeta::term($original)->get(TermWriter::THUMBNAIL_META);
-        MetaSync::fields($meta, [TermWriter::THUMBNAIL_META => is_numeric($image) ? (string) $image : null]);
+        $image = Read::int(WpMeta::term($original)->get(TermWriter::THUMBNAIL_META));
+        MetaSync::fields($meta, [TermWriter::THUMBNAIL_META => $image === 0 ? null : (string) $image]);
         MetaSync::mirror($meta, $desired->gid, $f, self::CONSUMED);
         Seo::writeTerm($meta, $id, self::TAXONOMY, $f->seo());
         Polylang::linkTerm($original, $from, $id, $language);

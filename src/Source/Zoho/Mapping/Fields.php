@@ -12,7 +12,7 @@ use IdempotentImporter\Mapping\Times;
 use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\Zoho\ZohoAdapter;
-use IdempotentImporter\Support\Decimal;
+use IdempotentImporter\Support\Read;
 
 /**
  * Field readers shared by the Zoho CRM mappers. A record is `{id, <field api name>: <value>}`; the reader asks for
@@ -64,14 +64,7 @@ final class Fields
     /** A text field; numbers and booleans as Zoho sent them. */
     public static function text(Node $record, string $field): ?string
     {
-        $value = $record->raw()[$field] ?? null;
-
-        return match (true) {
-            is_string($value) => $value === '' ? null : $value,
-            is_bool($value) => $value ? 'true' : 'false',
-            is_int($value), is_float($value) => Decimal::of($value),
-            default => null,
-        };
+        return Read::spelled($record->raw()[$field] ?? null);
     }
 
     public static function flag(Node $record, string $field): bool
@@ -125,16 +118,7 @@ final class Fields
             if ($zohoType === 'boolean') {
                 $labels = ['true' => self::YES, 'false' => self::NO];
             }
-            $raw = $record->raw()[$name] ?? null;
-            $value = match (true) {
-                $raw === null, $raw === '', $raw === [] => null,
-                $type === CrmContract::MULTI_SELECT && is_array($raw) => array_values(array_map(static fn(mixed $value): string => is_string($value) ? ($labels[$value] ?? $value) : '', $raw)),
-                $type === CrmContract::SELECT => $labels[self::text($record, $name) ?? ''] ?? self::text($record, $name),
-                $type === CrmContract::DATE_TIME => CrmContract::dateTime((string) self::text($record, $name)),
-                is_array($raw) => is_string($raw['name'] ?? null) ? $raw['name'] : (string) json_encode($raw, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                default => self::text($record, $name),
-            };
-            $fields[] = CrmContract::customField(ZohoAdapter::ID, $name, $definition->string('field_label'), $type, array_values($labels), $value);
+            $fields[] = CrmContract::customField(ZohoAdapter::ID, $name, $definition->string('field_label'), $type, array_values($labels), self::customValue($record->raw()[$name] ?? null, $type, $labels));
         }
 
         return $fields;
@@ -176,6 +160,25 @@ final class Fields
     }
 
     /**
+     * @param array<array-key, string> $labels a picklist's stored value => the value it displays
+     *
+     * @return list<string>|string|null
+     */
+    private static function customValue(mixed $raw, string $type, array $labels): array|string|null
+    {
+        $text = Read::spelled($raw);
+
+        return match (true) {
+            $raw === null, $raw === '', $raw === [] => null,
+            $type === CrmContract::MULTI_SELECT && is_array($raw) => array_values(array_map(static fn(mixed $value): string => is_string($value) ? ($labels[$value] ?? $value) : '', $raw)),
+            $type === CrmContract::SELECT => $labels[$text ?? ''] ?? $text,
+            $type === CrmContract::DATE_TIME => CrmContract::dateTime($text ?? ''),
+            is_array($raw) => Read::string($raw['name'] ?? null) ?? (string) json_encode($raw, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            default => $text,
+        };
+    }
+
+    /**
      * The values of the org's own fields (`custom_fields`) by API name, for a record FluentBoards keeps them on as
      * meta (it has no custom fields in its free version).
      *
@@ -183,15 +186,10 @@ final class Fields
      */
     public static function customValues(Node $record): array
     {
-        $values = [];
-        foreach ($record->list('custom_fields') as $definition) {
-            $value = $record->raw()[$definition->string('api_name')] ?? null;
-            if ($value !== null && $value !== '' && $value !== []) {
-                $values[$definition->string('api_name')] = $value;
-            }
-        }
+        $names = array_map(static fn(Node $definition): string => $definition->string('api_name'), $record->list('custom_fields'));
+        $values = array_combine($names, array_map(static fn(string $name): mixed => $record->raw()[$name] ?? null, $names));
 
-        return $values;
+        return array_filter($values, static fn(mixed $value): bool => $value !== null && $value !== '' && $value !== []);
     }
 
     /**

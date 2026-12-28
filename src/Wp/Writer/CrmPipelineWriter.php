@@ -13,6 +13,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Fluent\FluentBoards;
 use IdempotentImporter\Wp\Fluent\FluentBoardsMeta;
 use IdempotentImporter\Wp\Meta\MetaSync;
@@ -122,8 +123,8 @@ final class CrmPipelineWriter implements Writer
     private static function stageIds(mixed $stored): array
     {
         $ids = [];
-        foreach (is_array($stored) ? $stored : [] as $key => $id) {
-            if (is_numeric($id)) {
+        foreach (array_map(Read::number(...), Read::array($stored)) as $key => $id) {
+            if ($id !== null) {
                 $ids[(string) $key] = (int) $id;
             }
         }

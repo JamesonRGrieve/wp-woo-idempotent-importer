@@ -118,7 +118,7 @@ final class WixReader implements SourceReader
         if (!in_array($kind, self::SINGLY_READABLE, true)) {
             throw new SourceError("Wix can't read a single {$kind->value}.");
         }
-        $id = substr($gid, strrpos($gid, '/') + 1);
+        $id = Identity::sourceId($gid);
 
         return match ($kind) {
             Kind::Product => $this->product($id),
@@ -210,7 +210,7 @@ final class WixReader implements SourceReader
         $nodes = [];
         foreach ($this->assembleV3($sold) as $product) {
             foreach (PlanMapper::offers($product) as $id => $offer) {
-                $nodes[] = self::identified('SellingPlan', (string) $id, $offer);
+                $nodes[] = self::identified('SellingPlan', "{$id}", $offer);
             }
         }
 
@@ -474,9 +474,8 @@ final class WixReader implements SourceReader
         $response = $this->required($path, [$envelope => isset($paging['cursor']) ? ['cursorPaging' => $paging] : [...$query, 'cursorPaging' => $paging], ...$options]);
         $metadata = $response->child($metadataKey);
         $next = $metadata?->child('cursors')?->optionalString('next');
-        $hasNext = $metadata?->raw()['hasNext'] ?? null;
 
-        return [$response->list($listKey), $hasNext === false ? null : $next];
+        return [$response->list($listKey), ($metadata?->raw()['hasNext'] ?? null) === false ? null : $next];
     }
 
     /**

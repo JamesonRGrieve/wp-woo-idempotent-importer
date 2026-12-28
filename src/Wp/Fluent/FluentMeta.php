@@ -57,12 +57,15 @@ final readonly class FluentMeta implements MetaTarget
 
     private function row(string $key): ?Meta
     {
-        $row = (new Meta())->newQuery()
+        return self::stored((new Meta())->newQuery()
             ->where('object_type', $this->objectType)
             ->where('object_id', $this->objectId)
             ->where('key', $key)
-            ->first();
+            ->first());
+    }
 
+    private static function stored(mixed $row): ?Meta
+    {
         return $row instanceof Meta ? $row : null;
     }
 }

@@ -12,7 +12,7 @@ use IdempotentImporter\Mapping\Times;
 use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\Salesforce\SalesforceAdapter;
-use IdempotentImporter\Support\Decimal;
+use IdempotentImporter\Support\Read;
 
 /**
  * Field readers shared by the Salesforce mappers. Records are SOQL query results (`{attributes: {type, url},
@@ -70,14 +70,7 @@ final class Fields
     /** A text field; numbers and booleans as Salesforce spelled them. */
     public static function text(Node $record, string $field): ?string
     {
-        $value = $record->raw()[$field] ?? null;
-
-        return match (true) {
-            is_string($value) => $value === '' ? null : $value,
-            is_bool($value) => $value ? 'true' : 'false',
-            is_int($value), is_float($value) => Decimal::of($value),
-            default => null,
-        };
+        return Read::spelled($record->raw()[$field] ?? null);
     }
 
     public static function flag(Node $record, string $field): bool

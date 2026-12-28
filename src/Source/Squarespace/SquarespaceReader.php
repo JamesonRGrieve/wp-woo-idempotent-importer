@@ -88,7 +88,7 @@ final class SquarespaceReader implements SourceReader
     #[\Override]
     public function node(Kind $kind, string $gid): ?Node
     {
-        $id = substr($gid, strrpos($gid, '/') + 1);
+        $id = Identity::sourceId($gid);
         if (preg_match(self::ID_PATTERN, $id) !== 1) {
             throw new SourceError("Not a Squarespace identity: {$gid}");
         }

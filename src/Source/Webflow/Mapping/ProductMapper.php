@@ -194,8 +194,6 @@ final class ProductMapper implements Mapper
     /** An image field's URL: Webflow sends a URL, or an image object `{fileId, url, alt}`. */
     private static function url(Node $data, string $field): ?string
     {
-        $value = $data->raw()[$field] ?? null;
-
-        return is_array($value) ? $data->requiredChild($field)->optionalString('url') : $data->optionalString($field);
+        return is_array($data->raw()[$field] ?? null) ? $data->requiredChild($field)->optionalString('url') : $data->optionalString($field);
     }
 }

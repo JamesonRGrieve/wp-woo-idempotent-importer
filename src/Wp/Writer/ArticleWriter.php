@@ -84,8 +84,9 @@ final class ArticleWriter implements Writer
     {
         if ($name !== null) {
             $users = get_users(['search' => $name, 'search_columns' => ['display_name'], 'number' => 1]);
-            if (($users[0] ?? null) instanceof WP_User) {
-                return $users[0]->ID;
+            $user = $users[0] ?? null;
+            if ($user instanceof WP_User) {
+                return $user->ID;
             }
         }
 

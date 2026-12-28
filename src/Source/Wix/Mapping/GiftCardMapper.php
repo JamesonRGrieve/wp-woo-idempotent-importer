@@ -54,7 +54,7 @@ final class GiftCardMapper implements Mapper
         $email = $recipient?->optionalString('email');
         $buyer = $node->child('buyer');
         $contactId = $buyer?->optionalString('contactId');
-        [$given, $family] = array_pad(explode(' ', trim($email === null ? '' : (string) $recipient->optionalString('name')), 2), 2, null);
+        [$given, $family] = array_pad(explode(' ', trim($recipient === null || $email === null ? '' : $recipient->optionalString('name') ?? ''), 2), 2, null);
 
         return GiftCardContract::desired(
             $node->id(),

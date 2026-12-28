@@ -178,7 +178,8 @@ final class SaleMapper implements Mapper
         }
         $lines = [];
         foreach ($amounts as $title => $values) {
-            $lines[] = ['title' => (string) $title, 'rate' => $rates[$title] ?? null, 'order_amount' => Fields::sum($values)];
+            // An array key made of digits is an integer in PHP.
+            $lines[] = ['title' => "{$title}", 'rate' => $rates[$title] ?? null, 'order_amount' => Fields::sum($values)];
         }
 
         return $lines;

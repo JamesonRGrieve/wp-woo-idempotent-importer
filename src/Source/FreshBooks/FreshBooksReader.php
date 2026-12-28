@@ -19,6 +19,7 @@ use IdempotentImporter\Source\Rest\RequestAuthorizer;
 use IdempotentImporter\Source\Rest\RestClient;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Source\SourceReader;
+use IdempotentImporter\Support\Read;
 
 /**
  * Reads one FreshBooks business through its API (api.freshbooks.com, www.freshbooks.com/api). The business is one
@@ -319,9 +320,9 @@ final class FreshBooksReader implements SourceReader
     /** @return array<array-key, mixed>|null the client a record names (`clientid`) */
     private function client(Node $record): ?array
     {
-        $id = $record->raw()['clientid'] ?? null;
+        $id = Read::number($record->raw()['clientid'] ?? null);
         foreach ($this->allClients() as $client) {
-            if (is_numeric($id) && $client->int('id') === (int) $id) {
+            if ($id !== null && $client->int('id') === (int) $id) {
                 return $client->raw();
             }
         }

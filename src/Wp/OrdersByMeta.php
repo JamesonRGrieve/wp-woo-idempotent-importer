@@ -30,12 +30,7 @@ final class OrdersByMeta
         $args += OrderUtil::custom_orders_table_usage_is_enabled()
             ? ['meta_query' => [['key' => $key, 'value' => $value]]]
             : ['meta_key' => $key, 'meta_value' => $value];
-        $found = [];
-        foreach ((array) wc_get_orders($args) as $order) {
-            if ($order instanceof WC_Abstract_Order && $order->get_meta($key) === $value) {
-                $found[] = $order;
-            }
-        }
+        $found = array_values(array_filter((array) wc_get_orders($args), static fn(mixed $order): bool => $order instanceof WC_Abstract_Order && $order->get_meta($key) === $value));
 
         return $found;
     }

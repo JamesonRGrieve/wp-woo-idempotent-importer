@@ -11,6 +11,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
+use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Fluent\CustomFields;
 use IdempotentImporter\Wp\Fluent\FluentCrm;
 use IdempotentImporter\Wp\Fluent\FluentMeta;
@@ -59,9 +60,8 @@ final class CrmCompanyWriter implements Writer
         }
         FluentCrm::fill($company, $attributes);
         $values = CustomFields::define(true, $f->string('custom_group'), $f->records('custom_fields'));
-        $meta = $company->getAttribute('meta');
-        $meta = is_array($meta) ? $meta : [];
-        $current = is_array($meta[self::META_CUSTOM_VALUES] ?? null) ? $meta[self::META_CUSTOM_VALUES] : [];
+        $meta = Read::array($company->getAttribute('meta'));
+        $current = Read::array($meta[self::META_CUSTOM_VALUES] ?? null);
         $custom = CustomFields::companyValues($current, $values);
         if ($custom !== $current || !array_key_exists(self::META_CUSTOM_VALUES, $meta)) {
             $company->fill(['meta' => [...$meta, self::META_CUSTOM_VALUES => $custom]]);

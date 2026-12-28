@@ -10,6 +10,7 @@ use IdempotentImporter\Mapping\Desired;
 use IdempotentImporter\Mapping\Mapper;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
+use IdempotentImporter\Support\Read;
 
 /**
  * The store profile → store settings: the store's name (else the company's), the company email, currency,
@@ -64,7 +65,6 @@ final class ShopMapper implements Mapper
         $address = Fields::address($company);
         unset($address['company'], $address['phone']);
         [$policies, $external] = self::policies($general->int('storeId'), $node->child('legalPagesSettings'));
-        $includesTax = $taxes?->raw()['pricesIncludeTax'] ?? null;
 
         return new Desired(Kind::Shop, $node->id(), [
             'name' => $settings?->optionalString('storeName') ?? $company?->optionalString('companyName') ?? '',
@@ -72,7 +72,7 @@ final class ShopMapper implements Mapper
             'currency' => $formats->string('currency'),
             'weight_unit' => Fields::weightUnit($formats->optionalString('weightUnit')),
             'timezone' => $formats->optionalString('timezone'),
-            'prices_include_tax' => is_bool($includesTax) ? $includesTax : null,
+            'prices_include_tax' => Read::bool($taxes?->raw()['pricesIncludeTax'] ?? null),
             'address' => Fields::hasStreet($address) ? $address : null,
             'store' => [
                 ...$general->only(self::GENERAL_DETAILS),

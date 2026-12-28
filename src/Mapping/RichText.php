@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 namespace IdempotentImporter\Mapping;
 
+use IdempotentImporter\Support\Read;
+
 /** Shopify's rich text (a tree of nodes) as HTML: paragraphs, headings, lists, links, bold and italic. */
 final class RichText
 {
@@ -20,20 +22,13 @@ final class RichText
     /** @param array<array-key, mixed> $node */
     private static function children(array $node): string
     {
-        $children = $node['children'] ?? null;
-        $html = '';
-        foreach (is_array($children) ? $children : [] as $child) {
-            $html .= is_array($child) ? self::node($child) : '';
-        }
-
-        return $html;
+        return implode('', array_map(self::node(...), Read::arrays($node['children'] ?? null)));
     }
 
     /** @param array<array-key, mixed> $node */
     private static function node(array $node): string
     {
-        $level = $node['level'] ?? null;
-        $heading = 'h' . (is_int($level) ? max(1, min(self::MAX_HEADING, $level)) : 2);
+        $heading = 'h' . self::level($node['level'] ?? null);
         $list = ($node['listType'] ?? null) === 'ordered' ? 'ol' : 'ul';
 
         return match ($node['type'] ?? null) {
@@ -50,8 +45,7 @@ final class RichText
     /** @param array<array-key, mixed> $node */
     private static function text(array $node): string
     {
-        $value = $node['value'] ?? null;
-        $html = is_string($value) ? nl2br(self::escape($value), false) : '';
+        $html = nl2br(self::escape(Read::string($node['value'] ?? null) ?? ''), false);
         $html = ($node['italic'] ?? null) === true ? "<em>{$html}</em>" : $html;
 
         return ($node['bold'] ?? null) === true ? "<strong>{$html}</strong>" : $html;
@@ -60,11 +54,16 @@ final class RichText
     /** @param array<array-key, mixed> $node */
     private static function link(array $node): string
     {
-        $url = $node['url'] ?? null;
+        $url = Read::string($node['url'] ?? null) ?? '';
         $html = self::children($node);
 
         // Any other scheme (javascript:, data:) loses its link and keeps its words.
-        return is_string($url) && preg_match('~^(https?://|mailto:|tel:|/|#)~i', $url) === 1 ? '<a href="' . self::escape($url) . "\">{$html}</a>" : $html;
+        return preg_match('~^(https?://|mailto:|tel:|/|#)~i', $url) === 1 ? '<a href="' . self::escape($url) . "\">{$html}</a>" : $html;
+    }
+
+    private static function level(mixed $level): int
+    {
+        return is_int($level) ? max(1, min(self::MAX_HEADING, $level)) : 2;
     }
 
     private static function escape(string $text): string

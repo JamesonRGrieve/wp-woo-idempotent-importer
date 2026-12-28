@@ -9,6 +9,7 @@ namespace IdempotentImporter\Wp;
 use DateTimeImmutable;
 use DateTimeZone;
 use IdempotentImporter\Mapping\Values;
+use IdempotentImporter\Support\Read;
 use WC_Order;
 
 /**
@@ -25,8 +26,7 @@ final class ShipmentTracking
     /** @param list<Values> $parcels */
     public static function set(WC_Order $order, array $parcels): void
     {
-        $current = $order->get_meta(self::META);
-        $current = is_array($current) ? array_values($current) : [];
+        $current = array_values(Read::array($order->get_meta(self::META)));
         $items = array_values(array_filter($current, static fn(mixed $item): bool => !is_array($item) || ($item['source'] ?? null) !== self::SOURCE));
         foreach ($parcels as $parcel) {
             $items[] = self::item($parcel);
