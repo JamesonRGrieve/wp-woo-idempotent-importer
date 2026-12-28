@@ -82,7 +82,8 @@ end to end against real WordPress + WooCommerce + MariaDB (`composer e2e`), incl
 re-run leaves every content table byte-identical. `tools/ci.sh` is the gate, on a build runner lane or
 GitHub Actions, never on the desktop; Forgejo's job runs `composer check`, the same checks without the ratchets.
 `tools/e2e-lane.sh` runs the end-to-end suite with the companions on a lane, from their checkouts next to
-this repo, each of which must be at its commit in `tests/e2e/companions.txt`. `E2E_LARGE="<products> <customers>
+this repo, each of which must be at its commit in `tests/e2e/companions.txt`. With the companions it also compares
+`stubs/` with the installed plugins (`tests/e2e/stubs.php`) and fails where a stub is wrong. `E2E_LARGE="<products> <customers>
 <orders>"` makes either import one generated store of that size and print the memory in use at every page read; with
 `E2E_SCHEDULED=1` WordPress's cron carries that import from step to step on a strict web host, and steps die
 on the way at PHP's limits and by a kill (`E2E_DIE`, seven of them make the run give the orders up).

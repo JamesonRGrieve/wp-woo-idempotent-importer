@@ -2,14 +2,14 @@
 # The companion plugins the importer writes into (src/Wp/Companion), each at the commit the e2e suite installs
 # when E2E_COMPANIONS=1: <repository on github.com/JamesonRGrieve> <full commit> <PSR-4 namespace of its src/>.
 # Bump a commit when the companion's PHP API changes, together with its stub in stubs/.
-wp-woo-catalog-mode c13e6c1ad9d8928bac9292e217bd2472a624559c WooCatalogMode
-wp-woo-pre-orders b3581686af433341f8d04ead8012254d0cbd6922 WooPreOrders
-wp-woo-bundles 6a8e72eea8f491a99dd513301c77e7d9067ba860 WooBundles
-wp-woo-stock-locations 7f6f430bb49be862c85e25d29586425ac2e6f047 WooStockLocations
-wp-woo-b2b-companies f0cbdb16a1e2915371fbbdd61b553927652d0869 WooB2bCompanies
-wp-woo-discount-rules 1c0936afeb9ad4151f26b3de9de279d8bcb13ea6 WooDiscountRules
-wp-woo-returns 355c4245d1fdec4c0a8b8e5fc39dfc5796a15b84 WooReturns
-wp-woo-product-options 7bafaa88c7b2cbbcfd7c61ebfa4860277cf8c3cf WooProductOptions
-wp-woo-composite-products 3bb886d0a8139df369397430a152a7e861f6cbfa WooCompositeProducts
-wp-woo-selling-plans 04f5553204a03b2014819b81bc9206ca025c9728 WooSellingPlans
-wp-woo-polylang 54826f26f7f6207ada17a6aa4b96e8e75c1822ef WooPolylang
+wp-woo-catalog-mode 4c90906b089664be5a134f187d21c76477dafe80 WooCatalogMode
+wp-woo-pre-orders 10472ca9b8fb879582612d28ed13a66ee9a66b90 WooPreOrders
+wp-woo-bundles 479484a73af36211945033c9499ccc027cc844a7 WooBundles
+wp-woo-stock-locations 5ebf643a40974cc186b3ae2d531ada0487b56929 WooStockLocations
+wp-woo-b2b-companies 0a7f2acb12c25640734e19e6a1808da30d0d8ead WooB2bCompanies
+wp-woo-discount-rules c56ad6667a47d2ad2a8869158c9e4241cdebdd91 WooDiscountRules
+wp-woo-returns 879162468cf778b4610b471880536714df56ab01 WooReturns
+wp-woo-product-options 4d2a7fb4c1c47eae29e7f4c7c0f49973e625d991 WooProductOptions
+wp-woo-composite-products 64e16382f311a1e3a05587edc96f02faa43dcf34 WooCompositeProducts
+wp-woo-selling-plans 9d6c86a0bc535893bce04d45d834c5eec579740b WooSellingPlans
+wp-woo-polylang 8ea4bddb87595827c5159bbe4b2bf65dad855d2c WooPolylang

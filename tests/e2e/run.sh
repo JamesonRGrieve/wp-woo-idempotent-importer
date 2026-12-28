@@ -389,6 +389,10 @@ foreach ($classes as $class) {
     }
 }
 PHP
+    # The stubs the importer is analysed with, against the plugins just installed.
+    joined --rm --entrypoint php -v "$ROOT:/app:ro" -v "${E2E_VENDOR:-$ROOT/vendor}:/app/vendor:ro" -v "$STATE_DIR:/state" \
+        "$PHP_IMAGE" -d memory_limit=512M /app/tests/e2e/stubs.php /state/stubs.json
+    wp eval-file --use-include "$PLUGIN_PATH/tests/e2e/stubs.php" php://stdin < "$STATE_DIR/stubs.json"
 fi
 wp plugin activate "$PLUGIN_SLUG"
 
