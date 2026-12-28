@@ -390,6 +390,7 @@ $classes = [
     "WooCompositeProducts\\Wp\\Composites",
     "WooSellingPlans\\Wp\\Plans",
     "WooPolylang\\Wp\\Translations",
+    "Quotes\\Wp\\Quotes",
 ];
 foreach ($classes as $class) {
     if (!class_exists($class)) {

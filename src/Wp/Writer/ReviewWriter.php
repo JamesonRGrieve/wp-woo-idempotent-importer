@@ -14,7 +14,6 @@ use IdempotentImporter\Wp\Comments;
 use IdempotentImporter\Wp\Meta\MetaSync;
 use IdempotentImporter\Wp\Meta\WpMeta;
 use IdempotentImporter\Wp\Retirement;
-use WC_Comments;
 use WP_Post;
 
 /**
@@ -57,7 +56,8 @@ final class ReviewWriter implements Writer
             '_mirror_reply' => $f->nullableString('reply'),
         ]);
         MetaSync::mirror($meta, $desired->gid, $f, self::CONSUMED);
-        WC_Comments::clear_transients($productId);
+        // Again, now that the review has its rating: WooCommerce works the product's figures out after each count.
+        wp_update_comment_count($productId);
 
         return $id;
     }

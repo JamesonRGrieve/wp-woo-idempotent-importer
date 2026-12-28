@@ -13,3 +13,4 @@ wp-woo-product-options 4d2a7fb4c1c47eae29e7f4c7c0f49973e625d991 WooProductOption
 wp-woo-composite-products 64e16382f311a1e3a05587edc96f02faa43dcf34 WooCompositeProducts
 wp-woo-selling-plans 9d6c86a0bc535893bce04d45d834c5eec579740b WooSellingPlans
 wp-woo-polylang 8ea4bddb87595827c5159bbe4b2bf65dad855d2c WooPolylang
+wp-woo-quotes 82eb1a50935eb5f4d2434b12f0c0dcc3dca091b9 Quotes

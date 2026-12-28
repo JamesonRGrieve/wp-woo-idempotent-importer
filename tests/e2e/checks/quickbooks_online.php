@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Wp\Fluent\FluentCrm;
+use Quotes\Kind as LineKind;
+use Quotes\Status;
 
 $payments = static fn(WC_Order $order): int => count(array_filter(
     array_map(static fn(object $note): string => is_string($note->content ?? null) ? $note->content : '', wc_get_order_notes(['order_id' => $order->get_id()])),
@@ -41,6 +43,13 @@ return [
         $receipt = order(Kind::Order, 'gid://quickbooks_online/SalesReceipt/140');
         expect($receipt->get_status() === 'completed' && user('gid://quickbooks_online/Customer/12')->user_email === 'customer-12@quickbooks-online.invalid' && $receipt->get_customer_id() === user('gid://quickbooks_online/Customer/12')->ID && $receipt->get_payment_method_title() === 'Cash', 'a sales receipt to a customer without an email, theirs by a placeholder address');
         expect(product('gid://quickbooks_online/Item/2')->get_stock_quantity() === 20, 'mirroring sales did not reduce stock');
+        $pending = quote('gid://quickbooks_online/Estimate/140');
+        $accepted = quote('gid://quickbooks_online/Estimate/141');
+        if ($pending !== null && $accepted !== null) {
+            expect($pending->number === 'E-21' && $pending->stored === Status::Sent && $pending->customer === user('gid://quickbooks_online/Customer/10')->ID && ($pending->address['email'] ?? '') === 'maya@qbo.example' && $pending->note === 'Ready in two weeks.', 'a pending estimate is a sent quote, with its customer, email and message');
+            expect(quoted($pending) === '72.00' && $pending->lines[0]->product === $celadon->get_id() && $pending->lines[1]->kind === LineKind::Shipping, 'its items with the discount taken off, and its shipping');
+            expect($accepted->stored === Status::Accepted && $accepted->order === 0 && quoted($accepted) === '45.00', 'an accepted estimate without an invoice is accepted, with no order yet');
+        }
     },
     'v2' => static function () use ($payments): void {
         $celadon = product('gid://quickbooks_online/Item/2');
@@ -54,6 +63,14 @@ return [
         $receipt = order(Kind::Order, 'gid://quickbooks_online/SalesReceipt/140');
         $refunds = $receipt->get_refunds();
         expect(count($refunds) === 1 && money($refunds[0]->get_amount()) === '3.00' && $receipt->get_status() === 'completed', "a refund receipt is a refund on its sale's order, which keeps its status");
+        $rejected = quote('gid://quickbooks_online/Estimate/140');
+        $invoiced = quote('gid://quickbooks_online/Estimate/141');
+        $closed = quote('gid://quickbooks_online/Estimate/142');
+        if ($rejected !== null && $invoiced !== null && $closed !== null) {
+            expect($rejected->stored === Status::Declined, 'a rejected estimate is declined');
+            expect($invoiced->stored === Status::Accepted && $invoiced->order === $settled->get_id(), 'an estimate that became an invoice names its order');
+            expect($closed->stored === Status::Declined, 'a closed estimate without an invoice is declined');
+        }
     },
     'intact' => static function (): void {
         expect(FluentCrm::string(fluentContact('gid://quickbooks_online/Contact/10'), 'email') === 'maya@qbo.example', 'the QuickBooks contact is untouched');

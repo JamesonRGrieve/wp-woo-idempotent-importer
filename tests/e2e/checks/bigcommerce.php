@@ -136,6 +136,8 @@ return [
 
         expect(count(reviews($mug->get_id())) === 1, 'approved review on the mug');
         expect(count(reviews($toque->get_id())) === 0, 'a pending review is not approved');
+        rated($mug);
+        rated($toque);
 
         $storefront = new Storefront(services()->settings(), services()->redirects(), services()->links());
         expect($storefront->target(LegacyPaths::normalise('/enamel-trail-mug/')) === get_permalink($mug->get_id()), 'old product URL → product');
@@ -193,6 +195,7 @@ return [
             expect($prices !== null && ($prices[target(Kind::Variant, 'gid://bigcommerce/Variant/1121')] ?? null) === 22.5, "a customer group's BigCommerce price list");
         }
         expect(count(reviews(product('gid://bigcommerce/Product/112')->get_id())) === 1, 'new approved review on the toque');
+        rated(product('gid://bigcommerce/Product/112'));
     },
     'intact' => static function (): void {
         expect(services()->giftCards()->find('gid://bigcommerce/GiftCertificate/901')?->loadedBalance === '30', 'the BigCommerce gift card is untouched');

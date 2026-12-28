@@ -37,6 +37,9 @@ use IdempotentImporter\Wp\Fluent\FluentCrm;
 use IdempotentImporter\Wp\Options;
 use IdempotentImporter\Wp\Scheduler;
 use IdempotentImporter\Wp\WebhookController;
+use Quotes\Quote;
+use Quotes\Wp\Quotes;
+use Quotes\Wp\Totals;
 use WooPolylang\Wp\Translations;
 
 /** WordPress + WooCommerce tables holding site content; the plugin's own bookkeeping is excluded. */
@@ -51,6 +54,8 @@ const CONTENT_TABLES = [
     'fc_meta',
     // FluentBoards, the home of CRM pipelines, deals and tasks.
     'fbs_boards', 'fbs_board_terms', 'fbs_tasks', 'fbs_relations', 'fbs_metas',
+    // wp-woo-quotes, the home of estimates.
+    'quotes_quote', 'quotes_line', 'quotes_history',
 ];
 const WEBHOOK_SECRET = 'e2e-webhook-secret';
 /** The Shopify app's client secret, as wp-config-extra.php defines it (Dev Dashboard apps sign webhooks with it). */
@@ -109,6 +114,24 @@ function order(Kind $kind, string $gid): WC_Order
     $order = wc_get_order(target($kind, $gid));
 
     return $order instanceof WC_Order ? $order : throw new RuntimeException("FAILED: {$gid} is not an order");
+}
+
+/** An estimate's quote in wp-woo-quotes; null without that companion, where an estimate is not mirrored. */
+function quote(string $gid): ?Quote
+{
+    if (!class_exists(Quotes::class)) {
+        expect(services()->links()->targetId(Kind::Quote, $gid) === null, "{$gid} waits for wp-woo-quotes");
+
+        return null;
+    }
+
+    return Quotes::find(target(Kind::Quote, $gid)) ?? throw new RuntimeException("FAILED: {$gid} is not a quote");
+}
+
+/** What a quote comes to before tax, which the store works out by its own rates. */
+function quoted(Quote $quote): string
+{
+    return money(Totals::of($quote)->net);
 }
 
 function user(string $gid): WP_User
@@ -275,6 +298,20 @@ function trashedProducts(): int
 function reviews(int $productId): array
 {
     return array_values(get_comments(['post_id' => $productId, 'type' => 'review', 'status' => 'approve']));
+}
+
+/** A review's rating, which every mirrored review has. */
+function rating(mixed $stored): int
+{
+    return is_numeric($stored) ? (int) $stored : throw new RuntimeException('FAILED: a review has no rating');
+}
+
+/** The figures shoppers see on a product are those of its approved reviews. */
+function rated(WC_Product $product): void
+{
+    $ratings = array_map(static fn(WP_Comment $review): int => rating(get_comment_meta((int) $review->comment_ID, 'rating', true)), reviews($product->get_id()));
+    expect($product->get_review_count() === count($ratings), "{$product->get_name()} counts its approved reviews");
+    expect(money($product->get_average_rating()) === money($ratings === [] ? 0 : array_sum($ratings) / count($ratings)), "{$product->get_name()} has their average rating");
 }
 
 function latestRun(): RunRecord
