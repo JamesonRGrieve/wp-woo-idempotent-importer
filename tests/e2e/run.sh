@@ -23,7 +23,8 @@ PLUGIN_SLUG="wp-woo-idempotent-importer"
 PLUGIN_PATH="/var/www/html/wp-content/plugins/$PLUGIN_SLUG"
 DB_READY_ATTEMPTS=120
 DB_READY_INTERVAL=1
-PHP_MEMORY=1G
+# WordPress's own limit for work in the background (WP_MAX_MEMORY_LIMIT), so what a site has without setting anything.
+PHP_MEMORY=256M
 ALL_SOURCES=(shopify etsy square_online bigcommerce squarespace wix magento lightspeed ecwid webflow hubspot salesforce pipedrive zoho freshbooks wave quickbooks_online)
 # What changes between each source's two fake store states.
 declare -A CHANGES=(
@@ -49,6 +50,7 @@ declare -A CHANGES=(
 # one; the full suite (the default, and CI) runs them all, each beside the mirrors of the ones before it.
 # E2E_LARGE="<products> <customers> <orders>" instead imports one generated store with that many copies of each
 # (tests/Support/LargeShop.php) and prints the memory in use at every page read. E2E_MEMORY sets PHP's limit.
+# E2E_PROBE=<file> is PHP to load at each of those reads, to look into the process; what it writes to /state/probe.out is printed.
 # With E2E_SCHEDULED=1 the first import is a scheduled one, carried by WordPress's cron (see scheduled below).
 PHP_MEMORY="${E2E_MEMORY:-$PHP_MEMORY}"
 [ -z "${E2E_LARGE:-}" ] || E2E_SOURCES=ecwid
@@ -185,6 +187,7 @@ measured() {
     time wp idempotent-import run "$@" || FAILED+=("run $*")
     mv "$STATE_DIR/memory" "$STATE_DIR/measured"
     proven memory
+    [ -z "${E2E_PROBE:-}" ] || cat "$STATE_DIR/probe.out"
 }
 
 # The first import as a site makes it: the recurring run comes due, and wp-cron.php, requested from a web server once a
@@ -274,6 +277,7 @@ podman volume create "$WP_VOLUME" >/dev/null
 chmod 0777 "$STATE_DIR"
 echo "${SOURCES[*]}" > "$STATE_DIR/sources"
 cp "$ROOT/tests/e2e/watch.php" "$STATE_DIR/watch.php"
+[ -z "${E2E_PROBE:-}" ] || cp "$E2E_PROBE" "$STATE_DIR/probe.php"
 # For the processes wp starts too, which a -d would not reach.
 printf 'memory_limit=%s\nauto_prepend_file=/state/watch.php\n' "$PHP_MEMORY" > "$STATE_DIR/php.ini"
 printf '127.0.0.1 %s\n' localhost db square_stored_value-fake > "$STATE_DIR/hosts"

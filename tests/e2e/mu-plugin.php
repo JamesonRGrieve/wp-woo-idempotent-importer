@@ -66,6 +66,9 @@ $iimE2eCommand = $_SERVER['argv'] ?? [];
 if (is_file(IIM_E2E_MEMORY) && !(is_array($iimE2eCommand) && in_array('iim-e2e', $iimE2eCommand, true))) {
     $iimE2eSample = static function (string $page): void {
         file_put_contents(IIM_E2E_MEMORY, memory_get_usage() . ' ' . memory_get_peak_usage() . " {$page}\n", FILE_APPEND);
+        foreach (glob('/state/probe.php') ?: [] as $probe) {
+            include $probe;
+        }
     };
     add_action('http_api_debug', static function (mixed $response, string $context, string $class, array $request, string $url) use ($iimE2eSample): void {
         if (preg_match(IIM_E2E_API_PATH, $url, $parts) === 1) {
