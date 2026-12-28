@@ -16,6 +16,8 @@ namespace WooCompositeProducts {
 
     final readonly class Component
     {
+        public int $max;
+
         /**
          * @param list<int> $options
          *
@@ -27,7 +29,7 @@ namespace WooCompositeProducts {
             public array $options,
             public bool $optional = false,
             public int $min = 1,
-            public ?int $max = null,
+            ?int $max = null,
             public ?int $default = null,
             public float $discount = 0.0,
         ) {}

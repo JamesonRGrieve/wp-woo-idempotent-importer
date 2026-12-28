@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-class YITH_WCWL_Wishlist
+class YITH_WCWL_Wishlist extends WC_Data
 {
     public function get_id(): int {}
 
@@ -28,9 +28,10 @@ class YITH_WCWL_Wishlist
     public function save(): int {}
 }
 
-class YITH_WCWL_Wishlist_Item
+class YITH_WCWL_Wishlist_Item extends WC_Data
 {
-    public function delete(bool $force_delete = false): bool {}
+    /** @param bool $force_delete */
+    public function delete($force_delete = false): bool {}
 }
 
 class YITH_WCWL_Wishlist_Factory
