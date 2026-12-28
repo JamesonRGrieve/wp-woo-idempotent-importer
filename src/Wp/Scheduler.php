@@ -129,14 +129,12 @@ final class Scheduler
     /** The seconds for a step: PHP's limit starts anew with it, or, on a host that forbids that, what is left of it. */
     private static function budget(): float
     {
-        if (function_exists('set_time_limit')) {
+        $anew = function_exists('set_time_limit');
+        if ($anew) {
             ActionScheduler_Compatibility::raise_time_limit(self::STEP_LIMIT_SECONDS);
-
-            return StepBudget::of((int) ini_get('max_execution_time'), 0.0);
         }
-        $started = $_SERVER['REQUEST_TIME_FLOAT'] ?? null;
 
-        return StepBudget::of((int) ini_get('max_execution_time'), is_float($started) ? microtime(true) - $started : 0.0);
+        return StepBudget::of((int) ini_get('max_execution_time'), $anew ? 0.0 : StepBudget::used($_SERVER['REQUEST_TIME_FLOAT'] ?? null, microtime(true)));
     }
 
     /** Whether the source's credentials were rejected, so scheduled work must not retry them (logged once per attempt). */

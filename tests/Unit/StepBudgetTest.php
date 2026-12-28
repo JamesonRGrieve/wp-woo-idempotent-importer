@@ -20,4 +20,11 @@ final class StepBudgetTest extends TestCase
         self::assertSame(0.0, StepBudget::of(30, 25.0));
         self::assertSame(7.5, StepBudget::of(10, 0.0), 'a strict host');
     }
+
+    public function testWhatAProcessUsedIsCountedFromItsRequest(): void
+    {
+        self::assertSame(12.5, StepBudget::used(1000.0, 1012.5));
+        self::assertSame(0.0, StepBudget::used(1000.0, 999.0), 'a clock that was set back');
+        self::assertSame(0.0, StepBudget::used(null, 1012.5));
+    }
 }
