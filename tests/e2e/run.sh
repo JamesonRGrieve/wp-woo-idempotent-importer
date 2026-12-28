@@ -193,7 +193,6 @@ measured() {
 # six, the orders must be given up: after five steps in a row that saved nothing, and one before them that had.
 CRON_MEMORY=128M
 CRON_SECONDS=30
-CRON_CALLS=60
 CRON_PORT=8081
 WEB="${PREFIX}-web"
 EXPECTED_FATALS=0
@@ -211,20 +210,25 @@ cron_call() {
 }
 gives_up() { [ "${#DIE[@]}" -gt 6 ]; }
 scheduled() {
-    local call started way died
+    local calls="$1" finished=0 call started way died
+    # Made here, for the web server's user to write to.
     : > "$STATE_DIR/memory"
-    chmod 0666 "$STATE_DIR/memory"
+    : > "$STATE_DIR/died"
+    chmod 0666 "$STATE_DIR/memory" "$STATE_DIR/died"
     printf '%s\n' "${DIE[@]}" > "$STATE_DIR/die"
     wp iim-e2e due
-    for call in $(seq "$CRON_CALLS"); do
+    for call in $(seq "$calls"); do
         started=$SECONDS
         echo "$(date -u +%s) wp-cron.php, call $call" >> "$STATE_DIR/steps"
         cron_call "$call"
         echo "call $call took $((SECONDS - started)) s"
-        ! wp iim-e2e progress || break
+        if wp iim-e2e progress; then
+            finished=1
+            break
+        fi
         sleep $((started + 60 > SECONDS ? started + 60 - SECONDS : 0))
     done
-    touch "$STATE_DIR/died"
+    [ "$finished" = 1 ] || FAILED+=("the scheduled run had not ended after $calls calls of wp-cron.php")
     rm -f "$STATE_DIR/die"
     mapfile -t died < "$STATE_DIR/died"
     echo "died: ${died[*]}"
@@ -245,7 +249,12 @@ import_large() {
     echo "$products $customers $orders" > "$STATE_DIR/large"
     wp iim-e2e configure ecwid
     echo "== large store ($products products, $customers customers, $orders orders): first full import"
-    if [ "${E2E_SCHEDULED:-0}" = "1" ]; then scheduled; else measured --full; fi
+    if [ "${E2E_SCHEDULED:-0}" = "1" ]; then
+        # Enough for a minute a call: the start and the end, the five minutes a dead step is waited for, and the objects.
+        scheduled $((30 + 6 * ${#DIE[@]} + (products + customers + orders) / 40))
+    else
+        measured --full
+    fi
     if [ "${E2E_SCHEDULED:-0}" = "1" ] && gives_up; then
         proven given-up
         measured --full

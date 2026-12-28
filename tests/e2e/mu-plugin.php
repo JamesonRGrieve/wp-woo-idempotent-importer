@@ -36,7 +36,8 @@ foreach ([
     });
 }
 
-// For a memory measurement (E2E_LARGE), the memory in use at every page read from the store and at the end.
+// For a memory measurement (E2E_LARGE), the memory in use at every page read from the store and at the end; the suite's own
+// commands (wp iim-e2e …) are not what is measured.
 const IIM_E2E_MEMORY = '/state/memory';
 const IIM_E2E_DIE = '/state/die';
 const IIM_E2E_API_PATH = '#/api/v3/\d+/(.+)$#';
@@ -61,7 +62,8 @@ function iim_e2e_die(): void
         }
     }
 }
-if (is_file(IIM_E2E_MEMORY)) {
+$iimE2eCommand = $_SERVER['argv'] ?? [];
+if (is_file(IIM_E2E_MEMORY) && !(is_array($iimE2eCommand) && in_array('iim-e2e', $iimE2eCommand, true))) {
     $iimE2eSample = static function (string $page): void {
         file_put_contents(IIM_E2E_MEMORY, memory_get_usage() . ' ' . memory_get_peak_usage() . " {$page}\n", FILE_APPEND);
     };
