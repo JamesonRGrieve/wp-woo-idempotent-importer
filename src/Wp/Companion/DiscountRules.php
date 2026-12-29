@@ -17,6 +17,7 @@ use IdempotentImporter\Wp\Writer\Targets;
 use WooDiscountRules\Adjustment;
 use WooDiscountRules\Effect;
 use WooDiscountRules\Rule;
+use WooDiscountRules\WeekTime;
 use WooDiscountRules\Wp\Rules;
 
 /**
@@ -126,6 +127,8 @@ final class DiscountRules
             usageLimit: $rule->nullableInt('usage_limit'),
             customerLimit: $rule->nullableInt('customer_limit'),
             externalId: $externalId,
+            minOrder: self::float($rule, 'min_order') ?? 0.0,
+            times: array_map(static fn(Values $time): WeekTime => new WeekTime($time->int('day'), $time->int('start'), $time->int('minutes')), $rule->records('times')),
         );
     }
 

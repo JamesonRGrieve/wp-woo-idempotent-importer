@@ -21,13 +21,13 @@ use IdempotentImporter\Source\SourceError;
  * A Square pricing rule (an automatic discount) → one wp-woo-discount-rules rule (Mapping/DiscountRuleContract): a
  * fixed percentage off the items, variations or categories of its product set (or every item), once at least the
  * set's minimum quantity is in the cart, with its minimum order subtotal, the discount's maximum amount as a cap,
- * and its dates and times in the main location's timezone. Square discounts have no code, so there is no coupon.
+ * and its dates and times in the main location's timezone, and its time periods as times of the week (TimePeriod). Square discounts have no code, so there is no coupon.
  * A rule for some customer groups names them as segments, which their members have (CustomerMapper). Buy X get Y is
  * mirrored in the form Square documents: a match set of exactly two sets, of which the rule excludes one (what is
  * bought, at full price) and so discounts the other, each with an exact quantity (1 when it has none).
  * Unsupported, as Square doesn't document what they do to a cart: other exclusions, the deprecated set to discount,
  * other "all of" sets, exact or maximum quantities of a single set, and how an amount is spread over the items; also
- * variable discounts, which staff type in, and time periods. A deleted rule maps to nothing.
+ * variable discounts, which staff type in. A deleted rule maps to nothing.
  */
 final class DiscountMapper implements Mapper
 {
@@ -59,9 +59,6 @@ final class DiscountMapper implements Mapper
         if ($discount === null) {
             throw new Unsupported("\"{$name}\" has no discount to give.");
         }
-        if ($data->strings('time_period_ids') !== []) {
-            throw new Unsupported("\"{$name}\" applies only at some times of the week; discount rules can't.");
-        }
         $match = $data->optionalString('match_products_id') ?? throw new Unsupported("\"{$name}\" matches no items.");
         if (($data->optionalString('apply_products_id') ?? $match) !== $match) {
             throw new Unsupported("\"{$name}\" names the items to discount in the way Square has deprecated; how it matches them in a cart isn't documented.");
@@ -79,6 +76,9 @@ final class DiscountMapper implements Mapper
         [$getProducts, $getVariants, $getCategories] = $two === null ? [[], [], []] : self::targets($name, $node, $two['got']);
         $timezone = $node->optionalString('timezone');
         $startsAt = self::moment($name, $data->optionalString('valid_from_date'), $data->optionalString('valid_from_local_time'), $timezone, false);
+        [$firstDay, $times] = self::times($name, $node, count($data->strings('time_period_ids')));
+        $repeatsFrom = self::moment($name, $firstDay, null, $timezone, false);
+        $startsAt = $repeatsFrom === null || $repeatsFrom <= ($startsAt ?? '') ? $startsAt : $repeatsFrom;
         $endsAt = self::moment($name, $data->optionalString('valid_until_date'), $data->optionalString('valid_until_local_time'), $timezone, true);
 
         return new Desired(Kind::Discount, $node->id(), [
@@ -107,7 +107,7 @@ final class DiscountMapper implements Mapper
                 variantGids: $variants,
                 collectionGids: $categories,
                 minQuantity: $two === null ? $set->optionalInt('quantity_min') ?? 0 : 0,
-                minSubtotal: (float) (Fields::money($data, 'minimum_order_subtotal_money') ?? '0'),
+                minOrder: (float) (Fields::money($data, 'minimum_order_subtotal_money') ?? '0'),
                 cap: ($cap = Fields::money($discount, 'maximum_amount_money')) === null ? null : (float) $cap,
                 segments: array_map(static fn(string $id): string => Fields::id('CustomerGroup', $id), $data->strings('customer_group_ids_any')),
                 buy: $two === null ? 0 : self::exactly($two['bought']),
@@ -115,8 +115,28 @@ final class DiscountMapper implements Mapper
                 getProductGids: $getProducts,
                 getVariantGids: $getVariants,
                 getCollectionGids: $getCategories,
+                times: $times,
             )],
         ]);
+    }
+
+    /**
+     * The day the rule's time periods start to repeat (the first of them), and when in the week they are.
+     *
+     * @return array{?string, list<array{day: int, start: int, minutes: int}>}
+     */
+    private static function times(string $name, Node $rule, int $named): array
+    {
+        $periods = array_map(
+            static fn(Node $period): TimePeriod => TimePeriod::read($name, $period->child('time_period_data')?->optionalString('event') ?? ''),
+            $rule->has('time_periods') ? $rule->list('time_periods') : [],
+        );
+        if (count($periods) !== $named) {
+            throw new SourceError("\"{$name}\": a time period it names is missing.");
+        }
+        $days = array_map(static fn(TimePeriod $period): string => $period->firstDay, $periods);
+
+        return [$days === [] ? null : min($days), array_merge(...array_map(static fn(TimePeriod $period): array => $period->times, $periods))];
     }
 
     /**

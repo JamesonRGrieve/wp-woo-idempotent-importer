@@ -45,6 +45,23 @@
             "GRP_TRADE"
           ]
         }
+      },
+      {
+        "type": "PRICING_RULE",
+        "id": "RULE_HAPPY_HOUR",
+        "updated_at": "2026-09-20T10:00:00.000Z",
+        "version": 2,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "pricing_rule_data": {
+          "name": "Happy hour",
+          "discount_id": "DISC_HAPPY",
+          "match_products_id": "SET_EVERYTHING",
+          "time_period_ids": [
+            "TP_HAPPY"
+          ],
+          "valid_from_date": "2026-09-20"
+        }
       }
     ],
     "related_objects": [
@@ -168,6 +185,41 @@
         "present_at_all_locations": true,
         "item_data": {
           "name": "Linen apron"
+        }
+      },
+      {
+        "type": "DISCOUNT",
+        "id": "DISC_HAPPY",
+        "updated_at": "2026-09-20T10:00:00.000Z",
+        "version": 2,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "discount_data": {
+          "name": "Happy hour",
+          "discount_type": "FIXED_PERCENTAGE",
+          "percentage": "20.0"
+        }
+      },
+      {
+        "type": "PRODUCT_SET",
+        "id": "SET_EVERYTHING",
+        "updated_at": "2026-09-20T10:00:00.000Z",
+        "version": 2,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "product_set_data": {
+          "all_products": true
+        }
+      },
+      {
+        "type": "TIME_PERIOD",
+        "id": "TP_HAPPY",
+        "updated_at": "2026-09-20T10:00:00.000Z",
+        "version": 2,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "time_period_data": {
+          "event": "BEGIN:VEVENT\r\nSUMMARY:Happy hour\r\nDTSTART:20261001T170000\r\nDURATION:PT2H\r\nRRULE:FREQ=WEEKLY;BYDAY=TH,FR\r\nEND:VEVENT"
         }
       }
     ],

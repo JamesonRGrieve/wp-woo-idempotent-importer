@@ -29,7 +29,7 @@ use IdempotentImporter\Source\SourceError;
  */
 final class DiscountMapper implements Mapper
 {
-    private const VERSION = 2;
+    private const VERSION = 3;
     private const UNLIMITED = 0;
     private const ONCE = 1;
     private const PROMOTION_TYPE = 'Promotion';
@@ -230,9 +230,9 @@ final class DiscountMapper implements Mapper
      */
     private static function rule(string $name, Node $rule, ?string $code, string $startsAt, ?string $endsAt, ?int $usageLimit, ?int $customerLimit, bool $exclusive): array
     {
-        $minSubtotal = (float) (self::minimumSpend($name, $rule) ?? '0');
+        $minOrder = (float) (self::minimumSpend($name, $rule) ?? '0');
         $action = $rule->requiredChild('action');
-        $common = ['code' => $code, 'startsAt' => $startsAt, 'endsAt' => $endsAt, 'minSubtotal' => $minSubtotal,
+        $common = ['code' => $code, 'startsAt' => $startsAt, 'endsAt' => $endsAt, 'minOrder' => $minOrder,
             'usageLimit' => $usageLimit, 'customerLimit' => $customerLimit, 'exclusive' => $exclusive];
         $cartValue = $action->child('cart_value');
         if ($cartValue !== null) {

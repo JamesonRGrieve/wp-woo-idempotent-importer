@@ -39,6 +39,16 @@ namespace WooDiscountRules {
         public function __construct(public int $min, public float $value) {}
     }
 
+    final readonly class WeekTime
+    {
+        public function __construct(public int $day, public int $start, public int $minutes) {}
+
+        public function format(): string
+        {
+            return '';
+        }
+    }
+
     final readonly class Rule
     {
         /** @var list<Tier> */
@@ -56,6 +66,7 @@ namespace WooDiscountRules {
          * @param list<string> $segments
          * @param list<string> $methods
          * @param list<int> $zones
+         * @param list<WeekTime> $times
          */
         public function __construct(
             public string $name,
@@ -89,6 +100,8 @@ namespace WooDiscountRules {
             public ?int $usageLimit = null,
             public ?int $customerLimit = null,
             public ?string $externalId = null,
+            public float $minOrder = 0.0,
+            public array $times = [],
         ) {
             $this->tiers = $tiers;
         }

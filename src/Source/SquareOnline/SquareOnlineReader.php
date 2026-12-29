@@ -624,6 +624,7 @@ final class SquareOnlineReader implements SourceReader
             $references = [...$references, ...array_filter([
                 $data?->optionalString('discount_id'), $data?->optionalString('match_products_id'),
                 $data?->optionalString('apply_products_id'), $data?->optionalString('exclude_products_id'),
+                ...($data?->strings('time_period_ids') ?? []),
             ])];
         }
         $related = $this->withMissing($related, self::unique($references));
@@ -656,8 +657,11 @@ final class SquareOnlineReader implements SourceReader
                 }
             }
 
+            $periods = array_map($object, $data?->strings('time_period_ids') ?? []);
+
             return self::identified('PricingRule', $id, [
                 ...$rule->raw(),
+                'time_periods' => array_values(array_filter($periods, static fn(?array $period): bool => $period !== null)),
                 'discount_object' => $object($data?->optionalString('discount_id')),
                 ...$sets,
                 'products' => $types,

@@ -404,7 +404,7 @@ final class EcwidMapperTest extends TestCase
 
         $cart = Values::of($mapper->map($nodes[0]) ?? self::fail('the cart promotion maps'));
         self::assertSame([], $cart->strings('codes'), 'no coupon');
-        self::assertEquals(DiscountRuleContract::rule('10% off carts over $100', 'order', 'percent', 10.0, startsAt: '2026-09-01T00:00:00Z', endsAt: '2026-12-31T23:59:59Z', minSubtotal: 100.0), $rule(0)->all());
+        self::assertEquals(DiscountRuleContract::rule('10% off carts over $100', 'order', 'percent', 10.0, startsAt: '2026-09-01T00:00:00Z', endsAt: '2026-12-31T23:59:59Z', minOrder: 100.0), $rule(0)->all());
         self::assertEquals(DiscountRuleContract::rule('Melts 20% off', 'product', 'percent', 20.0, productGids: ['gid://ecwid/Product/9202']), $rule(1)->all());
         self::assertEquals(DiscountRuleContract::rule('Free shipping for three', 'shipping', 'percent', 100.0, minQuantity: 3), $rule(2)->all());
         self::assertNull($mapper->map($nodes[3]), 'a disabled promotion maps to nothing, so its rule is retired');
@@ -423,7 +423,9 @@ final class EcwidMapperTest extends TestCase
         self::assertSame(['gid://ecwid/Category/9102'], $rule(['targets' => ['categories' => [9102], 'products' => []]])['collection_gids']);
         self::assertSame(['gid://ecwid/Variant/920201', 'gid://ecwid/Variant/920202'], $rule(['targets' => ['combinations' => [['productId' => 9202, 'combinationIds' => ['920201', '920202']]]]])['variant_gids']);
         $all = $rule(['targets' => ['all' => true], 'triggers' => ['subtotal' => 50]]);
-        self::assertSame([[], 50.0], [$all['product_gids'], $all['min_subtotal']], 'every item, so the minimum counts the whole cart');
+        self::assertSame([[], 50.0], [$all['product_gids'], $all['min_order']], 'the minimum counts the whole cart');
+        $some = $rule(['triggers' => ['subtotal' => 50]]);
+        self::assertSame([['gid://ecwid/Product/9202'], 50.0, 0.0], [$some['product_gids'], $some['min_order'], $some['min_subtotal']], 'on a promotion for some items too');
 
         $unsupported = [];
         $cases = [
@@ -431,7 +433,6 @@ final class EcwidMapperTest extends TestCase
             'fixed price' => ['discountBase' => 'SUBTOTAL', 'discountType' => 'FIXED_PRICE'],
             'customer groups' => ['triggers' => ['customerGroups' => [0]]],
             'only these products in the cart' => ['triggers' => ['products' => [9202]]],
-            'cart minimum for some items' => ['triggers' => ['subtotal' => 50]],
             'cart quantity for some items' => ['triggers' => ['minProductQuantityInCart' => 2]],
             'at most two' => ['targets' => ['products' => [9202], 'maxDiscountedProductQuantity' => 2]],
             'shipping methods' => ['discountBase' => 'SHIPPING', 'targets' => ['shippingMethods' => ['8817-1693924000']]],

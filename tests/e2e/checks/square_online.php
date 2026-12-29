@@ -109,6 +109,9 @@ return [
             $trade = 'gid://square_online/CustomerGroup/GRP_TRADE';
             expect($rule !== null && $rule->effect === WooDiscountRules\Effect::BuyXGetY && $rule->buy === 2 && $rule->get === 1 && $rule->value === 50.0 && count($rule->getCategories) === 1, 'buy two aprons, get a mug at half price');
             expect($rule !== null && $rule->segments === [$trade] && WooDiscountRules\Wp\Rules::segments(user('gid://square_online/Customer/CUST_BOB')->ID) === [$trade], 'only for the group, whose member can have it');
+            $happyId = WooDiscountRules\Wp\Rules::find('gid://square_online/PricingRule/RULE_HAPPY_HOUR#rule-0');
+            $happy = $happyId === null ? null : WooDiscountRules\Wp\Rules::get($happyId);
+            expect($happy !== null && array_map(static fn(WooDiscountRules\WeekTime $time): string => $time->format(), $happy->times) === ['thu 17:00-19:00', 'fri 17:00-19:00'], 'a time period is times of the week');
         }
         expect(trashedProducts() === 3, 'deleted item trashed beside the earlier Shopify and Etsy deletions');
         $refunded = order(Kind::Order, 'gid://square_online/Order/ORDER_1');

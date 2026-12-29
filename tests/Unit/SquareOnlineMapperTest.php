@@ -17,6 +17,7 @@ use IdempotentImporter\Mapping\Unsupported;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\Node;
+use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Source\SquareOnline\Mapping\CategoryMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\CustomerMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\DiscountMapper;
@@ -27,6 +28,7 @@ use IdempotentImporter\Source\SquareOnline\Mapping\PlanMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\ReturnMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\ShopMapper;
 use IdempotentImporter\Source\SquareOnline\Mapping\SubscriptionMapper;
+use IdempotentImporter\Source\SquareOnline\Mapping\TimePeriod;
 use IdempotentImporter\Source\SquareOnline\SquareOnlineReader;
 use IdempotentImporter\Tests\Support\FixtureResponder;
 use IdempotentImporter\Tests\Support\RecordingSleeper;
@@ -441,8 +443,8 @@ final class SquareOnlineMapperTest extends TestCase
             variantGids: [Fields::variationId('VAR_APRON_NAT')],
             collectionGids: [Fields::id('Category', 'CAT_MUGS')],
             minQuantity: 2,
-            minSubtotal: 30.0,
             cap: 5.0,
+            minOrder: 30.0,
         )], array_map(static fn(Values $r): array => $r->all(), $mapped->records('rules')), 'the dates are Edmonton days; the end is the end of its day');
     }
 
@@ -455,7 +457,6 @@ final class SquareOnlineMapperTest extends TestCase
         $discount = $raw['discount_object'];
         self::assertIsArray($discount);
         $cases = [
-            'some times of the week' => ['pricing_rule_data' => [...$data, 'time_period_ids' => ['TP_WEEKEND']]],
             'in another way than buy X get Y' => ['pricing_rule_data' => [...$data, 'exclude_products_id' => 'SET_X']],
             'has deprecated' => ['pricing_rule_data' => [...$data, 'apply_products_id' => 'SET_Y']],
             'all of some items' => ['match_set' => ['product_set_data' => ['product_ids_any' => ['CAT_MUGS'], 'quantity_max' => 3]]],
@@ -491,6 +492,53 @@ final class SquareOnlineMapperTest extends TestCase
 
         [$bob] = array_values(array_filter($this->nodes('v2', Kind::Customer), static fn(Node $customer): bool => $customer->id() === 'gid://square_online/Customer/CUST_BOB'));
         self::assertSame(['gid://square_online/CustomerGroup/GRP_TRADE'], Values::of((new CustomerMapper())->map($bob))->strings('discount_segments'), 'which its members have');
+    }
+
+    public function testTimePeriodsAreTimesOfTheWeek(): void
+    {
+        $happy = $this->nodes('v2', Kind::Discount)[2];
+        $mapped = Values::of((new DiscountMapper())->map($happy) ?? self::fail('mapped'));
+        $rule = $mapped->records('rules')[0];
+
+        self::assertSame([['day' => 4, 'start' => 1020, 'minutes' => 120], ['day' => 5, 'start' => 1020, 'minutes' => 120]], $rule->raw('times'), 'Thursday and Friday, 17:00 to 19:00');
+        self::assertSame((new DateTimeImmutable('2026-10-01', new DateTimeZone('America/Edmonton')))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'), $rule->string('starts_at'), 'not before they first repeat');
+
+        $this->expectException(SourceError::class);
+        (new DiscountMapper())->map(new Node([...$happy->raw(), 'time_periods' => []], $happy->id()));
+    }
+
+    public function testHowTimePeriodsRepeat(): void
+    {
+        $times = static fn(string $rest): array => array_map(static fn(array $time): string => implode(' ', $time), TimePeriod::read('Rule', "BEGIN:VEVENT\r\nDTSTART:20261003T220000\r\n{$rest}\r\nEND:VEVENT")->times);
+
+        self::assertSame(['6 1320 240'], $times("DURATION:PT4H\r\nRRULE:FREQ=WEEKLY"), "the start's own day, a Saturday");
+        self::assertSame(['1 1320 120', '3 1320 120'], $times("DURATION:P2H\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE;INTERVAL=1;WKST=SU"), "as Square's example writes a duration");
+        self::assertCount(7, $times("DURATION:PT1H30M\r\nRRULE:FREQ=DAILY"));
+        self::assertSame(['6 1320 1440', '7 1320 1440', '1 1320 60'], $times("DURATION:P2DT59M59S\r\nRRULE:FREQ=WEEKLY;BYDAY=SA"), 'longer than a day');
+
+        $refused = [];
+        $cases = [
+            'once' => 'DURATION:PT1H', 'monthly' => "DURATION:PT1H\nRRULE:FREQ=MONTHLY", 'every other week' => "DURATION:PT1H\nRRULE:FREQ=WEEKLY;INTERVAL=2",
+            'until a day' => "DURATION:PT1H\nRRULE:FREQ=WEEKLY;UNTIL=20270101T000000", 'longer than a week' => "DURATION:P8D\nRRULE:FREQ=WEEKLY", 'no time at all' => "DURATION:PT0H\nRRULE:FREQ=WEEKLY",
+        ];
+        foreach ($cases as $case => $rest) {
+            try {
+                $times($rest);
+            } catch (Unsupported) {
+                $refused[] = $case;
+            }
+        }
+        self::assertSame(array_keys($cases), $refused);
+        foreach (["DURATION:PT1H\nRRULE:FREQ=WEEKLY;BYDAY=XX", "DURATION:soon\nRRULE:FREQ=WEEKLY"] as $rest) {
+            try {
+                $times($rest);
+                self::fail($rest);
+            } catch (SourceError) {
+                self::addToAssertionCount(1);
+            }
+        }
+        $this->expectException(SourceError::class);
+        TimePeriod::read('Rule', 'DTSTART:tomorrow');
     }
 
     public function testBuyXGetYThatSquareDoesNotExplain(): void

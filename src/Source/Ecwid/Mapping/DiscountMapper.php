@@ -26,13 +26,13 @@ use IdempotentImporter\Source\Node;
  *
  * A promotion (an automatic discount) → one wp-woo-discount-rules rule (Mapping/DiscountRuleContract): a percentage or
  * amount off the cart, a percentage off every product or off some products, variations or categories, or off all
- * shipping; from its start to its end date, after a minimum cart subtotal or quantity. A rule counts its minimum over
- * the items it discounts, Ecwid over the whole cart, so a minimum on a promotion for some items is Unsupported, as is
- * everything a rule has no field for. A disabled promotion maps to nothing.
+ * shipping; from its start to its end date, after a minimum cart subtotal or quantity. A rule counts its minimum
+ * quantity over the items it discounts, Ecwid over the whole cart, so one on a promotion for some items is Unsupported,
+ * as is everything a rule has no field for. A disabled promotion maps to nothing.
  */
 final class DiscountMapper implements Mapper
 {
-    private const VERSION = 2;
+    private const VERSION = 3;
     private const ACTIVE = 'ACTIVE';
     /** Ecwid coupon type → [WooCommerce coupon type, whether it also ships free]. */
     private const TYPES = [
@@ -93,9 +93,9 @@ final class DiscountMapper implements Mapper
         [$effect, $adjustment] = self::effect($name, $node->string('discountBase'), $node->string('discountType'));
         [$products, $variants, $categories] = $effect === DiscountRuleContract::PRODUCT ? self::items($name, $targets) : [[], [], []];
         $minQuantity = $triggers?->optionalInt('minProductQuantityInCart') ?? 0;
-        $minSubtotal = (float) Fields::decimalOrZero($triggers, 'subtotal');
-        if ([...$products, ...$variants, ...$categories] !== [] && ($minQuantity > 1 || $minSubtotal > 0)) {
-            throw new Unsupported("\"{$name}\" discounts some items once the whole cart reaches a minimum; a discount rule counts only the items it discounts.");
+        $minOrder = (float) Fields::decimalOrZero($triggers, 'subtotal');
+        if ([...$products, ...$variants, ...$categories] !== [] && $minQuantity > 1) {
+            throw new Unsupported("\"{$name}\" discounts some items once the whole cart reaches a minimum quantity; a discount rule counts only the items it discounts.");
         }
 
         return DiscountRuleContract::discount($node->id(), DiscountRuleContract::rule(
@@ -109,7 +109,7 @@ final class DiscountMapper implements Mapper
             variantGids: $variants,
             collectionGids: $categories,
             minQuantity: $minQuantity,
-            minSubtotal: $minSubtotal,
+            minOrder: $minOrder,
         ), $node->only(self::PROMOTION_DETAILS));
     }
 

@@ -20,6 +20,8 @@ use IdempotentImporter\Model\Kind;
  * - `starts_at`, `ends_at`: ISO 8601, or null.
  * - `product_gids`, `variant_gids`, `collection_gids`: the items it targets (all empty: every item).
  * - `min_quantity`, `min_subtotal`: what the targeted items must reach.
+ * - `min_order`: what the whole cart must come to, before discounts.
+ * - `times`: the times of the week it applies in, by the shop's clock (time()); empty: always.
  * - `cap`: the most it takes off, or null.
  * - `usage_limit`, `customer_limit`: uses in all and per customer, or null.
  * - `exclusive`: whether it stops other rules applying with it.
@@ -38,6 +40,16 @@ final class DiscountRuleContract
     public const AMOUNT_OFF = 'amount_off';
 
     /**
+     * A time of the week: from so many minutes after midnight on a day (1 is Monday), for at most a day.
+     *
+     * @return array{day: int, start: int, minutes: int}
+     */
+    public static function time(int $day, int $start, int $minutes): array
+    {
+        return ['day' => $day, 'start' => $start, 'minutes' => $minutes];
+    }
+
+    /**
      * @param list<string> $productGids
      * @param list<string> $variantGids
      * @param list<string> $collectionGids
@@ -45,12 +57,13 @@ final class DiscountRuleContract
      * @param list<string> $getProductGids
      * @param list<string> $getVariantGids
      * @param list<string> $getCollectionGids
+     * @param list<array{day: int, start: int, minutes: int}> $times
      *
      * @return array{name: string, effect: string, adjustment: string, value: float, code: ?string, starts_at: ?string,
      *     ends_at: ?string, product_gids: list<string>, variant_gids: list<string>, collection_gids: list<string>,
      *     min_quantity: int, min_subtotal: float, cap: ?float, usage_limit: ?int, customer_limit: ?int, exclusive: bool,
      *     segments: list<string>, buy: int, get: int, get_product_gids: list<string>, get_variant_gids: list<string>,
-     *     get_collection_gids: list<string>}
+     *     get_collection_gids: list<string>, min_order: float, times: list<array{day: int, start: int, minutes: int}>}
      */
     public static function rule(
         string $name,
@@ -75,6 +88,8 @@ final class DiscountRuleContract
         array $getProductGids = [],
         array $getVariantGids = [],
         array $getCollectionGids = [],
+        float $minOrder = 0.0,
+        array $times = [],
     ): array {
         return [
             'name' => $name,
@@ -99,6 +114,8 @@ final class DiscountRuleContract
             'get_product_gids' => $getProductGids,
             'get_variant_gids' => $getVariantGids,
             'get_collection_gids' => $getCollectionGids,
+            'min_order' => max(0.0, $minOrder),
+            'times' => $times,
         ];
     }
 
@@ -109,7 +126,7 @@ final class DiscountRuleContract
      *     ends_at: ?string, product_gids: list<string>, variant_gids: list<string>, collection_gids: list<string>,
      *     min_quantity: int, min_subtotal: float, cap: ?float, usage_limit: ?int, customer_limit: ?int, exclusive: bool,
      *     segments: list<string>, buy: int, get: int, get_product_gids: list<string>, get_variant_gids: list<string>,
-     *     get_collection_gids: list<string>} $rule
+     *     get_collection_gids: list<string>, min_order: float, times: list<array{day: int, start: int, minutes: int}>} $rule
      * @param array<array-key, mixed> $details what the source says of it, kept as meta
      */
     public static function discount(string $gid, array $rule, array $details): Desired

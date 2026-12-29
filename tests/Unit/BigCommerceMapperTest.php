@@ -539,7 +539,7 @@ final class BigCommerceMapperTest extends TestCase
         $capped = $rules(['rules' => [['action' => ['cart_value' => ['discount' => ['percentage_amount' => '10'], 'maximum_allowed_discount_amount' => '20']]]]]);
         self::assertSame(['order', 'percent', 10.0, 20.0], [$capped[0]['effect'], $capped[0]['adjustment'], $capped[0]['value'], $capped[0]['cap']]);
         $two = $rules(['rules' => [$rule, ['action' => ['shipping' => ['free_shipping' => true]]]]]);
-        self::assertSame(['Fall 15% off (1)', 40.0, 'Fall 15% off (2)', 'shipping', 100.0], [$two[0]['name'], $two[0]['min_subtotal'], $two[1]['name'], $two[1]['effect'], $two[1]['value']]);
+        self::assertSame(['Fall 15% off (1)', 40.0, 'Fall 15% off (2)', 'shipping', 100.0], [$two[0]['name'], $two[0]['min_order'], $two[1]['name'], $two[1]['effect'], $two[1]['value']]);
     }
 
     public function testPromotionsWooCommerceCannotApplyAreUnsupported(): void
