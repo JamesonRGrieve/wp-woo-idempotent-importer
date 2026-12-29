@@ -66,12 +66,11 @@ final class FluentCrm
         if ($wpdb->get_var(Sql::prepare($wpdb, 'SHOW TABLES LIKE %s', $wpdb->esc_like($table))) === $table) {
             return;
         }
-        $path = defined('FLUENTCRM_PLUGIN_PATH') ? constant('FLUENTCRM_PLUGIN_PATH') : null;
-        if (!is_string($path)) {
+        if (!defined('FLUENTCRM_PLUGIN_PATH')) {
             throw new FluentCrmMissing('FluentCRM does not say where it is installed.');
         }
         // FluentCRM's migrations aren't autoloaded; FluentCRM loads this one the same way when the module is switched on.
-        require_once $path . self::COMPANIES_MIGRATION;
+        require_once FLUENTCRM_PLUGIN_PATH . self::COMPANIES_MIGRATION;
         CompaniesMigrator::migrate();
     }
 

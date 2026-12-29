@@ -25,6 +25,7 @@ parameters:
         - vendor/wpackagist-plugin/fluent-boards/vendor/wpfluent/framework/src
     # The companion plugins' public APIs, stubbed (stubs/): the importer writes into them only when they are active.
     scanFiles:
+        - stubs/psalm/paths.php
         - stubs/wp-woo-catalog-mode.php
         - stubs/wp-woo-pre-orders.php
         - stubs/wp-woo-bundles.php
