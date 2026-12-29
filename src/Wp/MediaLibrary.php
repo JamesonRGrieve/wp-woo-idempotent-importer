@@ -29,6 +29,7 @@ final class MediaLibrary
     public function __construct(
         private readonly LinkStore $links,
         private readonly HttpTransport $transport,
+        private readonly PictureMemory $memory,
         private readonly Log $log,
     ) {}
 
@@ -65,57 +66,50 @@ final class MediaLibrary
         return is_string($local) ? $local : $url;
     }
 
+    /** PHP's own memory, raised the way WordPress does it for pictures: the filter `image_memory_limit` can keep it lower. */
+    public static function memory(): PictureMemory
+    {
+        return new PictureMemory(
+            static fn(): int => wp_convert_hr_to_bytes((string) ini_get('memory_limit')),
+            static fn(): int => memory_get_usage(true),
+            static function (int $limit): void {
+                $raise = static fn(int|string $allowed): int => max(wp_convert_hr_to_bytes((string) $allowed), $limit);
+                add_filter('image_memory_limit', $raise);
+                wp_raise_memory_limit('image');
+                remove_filter('image_memory_limit', $raise);
+            },
+            static fn(int $limit): string|false => ini_set('memory_limit', (string) $limit),
+        );
+    }
+
     private function add(string $name, string $file, int $parentId): int|WP_Error
     {
-        $upload = ['name' => $name, 'tmp_name' => $file];
-        $before = (string) ini_get('memory_limit');
-        if (self::hasRoomFor($file)) {
-            $id = media_handle_sideload($upload, $parentId);
-            // Back to the site's own limit, unless more than that is in use: PHP refuses it then, with a warning.
-            if (ini_get('memory_limit') !== $before && memory_get_usage(true) < wp_convert_hr_to_bytes($before)) {
-                ini_set('memory_limit', $before);
-            }
-
-            return $id;
-        }
+        $fits = $this->memory->reserve(self::memoryFor($file));
         // Without an editor WordPress keeps the picture as it is, and doesn't open it.
-        $none = static fn(): array => [];
-        add_filter('wp_image_editors', $none, PHP_INT_MAX);
+        $editors = static fn(array $editors): array => $fits ? $editors : [];
+        add_filter('wp_image_editors', $editors, PHP_INT_MAX);
         try {
-            $id = media_handle_sideload($upload, $parentId);
+            $id = media_handle_sideload(['name' => $name, 'tmp_name' => $file], $parentId);
         } finally {
-            remove_filter('wp_image_editors', $none, PHP_INT_MAX);
+            remove_filter('wp_image_editors', $editors, PHP_INT_MAX);
+            $this->memory->release();
         }
-        if (is_int($id)) {
+        if (!$fits && is_int($id)) {
             $this->log->warning("Picture {$id}, \"{$name}\", has no smaller sizes: PHP's memory limit leaves too little room to make them. With a higher limit, \"wp media regenerate {$id}\" makes them.");
         }
 
         return $id;
     }
 
-    /** Whether WordPress can open the picture within PHP's memory limit, raised for it where the site and its host allow that. */
-    private static function hasRoomFor(string $file): bool
+    /** What WordPress takes of PHP's memory for a picture: nothing with Imagick, which has a limit of its own, and nothing for another file. */
+    private static function memoryFor(string $file): int
     {
         $size = wp_getimagesize($file);
-        // Imagick has a limit of its own, outside PHP's.
         if ($size === false || !is_a((string) _wp_image_editor_choose(['mime_type' => $size['mime']]), WP_Image_Editor_GD::class, true)) {
-            return true;
+            return 0;
         }
-        $limit = PictureMemory::limit(self::memoryLimit(), memory_get_usage(true), PictureMemory::needed($size[0], $size[1], $size['mime'], (int) filesize($file)));
-        if ($limit === null || $limit === self::memoryLimit()) {
-            return $limit !== null;
-        }
-        $raise = static fn(int|string $allowed): int => max(wp_convert_hr_to_bytes((string) $allowed), $limit);
-        add_filter('image_memory_limit', $raise);
-        wp_raise_memory_limit('image');
-        remove_filter('image_memory_limit', $raise);
 
-        return self::memoryLimit() >= $limit;
-    }
-
-    private static function memoryLimit(): int
-    {
-        return wp_convert_hr_to_bytes((string) ini_get('memory_limit'));
+        return PictureMemory::needed($size[0], $size[1], $size['mime'], (int) filesize($file));
     }
 
     private function setAlt(int $attachmentId, ?string $alt): void
