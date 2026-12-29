@@ -11,6 +11,7 @@ use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Store\Link;
 use IdempotentImporter\Wp\Companion\B2bCompanies;
+use IdempotentImporter\Wp\Companion\DiscountRules;
 use IdempotentImporter\Wp\CustomFieldValues;
 use IdempotentImporter\Wp\Dates;
 use IdempotentImporter\Wp\Meta\MetaSync;
@@ -33,7 +34,7 @@ final class CustomerWriter implements Writer
     private const ADDRESS_FIELDS = ['first_name', 'last_name', 'company', 'address_1', 'address_2', 'city', 'state', 'postcode', 'country', 'phone'];
     private const CONSUMED = ['email', 'username', 'first_name', 'last_name', 'phone', 'locale', 'note', 'created_at', 'billing', 'shipping', 'b2b_group', 'b2b_company'];
 
-    public function __construct(private readonly B2bCompanies $b2b) {}
+    public function __construct(private readonly B2bCompanies $b2b, private readonly DiscountRules $discounts) {}
 
     #[\Override]
     public function kind(): Kind
@@ -73,6 +74,9 @@ final class CustomerWriter implements Writer
         $this->userFields($id, $f->nullableString('locale'), $f->nullableString('note'));
         $this->b2b->apply($id, $desired->gid, $f->record('b2b_group'));
         $this->b2b->company($id, $desired->gid, $f->record('b2b_company'));
+        if (isset($f->all()['discount_segments'])) {
+            $this->discounts->segments($id, $desired->gid, $f->strings('discount_segments'));
+        }
 
         return $id;
     }

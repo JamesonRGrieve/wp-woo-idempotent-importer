@@ -23,12 +23,17 @@ use IdempotentImporter\Model\Kind;
  * - `cap`: the most it takes off, or null.
  * - `usage_limit`, `customer_limit`: uses in all and per customer, or null.
  * - `exclusive`: whether it stops other rules applying with it.
+ * - `segments`: the customer groups it is for, as identities at the source (a customer's own are `discount_segments`);
+ *   empty: everybody.
+ * - `buy`, `get` (effect `buy_x_get_y`): for so many targeted units bought, so many of the items on offer
+ *   (`get_product_gids`, `get_variant_gids`, `get_collection_gids`; all empty: the targeted ones) are discounted.
  */
 final class DiscountRuleContract
 {
     public const PRODUCT = 'product';
     public const ORDER = 'order';
     public const SHIPPING = 'shipping';
+    public const BUY_X_GET_Y = 'buy_x_get_y';
     public const PERCENT = 'percent';
     public const AMOUNT_OFF = 'amount_off';
 
@@ -36,10 +41,16 @@ final class DiscountRuleContract
      * @param list<string> $productGids
      * @param list<string> $variantGids
      * @param list<string> $collectionGids
+     * @param list<string> $segments
+     * @param list<string> $getProductGids
+     * @param list<string> $getVariantGids
+     * @param list<string> $getCollectionGids
      *
      * @return array{name: string, effect: string, adjustment: string, value: float, code: ?string, starts_at: ?string,
      *     ends_at: ?string, product_gids: list<string>, variant_gids: list<string>, collection_gids: list<string>,
-     *     min_quantity: int, min_subtotal: float, cap: ?float, usage_limit: ?int, customer_limit: ?int, exclusive: bool}
+     *     min_quantity: int, min_subtotal: float, cap: ?float, usage_limit: ?int, customer_limit: ?int, exclusive: bool,
+     *     segments: list<string>, buy: int, get: int, get_product_gids: list<string>, get_variant_gids: list<string>,
+     *     get_collection_gids: list<string>}
      */
     public static function rule(
         string $name,
@@ -58,6 +69,12 @@ final class DiscountRuleContract
         ?int $usageLimit = null,
         ?int $customerLimit = null,
         bool $exclusive = false,
+        array $segments = [],
+        int $buy = 0,
+        int $get = 0,
+        array $getProductGids = [],
+        array $getVariantGids = [],
+        array $getCollectionGids = [],
     ): array {
         return [
             'name' => $name,
@@ -76,6 +93,12 @@ final class DiscountRuleContract
             'usage_limit' => $usageLimit !== null && $usageLimit > 0 ? $usageLimit : null,
             'customer_limit' => $customerLimit !== null && $customerLimit > 0 ? $customerLimit : null,
             'exclusive' => $exclusive,
+            'segments' => $segments,
+            'buy' => max(0, $buy),
+            'get' => max(0, $get),
+            'get_product_gids' => $getProductGids,
+            'get_variant_gids' => $getVariantGids,
+            'get_collection_gids' => $getCollectionGids,
         ];
     }
 
@@ -84,7 +107,9 @@ final class DiscountRuleContract
      *
      * @param array{name: string, effect: string, adjustment: string, value: float, code: ?string, starts_at: ?string,
      *     ends_at: ?string, product_gids: list<string>, variant_gids: list<string>, collection_gids: list<string>,
-     *     min_quantity: int, min_subtotal: float, cap: ?float, usage_limit: ?int, customer_limit: ?int, exclusive: bool} $rule
+     *     min_quantity: int, min_subtotal: float, cap: ?float, usage_limit: ?int, customer_limit: ?int, exclusive: bool,
+     *     segments: list<string>, buy: int, get: int, get_product_gids: list<string>, get_variant_gids: list<string>,
+     *     get_collection_gids: list<string>} $rule
      * @param array<array-key, mixed> $details what the source says of it, kept as meta
      */
     public static function discount(string $gid, array $rule, array $details): Desired

@@ -9,6 +9,7 @@ namespace IdempotentImporter\Wp\Companion;
 use DateTimeImmutable;
 use IdempotentImporter\Mapping\Values;
 use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Support\Read;
 use IdempotentImporter\Wp\Log;
 use IdempotentImporter\Wp\Options;
@@ -72,6 +73,22 @@ final class DiscountRules
         }
     }
 
+    /**
+     * The customer groups of a customer that rules can be for (`discount_segments`, identities at their source). Segments
+     * the shop gave them itself, or that came from another source, stay.
+     *
+     * @param list<string> $segments
+     */
+    public function segments(int $userId, string $gid, array $segments): void
+    {
+        if (!self::active()) {
+            return; // the customer keeps them as meta
+        }
+        $source = Identity::prefixOf($gid);
+        $others = array_filter(Rules::segments($userId), static fn(string $segment): bool => !str_starts_with($segment, $source));
+        Rules::setSegments($userId, [...array_values($others), ...$segments]);
+    }
+
     private function removeFrom(string $gid, int $first): void
     {
         for ($index = $first; Rules::find($gid . self::KEY . $index) !== null; ++$index) {
@@ -97,6 +114,14 @@ final class DiscountRules
             categories: $this->targets->requireAll(Kind::Collection, $rule->strings('collection_gids')),
             minQuantity: $rule->int('min_quantity'),
             minSubtotal: self::float($rule, 'min_subtotal') ?? 0.0,
+            buy: $rule->int('buy'),
+            get: $rule->int('get'),
+            getProducts: [
+                ...$this->targets->requireAll(Kind::Product, $rule->strings('get_product_gids')),
+                ...$this->targets->requireAll(Kind::Variant, $rule->strings('get_variant_gids')),
+            ],
+            getCategories: $this->targets->requireAll(Kind::Collection, $rule->strings('get_collection_gids')),
+            segments: $rule->strings('segments'),
             cap: self::float($rule, 'cap'),
             usageLimit: $rule->nullableInt('usage_limit'),
             customerLimit: $rule->nullableInt('customer_limit'),

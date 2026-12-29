@@ -17,12 +17,13 @@ use IdempotentImporter\Source\Node;
  * as both billing and shipping address (with the company). Nickname, birthday, reference id, groups,
  * segments, tax ids, email preference and creation source are mirrored as meta. The group of a customer in only one is
  * `b2b_group`, kept by wp-woo-b2b-companies, where a customer has one; Square's groups carry no prices of their own.
+ * All of their groups are `discount_segments`, which a pricing rule for some groups is limited to (DiscountMapper).
  */
 final class CustomerMapper implements Mapper
 {
     public const USERNAME_PREFIX = 'square-';
 
-    private const VERSION = 2;
+    private const VERSION = 3;
 
     #[\Override]
     public function kind(): Kind
@@ -66,6 +67,7 @@ final class CustomerMapper implements Mapper
             'group_ids' => $node->strings('group_ids'),
             'group_names' => $names === [] ? null : $names,
             'b2b_group' => count($groups) === 1 ? B2bContract::group(Fields::id('CustomerGroup', $groups[0]->string('id')), $groups[0]->string('name')) : null,
+            'discount_segments' => array_map(static fn(string $id): string => Fields::id('CustomerGroup', $id), $node->strings('group_ids')),
             'segment_ids' => $node->strings('segment_ids'),
             'tax_ids' => $node->raw()['tax_ids'] ?? null,
             'email_unsubscribed' => $node->child('preferences')?->raw()['email_unsubscribed'] ?? null,

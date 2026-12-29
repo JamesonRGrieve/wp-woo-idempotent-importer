@@ -28,6 +28,23 @@
             "currency": "CAD"
           }
         }
+      },
+      {
+        "type": "PRICING_RULE",
+        "id": "RULE_TRADE_MUG",
+        "updated_at": "2026-09-20T10:00:00.000Z",
+        "version": 2,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "pricing_rule_data": {
+          "name": "Trade: two aprons, a mug at half price",
+          "discount_id": "DISC_HALF",
+          "match_products_id": "SET_APRONS_AND_MUG",
+          "exclude_products_id": "SET_TWO_APRONS",
+          "customer_group_ids_any": [
+            "GRP_TRADE"
+          ]
+        }
       }
     ],
     "related_objects": [
@@ -84,6 +101,73 @@
         "item_variation_data": {
           "item_id": "ITEM_APRON",
           "name": "Natural"
+        }
+      },
+      {
+        "type": "DISCOUNT",
+        "id": "DISC_HALF",
+        "updated_at": "2026-09-20T10:00:00.000Z",
+        "version": 2,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "discount_data": {
+          "name": "Half price",
+          "discount_type": "FIXED_PERCENTAGE",
+          "percentage": "50.0"
+        }
+      },
+      {
+        "type": "PRODUCT_SET",
+        "id": "SET_APRONS_AND_MUG",
+        "updated_at": "2026-09-20T10:00:00.000Z",
+        "version": 2,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "product_set_data": {
+          "product_ids_all": [
+            "SET_TWO_APRONS",
+            "SET_ONE_MUG"
+          ],
+          "quantity_exact": 1
+        }
+      },
+      {
+        "type": "PRODUCT_SET",
+        "id": "SET_TWO_APRONS",
+        "updated_at": "2026-09-20T10:00:00.000Z",
+        "version": 2,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "product_set_data": {
+          "product_ids_any": [
+            "ITEM_APRON"
+          ],
+          "quantity_exact": 2
+        }
+      },
+      {
+        "type": "PRODUCT_SET",
+        "id": "SET_ONE_MUG",
+        "updated_at": "2026-09-20T10:00:00.000Z",
+        "version": 2,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "product_set_data": {
+          "product_ids_any": [
+            "CAT_MUGS"
+          ],
+          "quantity_exact": 1
+        }
+      },
+      {
+        "type": "ITEM",
+        "id": "ITEM_APRON",
+        "updated_at": "2026-09-20T10:00:00.000Z",
+        "version": 2,
+        "is_deleted": false,
+        "present_at_all_locations": true,
+        "item_data": {
+          "name": "Linen apron"
         }
       }
     ],

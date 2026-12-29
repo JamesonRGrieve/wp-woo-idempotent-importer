@@ -456,9 +456,9 @@ final class SquareOnlineMapperTest extends TestCase
         self::assertIsArray($discount);
         $cases = [
             'some times of the week' => ['pricing_rule_data' => [...$data, 'time_period_ids' => ['TP_WEEKEND']]],
-            'some customer groups' => ['pricing_rule_data' => [...$data, 'customer_group_ids_any' => ['GRP_VIP']]],
-            'excludes some items' => ['pricing_rule_data' => [...$data, 'exclude_products_id' => 'SET_X']],
-            'buy X get Y' => ['pricing_rule_data' => [...$data, 'apply_products_id' => 'SET_Y']],
+            'in another way than buy X get Y' => ['pricing_rule_data' => [...$data, 'exclude_products_id' => 'SET_X']],
+            'has deprecated' => ['pricing_rule_data' => [...$data, 'apply_products_id' => 'SET_Y']],
+            'all of some items' => ['match_set' => ['product_set_data' => ['product_ids_any' => ['CAT_MUGS'], 'quantity_max' => 3]]],
             'only a fixed percentage' => ['discount_object' => [...$discount, 'discount_data' => ['name' => '$5 off', 'discount_type' => 'FIXED_AMOUNT', 'amount_money' => ['amount' => 500, 'currency' => 'CAD']]]],
         ];
         foreach ($cases as $why => $change) {
@@ -470,6 +470,52 @@ final class SquareOnlineMapperTest extends TestCase
             }
         }
         self::assertNull((new DiscountMapper())->map(new Node([...$raw, 'is_deleted' => true], $rule->id())), 'a deleted rule');
+    }
+
+    public function testBuyXGetYForACustomerGroup(): void
+    {
+        $rule = $this->nodes('v2', Kind::Discount)[1];
+        $mapped = Values::of((new DiscountMapper())->map($rule) ?? self::fail('mapped'));
+
+        self::assertSame([DiscountRuleContract::rule(
+            'Trade: two aprons, a mug at half price',
+            DiscountRuleContract::BUY_X_GET_Y,
+            DiscountRuleContract::PERCENT,
+            50.0,
+            productGids: [Fields::id('Item', 'ITEM_APRON')],
+            segments: ['gid://square_online/CustomerGroup/GRP_TRADE'],
+            buy: 2,
+            get: 1,
+            getCollectionGids: [Fields::id('Category', 'CAT_MUGS')],
+        )], array_map(static fn(Values $r): array => $r->all(), $mapped->records('rules')));
+
+        [$bob] = array_values(array_filter($this->nodes('v2', Kind::Customer), static fn(Node $customer): bool => $customer->id() === 'gid://square_online/Customer/CUST_BOB'));
+        self::assertSame(['gid://square_online/CustomerGroup/GRP_TRADE'], Values::of((new CustomerMapper())->map($bob))->strings('discount_segments'), 'which its members have');
+    }
+
+    public function testBuyXGetYThatSquareDoesNotExplain(): void
+    {
+        $rule = $this->nodes('v2', Kind::Discount)[1];
+        $raw = $rule->raw();
+        $sets = $raw['inner_sets'];
+        self::assertIsArray($sets);
+        $mug = static fn(array $set): array => ['inner_sets' => [...$sets, 'SET_ONE_MUG' => ['product_set_data' => $set]]];
+        $cases = [
+            'a minimum or maximum quantity' => $mug(['product_ids_any' => ['CAT_MUGS'], 'quantity_min' => 1]),
+            'on the same items it needs' => $mug(['product_ids_any' => ['CAT_MUGS', 'ITEM_APRON']]),
+            'the same items' => $mug(['all_products' => true]),
+            'in another way than buy X get Y' => ['match_set' => ['product_set_data' => ['product_ids_all' => ['SET_TWO_APRONS', 'SET_ONE_MUG'], 'quantity_exact' => 2]]],
+        ];
+        foreach ($cases as $why => $change) {
+            try {
+                (new DiscountMapper())->map(new Node([...$raw, ...$change], $rule->id()));
+                self::fail($why);
+            } catch (Unsupported $e) {
+                self::assertStringContainsString($why, $e->getMessage());
+            }
+        }
+        $one = Values::of((new DiscountMapper())->map(new Node([...$raw, ...$mug(['product_ids_any' => ['CAT_MUGS']])], $rule->id())) ?? self::fail('mapped'));
+        self::assertSame(1, $one->records('rules')[0]->int('get'), 'no quantity is one');
     }
 
     public function testSubscriptionPlans(): void

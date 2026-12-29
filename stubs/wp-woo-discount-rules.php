@@ -119,5 +119,17 @@ namespace WooDiscountRules\Wp {
         {
             return false;
         }
+
+        /** @param list<string> $segments */
+        public static function setSegments(int $userId, array $segments): bool
+        {
+            return false;
+        }
+
+        /** @return list<string> */
+        public static function segments(int $userId): array
+        {
+            return [];
+        }
     }
 }

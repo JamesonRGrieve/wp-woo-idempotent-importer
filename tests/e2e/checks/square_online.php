@@ -102,6 +102,14 @@ return [
     'v2' => static function (): void {
         expect(product('gid://square_online/Item/ITEM_MUG')->get_regular_price() === '34', 'price updated');
         expect(services()->links()->targetId(Kind::Product, 'gid://square_online/Item/ITEM_SAMPLE') === null, 'deleted item unlinked');
+        // A new pricing rule: buy X get Y, for the customers of one group.
+        if (class_exists(WooDiscountRules\Wp\Rules::class)) {
+            $ruleId = WooDiscountRules\Wp\Rules::find('gid://square_online/PricingRule/RULE_TRADE_MUG#rule-0');
+            $rule = $ruleId === null ? null : WooDiscountRules\Wp\Rules::get($ruleId);
+            $trade = 'gid://square_online/CustomerGroup/GRP_TRADE';
+            expect($rule !== null && $rule->effect === WooDiscountRules\Effect::BuyXGetY && $rule->buy === 2 && $rule->get === 1 && $rule->value === 50.0 && count($rule->getCategories) === 1, 'buy two aprons, get a mug at half price');
+            expect($rule !== null && $rule->segments === [$trade] && WooDiscountRules\Wp\Rules::segments(user('gid://square_online/Customer/CUST_BOB')->ID) === [$trade], 'only for the group, whose member can have it');
+        }
         expect(trashedProducts() === 3, 'deleted item trashed beside the earlier Shopify and Etsy deletions');
         $refunded = order(Kind::Order, 'gid://square_online/Order/ORDER_1');
         $own = array_values(array_filter($refunded->get_refunds(), static fn(WC_Order_Refund $refund): bool => $refund->get_meta(OrderWriter::RETURN_META) === ''));

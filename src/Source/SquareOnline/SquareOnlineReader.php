@@ -53,6 +53,7 @@ final class SquareOnlineReader implements SourceReader
 
     private const ME = 'me';
     private const ACTIVE = 'ACTIVE';
+    private const PRODUCT_SET = 'PRODUCT_SET';
     private const PHASE_ITEMS = 'items';
     private const PHASE_STOCK = 'stock';
     private const CURSOR_SEPARATOR = ':';
@@ -626,15 +627,10 @@ final class SquareOnlineReader implements SourceReader
             ])];
         }
         $related = $this->withMissing($related, self::unique($references));
-        $products = [];
-        foreach ($references as $reference) {
-            $set = $related[$reference] ?? null;
-            if ($set !== null && $set->string('type') === 'PRODUCT_SET') {
-                $setData = $set->child('product_set_data');
-                $products = [...$products, ...($setData?->strings('product_ids_any') ?? []), ...($setData?->strings('product_ids_all') ?? [])];
-            }
-        }
+        // A set of two sets (buy X get Y) names its products a level further down.
+        $products = self::productsOf($references, $related);
         $related = $this->withMissing($related, self::unique($products));
+        $related = $this->withMissing($related, self::unique(self::productsOf($products, $related)));
 
         $timezone = $this->mainTimezone();
 
@@ -649,12 +645,13 @@ final class SquareOnlineReader implements SourceReader
             foreach (['match_products_id' => 'match_set', 'apply_products_id' => 'apply_set', 'exclude_products_id' => 'exclude_set'] as $field => $key) {
                 $sets[$key] = $object($data?->optionalString($field));
             }
-            $types = [];
-            foreach ($sets as $set) {
-                $setData = $set === null ? null : (new Node($set))->child('product_set_data');
-                foreach ([...($setData?->strings('product_ids_any') ?? []), ...($setData?->strings('product_ids_all') ?? [])] as $product) {
-                    if (isset($related[$product]) && !self::isDeleted($related[$product])) {
-                        $types[$product] = $related[$product]->string('type');
+            $types = $inner = [];
+            $named = self::productsOf(array_filter([$data?->optionalString('match_products_id'), $data?->optionalString('apply_products_id'), $data?->optionalString('exclude_products_id')]), $related);
+            foreach ([...$named, ...self::productsOf($named, $related)] as $product) {
+                if (isset($related[$product]) && !self::isDeleted($related[$product])) {
+                    $types[$product] = $related[$product]->string('type');
+                    if ($types[$product] === self::PRODUCT_SET) {
+                        $inner[$product] = $related[$product]->raw();
                     }
                 }
             }
@@ -664,9 +661,32 @@ final class SquareOnlineReader implements SourceReader
                 'discount_object' => $object($data?->optionalString('discount_id')),
                 ...$sets,
                 'products' => $types,
+                'inner_sets' => $inner,
                 'timezone' => $timezone,
             ]);
         }, $rules);
+    }
+
+    /**
+     * What the product sets among these objects name: items, variations, categories or further sets.
+     *
+     * @param array<array-key, string> $ids
+     * @param array<string, Node> $related
+     *
+     * @return list<string>
+     */
+    private static function productsOf(array $ids, array $related): array
+    {
+        $products = [];
+        foreach ($ids as $id) {
+            $set = $related[$id] ?? null;
+            if ($set !== null && $set->string('type') === self::PRODUCT_SET && !self::isDeleted($set)) {
+                $data = $set->child('product_set_data');
+                $products = [...$products, ...($data?->strings('product_ids_any') ?? []), ...($data?->strings('product_ids_all') ?? [])];
+            }
+        }
+
+        return $products;
     }
 
     /** The main location's timezone: a pricing rule's dates and times are the seller's local ones. */

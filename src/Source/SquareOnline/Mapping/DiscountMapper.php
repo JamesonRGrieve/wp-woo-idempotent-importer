@@ -22,12 +22,16 @@ use IdempotentImporter\Source\SourceError;
  * fixed percentage off the items, variations or categories of its product set (or every item), once at least the
  * set's minimum quantity is in the cart, with its minimum order subtotal, the discount's maximum amount as a cap,
  * and its dates and times in the main location's timezone. Square discounts have no code, so there is no coupon.
- * Time periods, customer groups, excluded items, a different set to discount (buy X get Y), "all of" sets, exact or
- * maximum quantities, variable discounts and amount discounts are Unsupported. A deleted rule maps to nothing.
+ * A rule for some customer groups names them as segments, which their members have (CustomerMapper). Buy X get Y is
+ * mirrored in the form Square documents: a match set of exactly two sets, of which the rule excludes one (what is
+ * bought, at full price) and so discounts the other, each with an exact quantity (1 when it has none).
+ * Unsupported, as Square doesn't document what they do to a cart: other exclusions, the deprecated set to discount,
+ * other "all of" sets, exact or maximum quantities of a single set, and how an amount is spread over the items; also
+ * variable discounts, which staff type in, and time periods. A deleted rule maps to nothing.
  */
 final class DiscountMapper implements Mapper
 {
-    private const VERSION = 1;
+    private const VERSION = 2;
     private const FIXED_PERCENTAGE = 'FIXED_PERCENTAGE';
     private const TARGETS = ['ITEM' => 'Item', 'ITEM_VARIATION' => 'ItemVariation', 'CATEGORY' => 'Category'];
 
@@ -58,24 +62,21 @@ final class DiscountMapper implements Mapper
         if ($data->strings('time_period_ids') !== []) {
             throw new Unsupported("\"{$name}\" applies only at some times of the week; discount rules can't.");
         }
-        if ($data->strings('customer_group_ids_any') !== []) {
-            throw new Unsupported("\"{$name}\" is for some customer groups only; discount rules apply to every customer.");
-        }
-        if ($data->optionalString('exclude_products_id') !== null) {
-            throw new Unsupported("\"{$name}\" excludes some items; discount rules can't.");
-        }
         $match = $data->optionalString('match_products_id') ?? throw new Unsupported("\"{$name}\" matches no items.");
         if (($data->optionalString('apply_products_id') ?? $match) !== $match) {
-            throw new Unsupported("\"{$name}\" discounts other items than the ones it needs (buy X get Y); discount rules can't express it.");
+            throw new Unsupported("\"{$name}\" names the items to discount in the way Square has deprecated; how it matches them in a cart isn't documented.");
         }
         $set = $node->child('match_set')?->requiredChild('product_set_data') ?? throw new SourceError("\"{$name}\": its product set {$match} is missing.");
-        if ($set->strings('product_ids_all') !== [] || $set->optionalInt('quantity_exact') !== null || $set->optionalInt('quantity_max') !== null) {
-            throw new Unsupported("\"{$name}\" needs all of some items, or an exact or maximum quantity; discount rules can't.");
-        }
         if ($discount->string('discount_type') !== self::FIXED_PERCENTAGE) {
             throw new Unsupported("\"{$name}\" gives a {$discount->string('discount_type')} discount; only a fixed percentage is mirrored, as Square spreads amounts over the items itself.");
         }
-        [$products, $variants, $categories] = self::targets($name, $node, $set);
+        $exclude = $data->optionalString('exclude_products_id');
+        $two = $exclude === null ? null : self::boughtAndGot($name, $node, $set, $exclude);
+        if ($two === null && ($set->strings('product_ids_all') !== [] || $set->optionalInt('quantity_exact') !== null || $set->optionalInt('quantity_max') !== null)) {
+            throw new Unsupported("\"{$name}\" needs all of some items, or an exact or maximum quantity; Square doesn't document how often such a rule applies.");
+        }
+        [$products, $variants, $categories] = self::targets($name, $node, $two['bought'] ?? $set);
+        [$getProducts, $getVariants, $getCategories] = $two === null ? [[], [], []] : self::targets($name, $node, $two['got']);
         $timezone = $node->optionalString('timezone');
         $startsAt = self::moment($name, $data->optionalString('valid_from_date'), $data->optionalString('valid_from_local_time'), $timezone, false);
         $endsAt = self::moment($name, $data->optionalString('valid_until_date'), $data->optionalString('valid_until_local_time'), $timezone, true);
@@ -97,7 +98,7 @@ final class DiscountMapper implements Mapper
             'collection_gids' => [],
             'rules' => [DiscountRuleContract::rule(
                 $name,
-                DiscountRuleContract::PRODUCT,
+                $two === null ? DiscountRuleContract::PRODUCT : DiscountRuleContract::BUY_X_GET_Y,
                 DiscountRuleContract::PERCENT,
                 (float) $discount->decimal('percentage'),
                 startsAt: $startsAt,
@@ -105,11 +106,52 @@ final class DiscountMapper implements Mapper
                 productGids: $products,
                 variantGids: $variants,
                 collectionGids: $categories,
-                minQuantity: $set->optionalInt('quantity_min') ?? 0,
+                minQuantity: $two === null ? $set->optionalInt('quantity_min') ?? 0 : 0,
                 minSubtotal: (float) (Fields::money($data, 'minimum_order_subtotal_money') ?? '0'),
                 cap: ($cap = Fields::money($discount, 'maximum_amount_money')) === null ? null : (float) $cap,
+                segments: array_map(static fn(string $id): string => Fields::id('CustomerGroup', $id), $data->strings('customer_group_ids_any')),
+                buy: $two === null ? 0 : self::exactly($two['bought']),
+                get: $two === null ? 0 : self::exactly($two['got']),
+                getProductGids: $getProducts,
+                getVariantGids: $getVariants,
+                getCollectionGids: $getCategories,
             )],
         ]);
+    }
+
+    /**
+     * The two sets of a buy X get Y rule: the one it excludes is bought at full price, the other is discounted.
+     *
+     * @return array{bought: Node, got: Node}
+     */
+    private static function boughtAndGot(string $name, Node $rule, Node $match, string $exclude): array
+    {
+        $ids = $match->strings('product_ids_all');
+        $sets = $rule->child('inner_sets');
+        $got = array_values(array_diff($ids, [$exclude]));
+        $bought = in_array($exclude, $ids, true) ? $sets?->child($exclude)?->child('product_set_data') : null;
+        $other = count($ids) === 2 && count($got) === 1 ? $sets?->child($got[0])?->child('product_set_data') : null;
+        if ($bought === null || $other === null || ($match->optionalInt('quantity_exact') ?? 1) !== 1 || $match->optionalInt('quantity_min') !== null || $match->optionalInt('quantity_max') !== null) {
+            throw new Unsupported("\"{$name}\" excludes some items in another way than buy X get Y; Square doesn't document which of them stay at full price.");
+        }
+        $everything = false;
+        foreach ([$bought, $other] as $set) {
+            $everything = $everything || ($set->raw()['all_products'] ?? false) === true;
+            if ($set->optionalInt('quantity_min') !== null || $set->optionalInt('quantity_max') !== null) {
+                throw new Unsupported("\"{$name}\" is buy X get Y with a minimum or maximum quantity; Square doesn't document how often it applies.");
+            }
+        }
+        if ($everything || array_intersect($bought->strings('product_ids_any'), $other->strings('product_ids_any')) !== []) {
+            throw new Unsupported("\"{$name}\" gives a discount on the same items it needs; Square doesn't document how it pairs them.");
+        }
+
+        return ['bought' => $bought, 'got' => $other];
+    }
+
+    /** How many of the set one application takes: 1 when Square names no quantity. */
+    private static function exactly(Node $set): int
+    {
+        return $set->optionalInt('quantity_exact') ?? 1;
     }
 
     /**

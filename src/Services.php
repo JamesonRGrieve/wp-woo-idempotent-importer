@@ -250,7 +250,7 @@ final class Services
             new ProductTranslationWriter($targets),
             new SellingPlanWriter($targets),
             new SubscriptionWriter($targets),
-            new CustomerWriter(new B2bCompanies($targets, $this->log())),
+            new CustomerWriter(new B2bCompanies($targets, $this->log()), new DiscountRules($targets, $this->log())),
             new CrmCompanyWriter(),
             new CrmGroupWriter(Kind::CrmList, Lists::class),
             new CrmGroupWriter(Kind::CrmTag, Tag::class),

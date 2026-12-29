@@ -232,7 +232,12 @@ show_findings() {
 	local dir="$1" name
 	shift
 	for name in "$@"; do
-		[ "$(cat "$dir/$name.rc")" = 0 ] && continue
+		# Psalm exits 0 over untyped code too: its per-file report names what keeps its coverage under 100 %.
+		if [ "$(cat "$dir/$name.rc")" = 0 ]; then
+			if [ "$name" != psalm ] || grep -q 'infer types for 100% ' "$dir/$name.out"; then
+				continue
+			fi
+		fi
 		echo "ci: $name reported:"
 		head -c 60000 "$dir/$name.out"
 		head -c 4000 "$dir/$name.err"
