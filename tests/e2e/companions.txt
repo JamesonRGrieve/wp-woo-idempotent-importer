@@ -2,15 +2,15 @@
 # The companion plugins the importer writes into (src/Wp/Companion), each at the commit the e2e suite installs
 # when E2E_COMPANIONS=1: <repository on github.com/JamesonRGrieve> <full commit> <PSR-4 namespace of its src/>.
 # Bump a commit when the companion's PHP API changes, together with its stub in stubs/.
-wp-woo-catalog-mode 4c90906b089664be5a134f187d21c76477dafe80 WooCatalogMode
-wp-woo-pre-orders 10472ca9b8fb879582612d28ed13a66ee9a66b90 WooPreOrders
-wp-woo-bundles 479484a73af36211945033c9499ccc027cc844a7 WooBundles
-wp-woo-stock-locations 5ebf643a40974cc186b3ae2d531ada0487b56929 WooStockLocations
-wp-woo-b2b-companies 0a7f2acb12c25640734e19e6a1808da30d0d8ead WooB2bCompanies
-wp-woo-discount-rules c56ad6667a47d2ad2a8869158c9e4241cdebdd91 WooDiscountRules
-wp-woo-returns 879162468cf778b4610b471880536714df56ab01 WooReturns
-wp-woo-product-options 4d2a7fb4c1c47eae29e7f4c7c0f49973e625d991 WooProductOptions
-wp-woo-composite-products 64e16382f311a1e3a05587edc96f02faa43dcf34 WooCompositeProducts
-wp-woo-selling-plans 9d6c86a0bc535893bce04d45d834c5eec579740b WooSellingPlans
-wp-woo-polylang 8ea4bddb87595827c5159bbe4b2bf65dad855d2c WooPolylang
-wp-woo-quotes 82eb1a50935eb5f4d2434b12f0c0dcc3dca091b9 Quotes
+wp-woo-catalog-mode 124177741a147c43c5f3aa1c7c76b9f3e0e8b86c WooCatalogMode
+wp-woo-pre-orders b87c526a47a2c18312b061161e8818515d0f2428 WooPreOrders
+wp-woo-bundles 51ca0fea9603bea29806202dce1c05b1dc31e007 WooBundles
+wp-woo-stock-locations aaeaf06923d0219496d37b417495a4cb6185df32 WooStockLocations
+wp-woo-b2b-companies e0ccb3d9db2409f5e95eff09b28038affa9caa5e WooB2bCompanies
+wp-woo-discount-rules c9d1b8c1514f76833ebaf15586ea1f6c599dbcbc WooDiscountRules
+wp-woo-returns 1aaed569f50a2b753ff37506b9933b8db1d760d4 WooReturns
+wp-woo-product-options bdfb60268ef4638bdc7d81d422dd08a50deca029 WooProductOptions
+wp-woo-composite-products dc8795c8adb429b788ad57701acb5dac3ebdc088 WooCompositeProducts
+wp-woo-selling-plans 168e6c24cf25ca195fd7bbb7142f00e97f4ecd47 WooSellingPlans
+wp-woo-polylang 138bfc3b4d57379b26e6a75d200846f83d46077a WooPolylang
+wp-woo-quotes 4b6ff9999144ea50645ab2bd487d8900cbb90d6f Quotes
