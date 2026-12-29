@@ -95,6 +95,7 @@ final class ProductWriter implements Writer
         }
         $product->set_tag_ids(Terms::idsByName(self::TAG_TAXONOMY, $f->strings('tags')));
         $this->images($product, $f->records('images'));
+        $this->variationImages($product->get_id(), $variants);
         $product->set_attributes($this->attributes($f));
         if ($simple && isset($variants[0])) {
             $this->variantFields($product, $variants[0], $desired->gid);
@@ -113,6 +114,10 @@ final class ProductWriter implements Writer
         MetaSync::mirror($meta, $desired->gid, $f, self::CONSUMED);
         Seo::write($meta, $f->seo());
         $id = $product->save();
+        if ($existing === null) {
+            // At once: a process that dies among the variations would otherwise leave a product that nobody knows of.
+            $this->targets->links->save(Kind::Product, $desired->gid, $id);
+        }
         $this->brand($id, $f->nullableString('brand'));
         if ($simple && isset($variants[0])) {
             $this->targets->links->save(Kind::Variant, $variants[0]->string('gid'), $id);
@@ -140,11 +145,26 @@ final class ProductWriter implements Writer
     private function images(WC_Product $product, array $images): void
     {
         $ids = array_map(
-            fn(Values $image): int => $this->targets->media->attachment($image->string('url'), $image->nullableString('alt'), $product->get_id()),
+            fn(Values $image): int => $this->targets->media->inTime($image->string('url'), $image->nullableString('alt'), $product->get_id()),
             $images,
         );
         $product->set_image_id($ids[0] ?? '');
         $product->set_gallery_image_ids(array_slice($ids, 1));
+    }
+
+    /**
+     * Adds the variations' pictures before the product is written: a step may end between two of them, but not later.
+     *
+     * @param list<Values> $variants
+     */
+    private function variationImages(int $productId, array $variants): void
+    {
+        foreach ($variants as $variant) {
+            $image = $variant->nullableString('image');
+            if ($image !== null) {
+                $this->targets->media->inTime($image, null, $productId);
+            }
+        }
     }
 
     /** @return list<WC_Product_Attribute> */

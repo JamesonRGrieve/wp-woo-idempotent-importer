@@ -28,6 +28,7 @@ use IdempotentImporter\Sync\MemoryRelease;
 use IdempotentImporter\Sync\ObjectSync;
 use IdempotentImporter\Sync\RunLock;
 use IdempotentImporter\Sync\Runner;
+use IdempotentImporter\Sync\StepTime;
 use IdempotentImporter\Wp\Companion\B2bCompanies;
 use IdempotentImporter\Wp\Companion\Bundles;
 use IdempotentImporter\Wp\Companion\CatalogMode;
@@ -92,6 +93,7 @@ final class Services
     private readonly LinkStore $links;
     private readonly RedirectStore $redirects;
     private readonly WpHttpTransport $transport;
+    private readonly StepTime $stepTime;
     private ?Log $log = null;
     private ?ObjectSync $objectSync = null;
 
@@ -102,6 +104,7 @@ final class Services
         $this->links = new LinkStore($db, $this->tables);
         $this->redirects = new RedirectStore($db, $this->tables);
         $this->transport = new WpHttpTransport();
+        $this->stepTime = new StepTime();
     }
 
     public function settings(): Settings
@@ -213,6 +216,7 @@ final class Services
             $this->log(),
             // Only what this process holds: a persistent cache (Redis, …) keeps its data.
             new MemoryRelease(static fn(): bool => wp_cache_supports('flush_runtime') && wp_cache_flush_runtime()),
+            $this->stepTime,
         );
     }
 
@@ -232,7 +236,7 @@ final class Services
     /** @return array<string, Writer> one writer per kind, keyed by Kind value; the same for every source */
     private function writers(): array
     {
-        $media = new MediaLibrary($this->links, $this->transport, MediaLibrary::memory(), $this->log());
+        $media = new MediaLibrary($this->links, $this->transport, MediaLibrary::memory(), $this->stepTime, $this->log());
         $targets = new Targets(
             $this->links,
             $media,

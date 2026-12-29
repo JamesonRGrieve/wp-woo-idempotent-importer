@@ -34,6 +34,8 @@ final class Scheduler
     public const DEAD_STEP_SECONDS = 300;
     /** PHP's time for a step: its budget and one slow object, whatever ran before it in the same process. */
     private const STEP_LIMIT_SECONDS = 60;
+    /** Enough for a process with no time left to end, and little enough for the next call of wp-cron.php, a minute after the last. */
+    private const NEXT_PROCESS_SECONDS = 10;
     private const SECONDS_PER_MINUTE = 60;
     private const SECONDS_PER_HOUR = 3600;
 
@@ -107,7 +109,7 @@ final class Scheduler
     {
         $budget = self::budget();
         if ($budget <= 0.0) {
-            as_schedule_single_action(time() + self::LOCKED_RETRY_SECONDS, self::STEP_HOOK, [], self::GROUP);
+            as_schedule_single_action(time() + self::NEXT_PROCESS_SECONDS, self::STEP_HOOK, [], self::GROUP);
 
             return;
         }

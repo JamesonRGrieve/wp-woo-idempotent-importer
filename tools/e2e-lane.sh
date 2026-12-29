@@ -10,7 +10,7 @@
 # The containers use the host's network, on 127.0.0.1 only: ports 3306, 8080 and, for a scheduled import, 8081 must be free.
 # E2E_SOURCES limits the run to some sources, E2E_COMPANIONS=0 leaves the companions out.
 set -uo pipefail
-COMPOSER_IMAGE="docker.io/library/composer:2"
+COMPOSER_IMAGE="docker.io/library/composer@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e" # 2
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 store="/dev/shm/wp-e2e-$$"
 if [ -n "$(git -C "$repo" --no-optional-locks status --porcelain)" ]; then

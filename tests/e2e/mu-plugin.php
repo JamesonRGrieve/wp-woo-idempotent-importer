@@ -84,9 +84,9 @@ if (is_file(IIM_E2E_MEMORY) && !(is_array($iimE2eCommand) && in_array('iim-e2e',
     add_action('shutdown', static fn() => $iimE2eSample('end'));
 }
 
-// The web server of a scheduled import (E2E_SCHEDULED) is a strict host's: no picture gets more memory than WordPress's own 256 MB.
+// The web server of a scheduled import (E2E_SCHEDULED) is a strict host's: no picture gets more memory than this (E2E_PICTURE_MEMORY).
 if (PHP_SAPI === 'cli-server') {
-    add_filter('image_memory_limit', static fn(): string => '256M', PHP_INT_MAX);
+    add_filter('image_memory_limit', static fn(): string => trim((string) file_get_contents('/state/picture-memory')), PHP_INT_MAX);
 }
 
 if (defined('WP_CLI') && constant('WP_CLI') === true) {

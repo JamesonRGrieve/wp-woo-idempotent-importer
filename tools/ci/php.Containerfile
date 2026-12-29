@@ -7,4 +7,5 @@ RUN apt-get update \
  && pecl install pcov \
  && docker-php-ext-enable pcov \
  && apt-get purge -y $PHPIZE_DEPS && apt-get autoremove -y && rm -rf /var/lib/apt/lists/* /tmp/pear
-COPY --from=docker.io/library/composer:2 /usr/bin/composer /usr/bin/composer
+# Composer 2
+COPY --from=docker.io/library/composer@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e /usr/bin/composer /usr/bin/composer

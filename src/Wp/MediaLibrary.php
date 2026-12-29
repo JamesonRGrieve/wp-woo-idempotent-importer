@@ -11,6 +11,8 @@ use IdempotentImporter\Mapping\HtmlImages;
 use IdempotentImporter\Model\Kind;
 use IdempotentImporter\Source\SourceError;
 use IdempotentImporter\Store\LinkStore;
+use IdempotentImporter\Sync\OutOfTime;
+use IdempotentImporter\Sync\StepTime;
 use WP_Error;
 use WP_Image_Editor_GD;
 
@@ -30,14 +32,28 @@ final class MediaLibrary
         private readonly LinkStore $links,
         private readonly HttpTransport $transport,
         private readonly PictureMemory $memory,
+        private readonly StepTime $time,
         private readonly Log $log,
     ) {}
 
+    /**
+     * The same for an object of which nothing is written yet, so that the step can end here when its time is up.
+     *
+     * @throws OutOfTime
+     */
+    public function inTime(string $url, ?string $alt = null, int $parentId = 0): int
+    {
+        if ($this->existing($url) === null) {
+            $this->time->beforePicture(microtime(true));
+        }
+
+        return $this->attachment($url, $alt, $parentId);
+    }
+
     public function attachment(string $url, ?string $alt = null, int $parentId = 0): int
     {
-        $key = self::key($url);
-        $existing = $this->links->targetId(Kind::Media, $key);
-        if ($existing !== null && get_post($existing) !== null) {
+        $existing = $this->existing($url);
+        if ($existing !== null) {
             $this->setAlt($existing, $alt);
 
             return $existing;
@@ -53,15 +69,27 @@ final class MediaLibrary
         }
         update_post_meta($id, self::SOURCE_URL_META, HtmlImages::identity($url));
         $this->setAlt($id, $alt);
-        $this->links->save(Kind::Media, $key, $id);
+        $this->links->save(Kind::Media, self::key($url), $id);
+        $this->time->pictureAdded();
 
         return $id;
     }
 
-    /** The local URL of a Shopify-hosted file, copying it in first if needed. */
+    private function existing(string $url): ?int
+    {
+        $id = $this->links->targetId(Kind::Media, self::key($url));
+
+        return $id !== null && get_post($id) !== null ? $id : null;
+    }
+
+    /**
+     * The local URL of a Shopify-hosted file, copying it in first if needed: for text that is made ready before it is written.
+     *
+     * @throws OutOfTime
+     */
     public function localUrl(string $url): string
     {
-        $local = wp_get_attachment_url($this->attachment($url));
+        $local = wp_get_attachment_url($this->inTime($url));
 
         return is_string($local) ? $local : $url;
     }

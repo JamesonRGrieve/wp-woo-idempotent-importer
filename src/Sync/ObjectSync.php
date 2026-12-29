@@ -39,6 +39,7 @@ final class ObjectSync
         return isset($this->handlers[$kind->value]);
     }
 
+    /** @throws OutOfTime when the step's time is up before the object was written */
     public function sync(Kind $kind, Node $node, bool $dryRun): Outcome
     {
         $handler = $this->handler($kind);
@@ -64,6 +65,8 @@ final class ObjectSync
         }
         try {
             $targetId = Quiet::run($this->keepRawHtml, static fn(): int => $handler->writer->write($desired, $link));
+        } catch (OutOfTime $e) {
+            throw $e;
         } catch (UnresolvedDependency $e) {
             $this->log->info("{$gid} deferred: {$e->getMessage()}");
 

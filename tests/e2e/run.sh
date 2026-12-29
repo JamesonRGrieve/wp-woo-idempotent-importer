@@ -94,6 +94,8 @@ joined() { podman run --cgroups=disabled --network "container:$DB" -v "$STATE_DI
 cleanup() {
     local status=$?
     if [ "$status" -ne 0 ]; then
+        echo "== Fatal errors so far"
+        cat "$STATE_DIR/fatals" 2>/dev/null || true
         echo "== Importer log (WooCommerce → Status → Logs)"
         podman run --cgroups=disabled --network none --rm --entrypoint sh -v "$WP_VOLUME:/var/www/html" "$WP_IMAGE" -c 'cat /var/www/html/wp-content/uploads/wc-logs/idempotent-import-*.log 2>/dev/null || true' || true
     fi
@@ -201,12 +203,14 @@ measured() {
 
 # The first import as a site makes it: the recurring run comes due, and wp-cron.php, requested from a web server once a
 # minute, carries it from step to step. The server has the limits of a strict web host: PHP may not raise its time limit,
-# nor its memory limit above 256 MB for a picture (mu-plugin.php).
+# nor its memory limit above E2E_PICTURE_MEMORY for a picture (mu-plugin.php): WordPress's own 256 MB, in which a photo of
+# 12 megapixels fits, or CRON_MEMORY, no more than there is, in which it doesn't and is kept as it came.
 # Steps die as they read the orders, in each of the ways of E2E_DIE in turn (mu-plugin.php), and must be made up for:
 # at PHP's memory limit, at its time limit, and killed from outside. With more than
 # six, the orders must be given up: after five steps in a row that saved nothing, and one before them that had.
 CRON_MEMORY=128M
 CRON_SECONDS=30
+PICTURE_MEMORY="${E2E_PICTURE_MEMORY:-256M}"
 CRON_PORT=8081
 WEB="${PREFIX}-web"
 EXPECTED_FATALS=0
@@ -230,6 +234,7 @@ scheduled() {
     : > "$STATE_DIR/died"
     chmod 0666 "$STATE_DIR/memory" "$STATE_DIR/died"
     printf '%s\n' "${DIE[@]}" > "$STATE_DIR/die"
+    echo "$PICTURE_MEMORY" > "$STATE_DIR/picture-memory"
     wp iim-e2e due
     for call in $(seq "$calls"); do
         started=$SECONDS
@@ -276,7 +281,7 @@ import_large() {
     else
         proven large "$products" "$customers" "$orders" "$LARGE_SOURCE"
     fi
-    if [ "${E2E_SCHEDULED:-0}" = "1" ]; then proven large-pictures strict; else proven large-pictures; fi
+    if [ "${E2E_SCHEDULED:-0}" = "1" ] && [ "$PICTURE_MEMORY" = "$CRON_MEMORY" ]; then proven large-pictures strict; else proven large-pictures; fi
     echo "== large store unchanged: a full re-run must write nothing"
     wp iim-e2e checksum /state/checksum-large
     measured --full

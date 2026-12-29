@@ -46,6 +46,7 @@ final class Runner
         private readonly RunLog $runLog,
         private readonly Log $log,
         private readonly MemoryRelease $memory,
+        private readonly StepTime $time,
     ) {}
 
     /**
@@ -88,11 +89,24 @@ final class Runner
         $state->resumeAt = null;
         $this->beginStep($state);
         $deadline = microtime(true) + $budgetSeconds;
+        $this->time->begin($deadline);
+        try {
+            return $this->work($state, $deadline);
+        } finally {
+            $this->time->end();
+        }
+    }
+
+    /** Reads and mirrors until the deadline; returns true when the run is finished. */
+    private function work(RunState $state, float $deadline): bool
+    {
         while (($kind = $state->current()) !== null && microtime(true) < $deadline) {
             $this->lock->refresh($state->id);
             try {
                 $done = $state->allRead || ($kind === Kind::Shop ? $this->shop($state) : $this->page($state, $kind, $deadline));
                 $state->pauses = 0;
+            } catch (OutOfTime) {
+                $done = false; // the next step begins this object again
             } catch (RetryLater $e) {
                 if ($this->pause($state, $kind, $e)) {
                     return false;
