@@ -8,6 +8,7 @@ namespace IdempotentImporter\Tests\Unit;
 
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Source\SourceError;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class NodeTest extends TestCase
@@ -61,6 +62,29 @@ final class NodeTest extends TestCase
         $this->expectException(SourceError::class);
         $this->expectExceptionMessage('$.value_ids is not a list of integers');
         (new Node(['value_ids' => [1, '2']]))->ints('value_ids');
+    }
+
+    /** @return iterable<string, array{\Closure(Node): mixed, mixed, string}> */
+    public static function wrongTypes(): iterable
+    {
+        yield 'a number where text may be' => [static fn(Node $node): mixed => $node->optionalString('field'), 5, '$.field is not a string or null'];
+        yield 'text where a yes or no is' => [static fn(Node $node): mixed => $node->bool('field'), 'true', '$.field is not a boolean'];
+        yield 'a fraction where a whole number may be' => [static fn(Node $node): mixed => $node->optionalInt('field'), '4.5', '$.field is not an integer or null'];
+        yield 'text where a list of texts is' => [static fn(Node $node): mixed => $node->strings('field'), 'a', '$.field is not a list of strings'];
+        yield 'a number in a list of texts' => [static fn(Node $node): mixed => $node->strings('field'), ['a', 1], '$.field is not a list of strings'];
+        yield 'a number where a list of numbers is' => [static fn(Node $node): mixed => $node->ints('field'), 7, '$.field is not a list of integers'];
+        yield 'text where an object may be' => [static fn(Node $node): mixed => $node->child('field'), 'a', '$.field is not an object or null'];
+        yield 'an object where a list is' => [static fn(Node $node): mixed => $node->list('field'), ['id' => 'x'], '$.field is not a list or connection'];
+        yield 'text in a list of objects' => [static fn(Node $node): mixed => $node->list('field'), [['id' => 'x'], 'y'], '$.field[1] is not an object'];
+    }
+
+    /** @param \Closure(Node): mixed $read */
+    #[DataProvider('wrongTypes')]
+    public function testAFieldOfAnotherTypeStopsWithItsName(\Closure $read, mixed $value, string $message): void
+    {
+        $this->expectException(SourceError::class);
+        $this->expectExceptionMessage($message);
+        $read(new Node(['field' => $value]));
     }
 
     public function testNonNumericDecimalIsRejected(): void

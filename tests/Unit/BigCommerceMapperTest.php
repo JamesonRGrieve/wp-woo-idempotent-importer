@@ -542,6 +542,49 @@ final class BigCommerceMapperTest extends TestCase
         self::assertSame(['Fall 15% off (1)', 40.0, 'Fall 15% off (2)', 'shipping', 100.0], [$two[0]['name'], $two[0]['min_order'], $two[1]['name'], $two[1]['effect'], $two[1]['value']]);
     }
 
+    public function testACodePromotionForEveryoneTakesMoneyOffTheNamedProducts(): void
+    {
+        $promotion = $this->nodes('v1', Kind::Discount)[4];
+        $forEveryone = new Node([
+            ...$promotion->raw(),
+            'customer' => null,
+            'rules' => [['action' => ['cart_items' => ['discount' => ['fixed_amount' => '3'], 'items' => ['products' => [111]]]]]],
+        ], $promotion->id());
+
+        $rule = Values::of((new DiscountMapper())->map($forEveryone) ?? self::fail('maps'))->records('rules')[0];
+
+        self::assertSame(['gid://bigcommerce/Product/111'], $rule->strings('product_gids'));
+        self::assertSame(3.0, $rule->amount('value'));
+    }
+
+    /** @return iterable<string, array{int, array<string, mixed>, string}> */
+    public static function limitsACouponCannotKeep(): iterable
+    {
+        $code = static fn(string $text): array => ['code' => $text, 'max_uses' => 0, 'max_uses_per_customer' => 1];
+        yield 'a coupon for some countries' => [0, ['restricted_to' => ['countries' => ['CA']]], 'limited to some countries or shipping methods'];
+        yield 'a coupon for some shipping methods' => [0, ['shipping_methods' => ['fixed']], 'limited to some countries or shipping methods'];
+        yield 'a coupon each customer has twice' => [0, ['max_uses_per_customer' => 2], 'can be used 2 times per customer'];
+        yield 'a promotion at some hours' => [4, ['schedule' => ['week_frequency' => 1]], 'has a schedule condition'];
+        yield 'a code with a limit of its own' => [4, ['codes' => [[...$code('ONE'), 'max_uses' => 5]]], 'a code with its own schedule or use limits'];
+        yield 'one limit for two codes' => [4, ['max_uses' => 10, 'codes' => [$code('ONE'), $code('TWO')]], 'limits uses across 10 codes'];
+        yield 'two codes for a discount rule' => [
+            4,
+            ['codes' => [$code('ONE'), $code('TWO')], 'rules' => [['action' => ['shipping' => ['free_shipping' => true]]]]],
+            'a rule is redeemed by one code; it has 2',
+        ];
+    }
+
+    /** @param array<string, mixed> $change */
+    #[DataProvider('limitsACouponCannotKeep')]
+    public function testALimitACouponCannotKeepIsRefusedWithItsReason(int $index, array $change, string $reason): void
+    {
+        $discount = $this->nodes('v1', Kind::Discount)[$index];
+
+        $this->expectException(Unsupported::class);
+        $this->expectExceptionMessage($reason);
+        (new DiscountMapper())->map(new Node([...$discount->raw(), ...$change], $discount->id()));
+    }
+
     public function testPromotionsWooCommerceCannotApplyAreUnsupported(): void
     {
         $promotion = $this->nodes('v1', Kind::Discount)[4];
@@ -644,6 +687,42 @@ final class BigCommerceMapperTest extends TestCase
         self::assertSame('processing', $new->string('status'), 'Awaiting Fulfillment');
         self::assertSame('gid://bigcommerce/Customer/43', $new->nullableString('customer_gid'));
         self::assertSame('35.7', $new->string('total'));
+    }
+
+    public function testARefundNamesTheProductsThatCameBack(): void
+    {
+        $order = $this->nodes('v2', Kind::Order)[0];
+        $refund = ['id' => 9002, 'created' => '2026-09-11T15:00:00Z', 'reason' => 'Too small', 'total_amount' => '50.0000', 'items' => [
+            ['item_type' => 'PRODUCT', 'item_id' => 5012, 'quantity' => 1, 'requested_amount' => '32.0000'],
+            ['item_type' => 'PRODUCT', 'item_id' => 5011, 'quantity' => 0, 'requested_amount' => '6.0000'],
+            ['item_type' => 'SHIPPING', 'item_id' => 1, 'quantity' => 1, 'requested_amount' => '12.0000'],
+        ]];
+
+        $mapped = Values::of((new OrderMapper())->map(new Node([...$order->raw(), 'refunds' => [$refund]], $order->id())) ?? self::fail('maps'));
+
+        $refunded = $mapped->records('refunds')[0];
+        self::assertSame('50', $refunded->string('amount'), 'all that was paid back');
+        self::assertSame(
+            [['line_item_gid' => 'gid://bigcommerce/OrderProduct/5012', 'quantity' => 1, 'subtotal' => '32']],
+            $refunded->raw('lines'),
+            'shipping, and money back without the product, put nothing back in stock',
+        );
+    }
+
+    public function testWhatACustomerWroteForALineIsKeptAndAnOrderWithoutFeesHasNone(): void
+    {
+        $order = $this->nodes('v1', Kind::Order)[0];
+        $raw = $order->raw();
+        $products = is_array($raw['products'] ?? null) ? $raw['products'] : [];
+        $written = [
+            ...(is_array($products[1] ?? null) ? $products[1] : []),
+            'configurable_fields' => [['name' => 'Name tag', 'value' => 'Robin'], ['name' => 'Left empty', 'value' => '']],
+        ];
+
+        $mapped = Values::of((new OrderMapper())->map(new Node([...$raw, 'products' => [$written], 'fees' => null], $order->id())) ?? self::fail('maps'));
+
+        self::assertSame(['Colour' => 'Navy', 'Name tag' => 'Robin'], $mapped->records('line_items')[0]->stringMap('attributes'));
+        self::assertSame([], $mapped->raw('fees'));
     }
 
     public function testOrderStatusRules(): void
