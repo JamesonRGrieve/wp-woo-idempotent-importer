@@ -11,7 +11,8 @@ declare(strict_types=1);
  * through the EtsyResponder, and the REST sources in REST_SOURCES through the FixtureResponder. Requests
  * must carry the test credentials. Media paths return small generated files of the right type. While
  * TROUBLE_FILE exists, every API request is rate limited or refused instead (the lockout-safety checks). While
- * LARGE_FILE exists, Ecwid's store has that many copies of its products, customers and orders (LargeShop).
+ * LARGE_FILE exists, the stores of Ecwid, QuickBooks, FreshBooks and Magento have that many copies of their products,
+ * customers and orders (LargeShop, LargeBooks, LargeFreshBooks, LargeMagento), and every picture is as large as a real shop's (Picture).
  */
 
 use IdempotentImporter\Http\HttpResponse;
@@ -26,7 +27,11 @@ use IdempotentImporter\Source\Wix\WixAuthorizer;
 use IdempotentImporter\Source\Zoho\ZohoAdapter;
 use IdempotentImporter\Tests\Support\EtsyResponder;
 use IdempotentImporter\Tests\Support\FixtureResponder;
+use IdempotentImporter\Tests\Support\LargeBooks;
+use IdempotentImporter\Tests\Support\LargeFreshBooks;
+use IdempotentImporter\Tests\Support\LargeMagento;
 use IdempotentImporter\Tests\Support\LargeShop;
+use IdempotentImporter\Tests\Support\Picture;
 use IdempotentImporter\Tests\Support\ShopifyResponder;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
@@ -122,9 +127,14 @@ if (isset(REST_SOURCES[$source]) && preg_match(REST_SOURCES[$source][0], $path) 
             return;
         }
     }
-    $responder = $source === 'ecwid' && is_file(LARGE_FILE)
-        ? LargeShop::described((string) file_get_contents(LARGE_FILE))
-        : new FixtureResponder($source, fixtureState($source));
+    $large = is_file(LARGE_FILE) ? (string) file_get_contents(LARGE_FILE) : null;
+    $responder = match (true) {
+        $large !== null && $source === 'ecwid' => LargeShop::described($large),
+        $large !== null && $source === 'quickbooks_online' => LargeBooks::described($large),
+        $large !== null && $source === 'freshbooks' => LargeFreshBooks::described($large),
+        $large !== null && $source === 'magento' => LargeMagento::described($large),
+        default => new FixtureResponder($source, fixtureState($source)),
+    };
     sendJson($responder->respond($method, "http://{$host}{$uri}", requestBody()));
 
     return;
@@ -172,7 +182,7 @@ if ($method === 'POST') {
 
 $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 [$type, $body] = match ($extension) {
-    'png' => ['image/png', (string) base64_decode(PNG_1X1, true)],
+    'png' => ['image/png', is_file(LARGE_FILE) ? Picture::png($path) : (string) base64_decode(PNG_1X1, true)],
     'pdf' => ['application/pdf', PDF_MINIMAL],
     default => [null, null],
 };

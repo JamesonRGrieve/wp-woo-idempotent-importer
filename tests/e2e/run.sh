@@ -48,12 +48,21 @@ declare -A CHANGES=(
 )
 # E2E_SOURCES (space-separated) runs only those sources, in the order above, for a quicker check while developing
 # one; the full suite (the default, and CI) runs them all, each beside the mirrors of the ones before it.
-# E2E_LARGE="<products> <customers> <orders>" instead imports one generated store with that many copies of each
-# (tests/Support/LargeShop.php) and prints the memory in use at every page read. E2E_MEMORY sets PHP's limit.
+# E2E_LARGE="[<source>] <products> <customers> <orders>" instead imports one generated store with that many copies of
+# each and prints the memory in use at every page read: of Ecwid, or of the source named (LARGE_SOURCES, those whose
+# readers keep whole lists for as long as a run takes; tests/Support/Large*.php). E2E_MEMORY sets PHP's limit.
 # E2E_PROBE=<file> is PHP to load at each of those reads, to look into the process; what it writes to /state/probe.out is printed.
 # With E2E_SCHEDULED=1 the first import is a scheduled one, carried by WordPress's cron (see scheduled below).
 PHP_MEMORY="${E2E_MEMORY:-$PHP_MEMORY}"
-[ -z "${E2E_LARGE:-}" ] || E2E_SOURCES=ecwid
+LARGE_SOURCES=" ecwid quickbooks_online freshbooks magento "
+LARGE_SOURCE=ecwid
+if [ -n "${E2E_LARGE:-}" ]; then
+    case "$E2E_LARGE" in
+        [a-z]*) LARGE_SOURCE="${E2E_LARGE%% *}" E2E_LARGE="${E2E_LARGE#* }" ;;
+    esac
+    [[ "$LARGE_SOURCES" == *" $LARGE_SOURCE "* ]] || { echo "there is no large store of $LARGE_SOURCE" >&2; exit 2; }
+    E2E_SOURCES="$LARGE_SOURCE"
+fi
 SOURCES=()
 for source in "${ALL_SOURCES[@]}"; do
     if [ -z "${E2E_SOURCES:-}" ] || [[ " ${E2E_SOURCES} " == *" ${source} "* ]]; then
@@ -251,8 +260,8 @@ import_large() {
     local products customers orders
     read -r products customers orders <<< "$E2E_LARGE"
     echo "$products $customers $orders" > "$STATE_DIR/large"
-    wp iim-e2e configure ecwid
-    echo "== large store ($products products, $customers customers, $orders orders): first full import"
+    wp iim-e2e configure "$LARGE_SOURCE"
+    echo "== large $LARGE_SOURCE store ($products products, $customers customers, $orders orders): first full import"
     if [ "${E2E_SCHEDULED:-0}" = "1" ]; then
         # Enough for a minute a call: the start and the end, the five minutes a dead step is waited for, and the objects.
         scheduled $((30 + 6 * ${#DIE[@]} + (products + customers + orders) / 40))
@@ -262,9 +271,9 @@ import_large() {
     if [ "${E2E_SCHEDULED:-0}" = "1" ] && gives_up; then
         proven given-up
         measured --full
-        proven made-up "$orders"
+        proven made-up "$orders" "$LARGE_SOURCE"
     else
-        proven large "$products" "$customers" "$orders"
+        proven large "$products" "$customers" "$orders" "$LARGE_SOURCE"
     fi
     echo "== large store unchanged: a full re-run must write nothing"
     wp iim-e2e checksum /state/checksum-large

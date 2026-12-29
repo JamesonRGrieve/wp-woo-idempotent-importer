@@ -78,6 +78,8 @@ const FIRST_STATE = 'v1';
 /** What the e2e mu-plugin measured of a run: `<bytes in use> <peak bytes> <page read>` per line. */
 const MEMORY_FILE = '/state/measured';
 const BYTES_PER_MB = 1048576;
+/** How many products, customers and orders are recorded of the stores that a generated one begins with. */
+const RECORDED = ['ecwid' => [3, 2, 2], 'quickbooks_online' => [4, 3, 3], 'freshbooks' => [3, 3, 2], 'magento' => [5, 2, 2]];
 /** How much more memory a run may hold at its end than at its first page, whatever the size of the shop. */
 const MEMORY_GROWTH_MB = 40;
 
@@ -395,12 +397,19 @@ function state(string $source, string $state): void
     }
 }
 
-/** The run that imported the generated store completed and made a copy of every object of it. */
-function large(int $products, int $customers, int $orders): void
+/** @return array{int, int, int} */
+function recorded(string $source): array
 {
+    return RECORDED[$source] ?? throw new RuntimeException("there is no large store of {$source}");
+}
+
+/** The run that imported the generated store completed and made a copy of every object of it. */
+function large(int $products, int $customers, int $orders, string $source): void
+{
+    $recorded = recorded($source);
     $run = latestRun();
     expect($run->status === 'complete', 'the large import completed: ' . str_replace("\n", '; ', $run->message));
-    foreach ([[Kind::Product, 3 + $products], [Kind::Customer, 2 + $customers], [Kind::Order, 2 + $orders]] as [$kind, $expected]) {
+    foreach ([[Kind::Product, $recorded[0] + $products], [Kind::Customer, $recorded[1] + $customers], [Kind::Order, $recorded[2] + $orders]] as [$kind, $expected]) {
         expect($run->counts->get($kind, Outcome::Created) === $expected, "{$expected} of {$kind->value} created");
     }
 }
@@ -414,11 +423,11 @@ function givenUp(): void
 }
 
 /** The run after that made up for them. */
-function madeUp(int $orders): void
+function madeUp(int $orders, string $source): void
 {
     $run = latestRun();
     expect($run->status === 'complete', 'the run after it completed: ' . str_replace("\n", '; ', $run->message));
-    expect($run->counts->get(Kind::Order, Outcome::Created) === 2 + $orders, 'and created every order');
+    expect($run->counts->get(Kind::Order, Outcome::Created) === recorded($source)[2] + $orders, 'and created every order');
 }
 
 /** Makes the recurring run due now, as when its interval has passed. */
@@ -450,13 +459,17 @@ function memory(): void
     foreach (file(MEMORY_FILE, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
         [$bytes, $highest, $page] = array_pad(explode(' ', $line, 3), 3, '');
         $peak = max($peak, (int) $highest);
-        if ($page !== 'end' && !str_contains($page, 'offset=')) {
+        $number = [];
+        // The number that a page of a list begins with, or its own: 0 or 1 is the first. Magento's searches for what
+        // belongs to a page's objects are no lists of their own.
+        if ($page !== 'end' && (preg_match('/[?&]offset=(\d+)|[?&]page=(\d+)|\[currentPage\]=(\d+)|STARTPOSITION (\d+)/', $page, $number) !== 1
+            || preg_match('/^(?:inventory|shipments|creditmemos|coupons)|\[filters\]\[0\]\[field\]=entity_id/', $page) === 1)) {
             continue; // the store's profile, read once in the middle of a list
         }
         $last = (int) $bytes;
         $first ??= $last;
-        $path = explode('?', $page)[0];
-        if ($path !== $previous || str_contains($page, 'offset=0&')) {
+        $path = preg_match('/ FROM (\w+)/', $page, $entity) === 1 ? $entity[1] : explode('?', $page)[0];
+        if ($path !== $previous || (int) end($number) <= 1) {
             $lists[] = $path . ':';
             $previous = $path;
         }
@@ -601,9 +614,9 @@ function scenario(array $arguments): void
         'zero-writes' => zeroWrites((string) file_get_contents(argument($arguments, 1))),
         'webhook' => webhook(),
         'square-webhook' => squareWebhook(),
-        'large' => large((int) argument($arguments, 1), (int) argument($arguments, 2), (int) argument($arguments, 3)),
+        'large' => large((int) argument($arguments, 1), (int) argument($arguments, 2), (int) argument($arguments, 3), argument($arguments, 4)),
         'given-up' => givenUp(),
-        'made-up' => madeUp((int) argument($arguments, 1)),
+        'made-up' => madeUp((int) argument($arguments, 1), argument($arguments, 2)),
         'memory' => memory(),
         'due' => due(),
         'progress' => progress(),

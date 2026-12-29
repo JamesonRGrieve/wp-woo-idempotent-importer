@@ -40,7 +40,9 @@ foreach ([
 // commands (wp iim-e2e …) are not what is measured.
 const IIM_E2E_MEMORY = '/state/memory';
 const IIM_E2E_DIE = '/state/die';
-const IIM_E2E_API_PATH = '#/api/v3/\d+/(.+)$#';
+/** The list or query of the sources that a large store can be of: Ecwid, QuickBooks, FreshBooks, Magento. */
+const IIM_E2E_API_PATH = '#/(?:api/v3/\d+|v3/company/\d+|accounting/account/\w+/\w+|rest/\w+/V1)/(.+)$#';
+const IIM_E2E_ORDERS = '#^(?:orders|invoices)\b|^query\?.*FROM Invoice #';
 /** The proof that a step which dies is made up for: the process dies here as it would on a real site, each time in the next of the ways listed. */
 function iim_e2e_die(): void
 {
@@ -72,8 +74,9 @@ if (is_file(IIM_E2E_MEMORY) && !(is_array($iimE2eCommand) && in_array('iim-e2e',
     };
     add_action('http_api_debug', static function (mixed $response, string $context, string $class, array $request, string $url) use ($iimE2eSample): void {
         if (preg_match(IIM_E2E_API_PATH, $url, $parts) === 1) {
-            $iimE2eSample($parts[1]);
-            if (is_file(IIM_E2E_DIE) && str_starts_with($parts[1], 'orders')) {
+            $page = rawurldecode($parts[1]);
+            $iimE2eSample($page);
+            if (is_file(IIM_E2E_DIE) && preg_match(IIM_E2E_ORDERS, $page) === 1) {
                 iim_e2e_die();
             }
         }
