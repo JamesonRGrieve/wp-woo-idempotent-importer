@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace IdempotentImporter\Tests\Unit;
 
 use IdempotentImporter\Model\Kind;
+use IdempotentImporter\Source\Identity;
 use IdempotentImporter\Source\Magento\MagentoReader;
 use IdempotentImporter\Source\Node;
 use IdempotentImporter\Tests\Support\FixtureResponder;
@@ -57,8 +58,9 @@ final class LargeMagentoTest extends TestCase
     {
         $sold = [];
         foreach (self::all(Kind::Product) as $product) {
-            foreach ([$product, ...$product->list('children')] as $one) {
-                $sold[$one->int('id')] = true;
+            $sold[(int) Identity::sourceId($product->id())] = true;
+            foreach ($product->list('children') as $child) {
+                $sold[$child->int('id')] = true;
             }
         }
         $emails = array_map(static fn(Node $customer): string => $customer->string('email'), self::all(Kind::Customer));
