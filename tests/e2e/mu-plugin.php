@@ -84,6 +84,11 @@ if (is_file(IIM_E2E_MEMORY) && !(is_array($iimE2eCommand) && in_array('iim-e2e',
     add_action('shutdown', static fn() => $iimE2eSample('end'));
 }
 
+// The web server of a scheduled import (E2E_SCHEDULED) is a strict host's: no picture gets more memory than WordPress's own 256 MB.
+if (PHP_SAPI === 'cli-server') {
+    add_filter('image_memory_limit', static fn(): string => '256M', PHP_INT_MAX);
+}
+
 if (defined('WP_CLI') && constant('WP_CLI') === true) {
     add_action('plugins_loaded', static function (): void {
         require IIM_E2E_CHECKS;

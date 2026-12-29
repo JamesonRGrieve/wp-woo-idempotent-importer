@@ -251,6 +251,14 @@ wp idempotent-import reviews <export.csv> [--dry-run] # Shopify only
 wp idempotent-import register-webhooks                # Shopify (Square's subscription is made in its Developer Console)
 ```
 
+## Large photos
+
+WordPress makes smaller sizes of every picture. Where PHP does that itself (GD, on a server without Imagick), a photo of 12
+megapixels takes more than 100 MB. For such a photo the importer raises PHP's memory limit by what is missing, to 512 MB at
+most, and sets it back afterwards; the filter `image_memory_limit` can keep it lower. Where the limit can't be raised, the
+photo is added without smaller sizes and the log (WooCommerce → Status → Logs) names it. `wp media regenerate --only-missing`
+makes the sizes later, on a server with more memory.
+
 ## Development
 
 ```sh

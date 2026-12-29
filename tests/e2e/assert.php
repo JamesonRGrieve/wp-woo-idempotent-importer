@@ -414,6 +414,21 @@ function large(int $products, int $customers, int $orders, string $source): void
     }
 }
 
+/** Every picture of a large store has its smaller sizes; on a strict host the photos too large for its memory are kept as they came instead. */
+function largePictures(bool $strict): void
+{
+    $made = 0;
+    $whole = 0;
+    foreach (get_posts(['post_type' => 'attachment', 'post_mime_type' => 'image', 'post_status' => 'inherit', 'numberposts' => -1, 'fields' => 'ids']) as $id) {
+        $picture = wp_get_attachment_metadata($id);
+        if (is_array($picture) && ($picture['width'] ?? 0) > 1) {
+            ($picture['sizes'] ?? []) === [] ? ++$whole : ++$made;
+        }
+    }
+    expect($strict || $whole === 0, "{$made} pictures have their smaller sizes, {$whole} were kept as they came");
+    expect(!$strict || ($made > 0) === ($whole > 0), 'on a strict host the largest photos, and no others, were kept as they came');
+}
+
 /** The orders, on which one step after another died, were given up as failed, and the run ended without them. */
 function givenUp(): void
 {
@@ -615,6 +630,7 @@ function scenario(array $arguments): void
         'webhook' => webhook(),
         'square-webhook' => squareWebhook(),
         'large' => large((int) argument($arguments, 1), (int) argument($arguments, 2), (int) argument($arguments, 3), argument($arguments, 4)),
+        'large-pictures' => largePictures(($arguments[1] ?? '') === 'strict'),
         'given-up' => givenUp(),
         'made-up' => madeUp((int) argument($arguments, 1), argument($arguments, 2)),
         'memory' => memory(),

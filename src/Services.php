@@ -232,7 +232,7 @@ final class Services
     /** @return array<string, Writer> one writer per kind, keyed by Kind value; the same for every source */
     private function writers(): array
     {
-        $media = new MediaLibrary($this->links, $this->transport);
+        $media = new MediaLibrary($this->links, $this->transport, $this->log());
         $targets = new Targets(
             $this->links,
             $media,
