@@ -274,7 +274,7 @@ bash tools/ci.sh <dir>    # all of that in podman, with type and test coverage, 
 E2E_LARGE="600 1000 1500" composer e2e   # one generated store of that many products, customers and orders and pictures of full size, with the memory its import used
 E2E_LARGE="quickbooks_online 600 1000 1500" composer e2e   # the same of quickbooks_online, freshbooks or magento; the first is an Ecwid store
 E2E_SCHEDULED=1 E2E_LARGE="300 400 600" composer e2e   # the same, imported by WordPress's cron on a strict web host, with steps that die on the way
-E2E_PICTURE_MEMORY=192M E2E_SCHEDULED=1 E2E_LARGE="100 10 10" composer e2e   # and where large photos don't fit in PHP's memory
+E2E_PICTURE_MEMORY=128M E2E_SCHEDULED=1 E2E_LARGE="100 10 10" composer e2e   # and where large photos don't fit in PHP's memory
 composer e2e              # WordPress + WooCommerce + MariaDB in podman, against a fake store of every built source
 ```
 

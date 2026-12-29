@@ -204,7 +204,8 @@ measured() {
 # The first import as a site makes it: the recurring run comes due, and wp-cron.php, requested from a web server once a
 # minute, carries it from step to step. The server has the limits of a strict web host: PHP may not raise its time limit,
 # nor its memory limit above E2E_PICTURE_MEMORY (WP_MAX_MEMORY_LIMIT, wp-config-extra.php): WordPress's own 256 MB, in which
-# a photo of 12 megapixels fits, or less, in which it doesn't and is kept as it came. A step itself takes about 140 MB.
+# a photo of 12 megapixels fits (as it does in 192 MB), or 128 MB, in which it doesn't and is kept as it came. A step
+# itself holds 24 to 30 MB; such a photo needs about 136 MB more.
 # Steps die as they read the orders, in each of the ways of E2E_DIE in turn (mu-plugin.php), and must be made up for:
 # at PHP's memory limit, at its time limit, and killed from outside. With more than
 # six, the orders must be given up: after five steps in a row that saved nothing, and one before them that had.
