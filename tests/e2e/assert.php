@@ -419,14 +419,18 @@ function largePictures(bool $strict): void
 {
     $made = 0;
     $whole = 0;
+    $wrongly = 0;
     foreach (get_posts(['post_type' => 'attachment', 'post_mime_type' => 'image', 'post_status' => 'inherit', 'numberposts' => -1, 'fields' => 'ids']) as $id) {
         $picture = wp_get_attachment_metadata($id);
         if (is_array($picture) && ($picture['width'] ?? 0) > 1) {
-            ($picture['sizes'] ?? []) === [] ? ++$whole : ++$made;
+            $kept = ($picture['sizes'] ?? []) === [];
+            $kept ? ++$whole : ++$made;
+            // WordPress brings a larger picture down to 2560 pixels when it makes its sizes.
+            $wrongly += $kept && max($picture['width'], $picture['height'] ?? 0) <= 2560 ? 1 : 0;
         }
     }
     expect($strict || $whole === 0, "{$made} pictures have their smaller sizes, {$whole} were kept as they came");
-    expect(!$strict || ($made > 0) === ($whole > 0), 'on a strict host the largest photos, and no others, were kept as they came');
+    expect(!$strict || ($made > 0 && $whole > 0 && $wrongly === 0), "on a strict host the largest photos, and no others, were kept as they came ({$made} with sizes, {$whole} kept, {$wrongly} of them small)");
 }
 
 /** The orders, on which one step after another died, were given up as failed, and the run ended without them. */

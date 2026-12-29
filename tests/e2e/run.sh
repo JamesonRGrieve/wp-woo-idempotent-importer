@@ -203,8 +203,8 @@ measured() {
 
 # The first import as a site makes it: the recurring run comes due, and wp-cron.php, requested from a web server once a
 # minute, carries it from step to step. The server has the limits of a strict web host: PHP may not raise its time limit,
-# nor its memory limit above E2E_PICTURE_MEMORY for a picture (mu-plugin.php): WordPress's own 256 MB, in which a photo of
-# 12 megapixels fits, or CRON_MEMORY, no more than there is, in which it doesn't and is kept as it came.
+# nor its memory limit above E2E_PICTURE_MEMORY (WP_MAX_MEMORY_LIMIT, wp-config-extra.php): WordPress's own 256 MB, in which
+# a photo of 12 megapixels fits, or less, in which it doesn't and is kept as it came. A step itself takes about 140 MB.
 # Steps die as they read the orders, in each of the ways of E2E_DIE in turn (mu-plugin.php), and must be made up for:
 # at PHP's memory limit, at its time limit, and killed from outside. With more than
 # six, the orders must be given up: after five steps in a row that saved nothing, and one before them that had.
@@ -281,7 +281,7 @@ import_large() {
     else
         proven large "$products" "$customers" "$orders" "$LARGE_SOURCE"
     fi
-    if [ "${E2E_SCHEDULED:-0}" = "1" ] && [ "$PICTURE_MEMORY" = "$CRON_MEMORY" ]; then proven large-pictures strict; else proven large-pictures; fi
+    if [ "${E2E_SCHEDULED:-0}" = "1" ] && [ "$PICTURE_MEMORY" != "256M" ]; then proven large-pictures strict; else proven large-pictures; fi
     echo "== large store unchanged: a full re-run must write nothing"
     wp iim-e2e checksum /state/checksum-large
     measured --full

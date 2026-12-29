@@ -255,8 +255,9 @@ wp idempotent-import register-webhooks                # Shopify (Square's subscr
 
 WordPress makes smaller sizes of every picture. Where PHP does that itself (GD, on a server without Imagick), a photo of 12
 megapixels takes more than 100 MB. For such a photo the importer raises PHP's memory limit by what is missing, to 512 MB at
-most, and sets it back afterwards; the filter `image_memory_limit` can keep it lower. Where the limit can't be raised, the
-photo is added without smaller sizes and the log (WooCommerce → Status → Logs) names it. `wp media regenerate --only-missing`
+most, and sets it back afterwards; the filter `image_memory_limit` can keep it at WordPress's own limit
+(`WP_MAX_MEMORY_LIMIT`, 256 MB unless your site sets another). Where the limit can't be raised, the photo is added without
+smaller sizes and the log (WooCommerce → Status → Logs) names it. `wp media regenerate --only-missing`
 makes the sizes later, on a server with more memory.
 
 Making the sizes of one such photo takes seconds. A step of a scheduled run whose time is up ends before the product's next
@@ -273,7 +274,7 @@ bash tools/ci.sh <dir>    # all of that in podman, with type and test coverage, 
 E2E_LARGE="600 1000 1500" composer e2e   # one generated store of that many products, customers and orders and pictures of full size, with the memory its import used
 E2E_LARGE="quickbooks_online 600 1000 1500" composer e2e   # the same of quickbooks_online, freshbooks or magento; the first is an Ecwid store
 E2E_SCHEDULED=1 E2E_LARGE="300 400 600" composer e2e   # the same, imported by WordPress's cron on a strict web host, with steps that die on the way
-E2E_PICTURE_MEMORY=128M E2E_SCHEDULED=1 E2E_LARGE="100 10 10" composer e2e   # and where large photos don't fit in PHP's memory
+E2E_PICTURE_MEMORY=192M E2E_SCHEDULED=1 E2E_LARGE="100 10 10" composer e2e   # and where large photos don't fit in PHP's memory
 composer e2e              # WordPress + WooCommerce + MariaDB in podman, against a fake store of every built source
 ```
 

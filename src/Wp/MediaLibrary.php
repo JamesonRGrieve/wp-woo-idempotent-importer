@@ -94,7 +94,7 @@ final class MediaLibrary
         return is_string($local) ? $local : $url;
     }
 
-    /** PHP's own memory, raised the way WordPress does it for pictures: the filter `image_memory_limit` can keep it lower. */
+    /** PHP's own memory, raised the way WordPress does it for pictures: the filter `image_memory_limit` can keep it at WP_MAX_MEMORY_LIMIT. */
     public static function memory(): PictureMemory
     {
         return new PictureMemory(

@@ -54,3 +54,7 @@ define('DISABLE_WP_CRON', true);
 define('WP_DEBUG', true);
 define('WP_DEBUG_LOG', true);
 define('WP_DEBUG_DISPLAY', false);
+// The web server of a scheduled import: the most memory its host lets WordPress have (run.sh, E2E_PICTURE_MEMORY).
+if (PHP_SAPI === 'cli-server') {
+    define('WP_MAX_MEMORY_LIMIT', trim((string) file_get_contents('/state/picture-memory')));
+}
