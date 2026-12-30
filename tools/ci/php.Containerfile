@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The gate's PHP image: PHP 8.3 CLI (the oldest version the plugin supports), pcov for coverage, unzip, git and Composer.
 # Built per job, removed after.
-FROM docker.io/library/php:8.3-cli
+# 8.3-cli
+FROM docker.io/library/php@sha256:19b402dd653a148ab6f93d2d7e001d17dab084563d6236c357539e105947e6be
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git unzip $PHPIZE_DEPS \
  && pecl install pcov \

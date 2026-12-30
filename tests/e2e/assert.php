@@ -429,8 +429,11 @@ function largePictures(bool $strict): void
             $wrongly += $kept && max($picture['width'], $picture['height'] ?? 0) <= 2560 ? 1 : 0;
         }
     }
-    expect($strict || $whole === 0, "{$made} pictures have their smaller sizes, {$whole} were kept as they came");
-    expect(!$strict || ($made > 0 && $whole > 0 && $wrongly === 0), "on a strict host the largest photos, and no others, were kept as they came ({$made} with sizes, {$whole} kept, {$wrongly} of them small)");
+    if ($strict) {
+        expect($made > 0 && $whole > 0 && $wrongly === 0, "on a strict host the largest photos, and no others, were kept as they came ({$made} with sizes, {$whole} kept, {$wrongly} of them small)");
+    } else {
+        expect($made > 0 && $whole === 0, "{$made} pictures have their smaller sizes, {$whole} were kept as they came");
+    }
 }
 
 /** The orders, on which one step after another died, were given up as failed, and the run ended without them. */
